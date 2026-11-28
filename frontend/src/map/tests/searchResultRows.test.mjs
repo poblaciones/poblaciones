@@ -107,3 +107,27 @@ it('la primera expansión llega a 100 y las siguientes suman 100', () => {
         expect(SearchResultRows.NextLimit(100)).toBe(200);
         expect(SearchResultRows.NextLimit(200)).toBe(300);
 });
+
+describe('searchResultRows: coincidencia por subtítulo');
+
+it('la segunda línea sale resaltada cuando el match necesitó el subtítulo', () => {
+	const search = new CatalogSearch(new CatalogTree([{ Id: 1, Name: 'Zonas', Items: [{ Id: 11, Name: 'Zona Centro', Subtitle: 'Santa Cruz' }] }]));
+	const rows = new SearchResultRows(search.tree).Indicators(search.FindItems('centro cruz', null));
+	expect(rows[0].Highlighted).toBe('Zona <mark><strong>Centro</strong></mark>');
+	expect(rows[0].Snippet).toBe('Santa <mark><strong>Cruz</strong></mark>');
+	expect(rows[0].Extra).toBe('Santa Cruz');
+});
+
+describe('searchResultRows: snippet de variable del indicador');
+
+it('muestra la variable con todas las palabras que coincidieron resaltadas, y el subtítulo', () => {
+	const tree = new CatalogTree([]);
+	const item = { Id: 701, Name: 'Elecciones presidenciales', Versions: [{ Name: '2015' }, { Name: '2019' }] };
+	const entry = {
+		item: item, container: { Name: 'Política' },
+		variableMatch: { Phrase: 'Mauricio Macri', Words: ['Mauricio', 'Macri'], Index: 0, TermLen: 4, Marks: [{ index: 0, termLen: 4 }, { index: 1, termLen: 5 }] }
+	};
+	const rows = new SearchResultRows(tree).Indicators([entry]);
+	expect(rows[0].Snippet).toBe('..<mark><strong>Maur</strong>icio</mark> <mark><strong>Macri</strong></mark>.. 2015, 2019');
+});
+

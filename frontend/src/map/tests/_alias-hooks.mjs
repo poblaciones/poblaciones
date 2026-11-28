@@ -49,6 +49,8 @@ const commonStubs = {
         '@/common/framework/promises': 'promises.mjs',
         '@/common/framework/session': 'session.mjs',
         '@/common/js/iconManager': 'iconManager.mjs',
+        '@/common/js/speech': 'speech.mjs',
+        '@/common/js/userSettings': 'userSettings.mjs',
         '@/common/js/authentication': 'empty.mjs',
         // Exportación a imagen y PDF: requiere canvas y librerías del navegador.
         '@/map/classes/MapExport': 'empty.mjs',

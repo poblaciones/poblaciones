@@ -1,11 +1,11 @@
 <template>
 	<div class="no-print summaryToolbar" v-if="hasConfiguration" style="flex-direction: row; align-self: flex-end;">
 
-		<button type="button" class="mp-btn mp-btn--float" :disabled="!history.CanUndo"
+		<button v-if="history.CanUndo" type="button" class="mp-btn mp-btn--float"
 						@click="undo" :title="undoTitle" :aria-label="history.UndoLabel" aria-keyshortcuts="Control+Z">
 			<i class="fas fa-undo-alt" />
 		</button>
-		<button type="button" class="mp-btn mp-btn--float" :disabled="!history.CanRedo"
+		<button v-if="history.CanRedo" type="button" class="mp-btn mp-btn--float"
 						@click="redo" :title="redoTitle" :aria-label="history.RedoLabel" aria-keyshortcuts="Control+Y">
 			<i class="fas fa-redo-alt" />
 		</button>
@@ -21,11 +21,14 @@
 		</button>
 
 		<mp-dropdown-menu v-if="Use.UseAnnotations" :items="annotationItems" @itemClick="annotationSelected" :floatRight="false"
-											icon="fas fa-pencil-alt" variant="float" tooltip="Anotaciones" :selected="isAnnotationModeActive" />
+											:icon="annotationsIcon" variant="float" tooltip="Anotaciones" :selected="isListModeActive" />
 
-		<button v-if="Use.UsePivot" type="button" @click="openTable" :disabled="!hasTableMetrics"
+		<mp-dropdown-menu v-if="Use.UseAnnotations && reception.ButtonVisible()" :items="receptionItems" @itemClick="receptionSelected" :floatRight="false"
+											icon="fas fa-bullhorn" variant="float" tooltip="Comentar" :selected="isReceptionModeActive" />
+
+		<button v-if="Use.UsePivot && hasTableMetrics" type="button" @click="openTable"
 						class="mp-btn mp-btn--float"
-						:title="tableButtonTitle" :aria-label="tableButtonTitle">
+						title="Ver como tabla" aria-label="Ver como tabla">
 			<i class="fas fa-table" />
 		</button>
 
@@ -61,13 +64,22 @@
 
 <script>
 	import arr from '@/common/framework/arr';
+	import err from '@/common/framework/err';
 
 	import MapExport from '@/map/classes/MapExport';
+	import ReceptionPolicy from '@/map/classes/ReceptionPolicy';
+	import AnnotationTypes from '@/map/classes/AnnotationTypes';
 	import TableLink from '@/map/classes/TableLink';
 	import authentication from '@/common/js/authentication';
 
-	// Herramientas de dibujo del menú «Anotaciones».
-	const ANNOTATION_MODES = ['MARKER', 'LINE', 'POLYGON', 'COMMENT'];
+	// Herramientas de dibujo del menú «Anotaciones», en el orden de los menús de AnnotationTypes.
+	const ANNOTATION_MODES = AnnotationTypes.MENU_ORDER;
+
+	// Destino de lo que se dibuja: una lista propia o el buzón de la cartografía.
+	const DESTINATION_LIST = 'LIST';
+	const DESTINATION_RECEPTION = 'RECEPTION';
+	const RECEIVED_KEY = 'RECEIVED';
+	const PANEL_KEY = 'ANNOTATIONS';
 
 	export default {
 		name: 'toolbar',
@@ -297,6 +309,49 @@
 					window.Popups.AnnotationsLogin.show();
 					return;
 				}
+				if (item.key === PANEL_KEY) {
+					this.toggleAnnotationsPanel();
+					return;
+				}
+				if (item.key === AnnotationTypes.VIEW) {
+					this.saveView();
+					return;
+				}
+				this.toolbarStates.annotationDestination = DESTINATION_LIST;
+				this.setMode(item.key);
+			},
+			// «Anotaciones» abre el panel; si ya está a la vista, lo cierra.
+			toggleAnnotationsPanel() {
+				if (this.isAnnotationsPanelVisible) {
+					window.SegMap.Annotations.HidePanel();
+					return;
+				}
+				window.SegMap.Annotations.ShowPanel().catch(function (error) {
+					err.errDialog('GetLists', 'cargar las anotaciones', error);
+				});
+			},
+			// Guardar vista no es una herramienta de dibujo: toma la dirección actual y pide los datos en un popup.
+			saveView() {
+				window.SegMap.Annotations.SaveView().catch(function (error) {
+					err.errDialog('CreateItem', 'guardar la vista', error);
+				});
+			},
+			annotationTypeItem(type) {
+				return { label: AnnotationTypes.ACTION_LABELS[type], key: type, icon: AnnotationTypes.ICONS[type] };
+			},
+			// Comentar funciona sin sesión: el elemento se envía al buzón de la cartografía, no a una lista.
+			receptionSelected(item) {
+				if (item.key === RECEIVED_KEY) {
+					window.SegMap.Annotations.ShowReceived().catch(function (error) {
+						err.errDialog('GetReceivedItems', 'cargar los comentarios recibidos', error);
+					});
+					return;
+				}
+				if (item.key === 'PAN') {
+					this.setMode('PAN');
+					return;
+				}
+				this.toolbarStates.annotationDestination = DESTINATION_RECEPTION;
 				this.setMode(item.key);
 			},
 			isModeSelected(mode) {
@@ -325,12 +380,6 @@
 			},
 			hasTableMetrics() {
 				return TableLink.TableMetrics(this.metrics).length > 0;
-			},
-			tableButtonTitle() {
-				if (this.hasTableMetrics) {
-					return 'Ver como tabla';
-				}
-				return 'Ver como tabla (requiere agregar indicadores al mapa)';
 			},
 			Embedded() {
 				return window.Embedded;
@@ -407,16 +456,55 @@
 				}
 				return this.user.Picture;
 			},
+			annotationsIcon() {
+				return AnnotationTypes.ANNOTATIONS_ICON;
+			},
 			isAnnotationModeActive() {
 				return ANNOTATION_MODES.indexOf(this.toolbarStates.selectionMode) !== -1;
 			},
-			annotationItems() {
+			isReceptionModeActive() {
+				return this.isAnnotationModeActive && this.toolbarStates.annotationDestination === DESTINATION_RECEPTION;
+			},
+			isListModeActive() {
+				return this.isAnnotationModeActive && this.toolbarStates.annotationDestination !== DESTINATION_RECEPTION;
+			},
+			reception() {
+				var policy = null;
+				if (this.work && this.work.Current) {
+					policy = this.work.Current.Reception;
+				}
+				return new ReceptionPolicy(policy);
+			},
+			receptionItems() {
 				var ret = [];
-				ret.push({ label: 'Punto', key: 'MARKER', icon: 'fas fa-map-marker-alt' });
-				ret.push({ label: 'Línea', key: 'LINE', icon: 'fas fa-slash' });
-				ret.push({ label: 'Polígono', key: 'POLYGON', icon: 'fas fa-draw-polygon' });
-				ret.push({ label: 'Comentario', key: 'COMMENT', icon: 'fas fa-comment' });
-				if (this.isAnnotationModeActive) {
+				var types = this.reception.MenuTypes();
+				for (var n = 0; n < types.length; n++) {
+					ret.push(this.annotationTypeItem(types[n]));
+				}
+				if (this.canSeeReceived) {
+					ret.push({ separator: true });
+					ret.push({ label: 'Ver elementos recibidos', key: RECEIVED_KEY, icon: 'fas fa-inbox' });
+				}
+				if (this.isReceptionModeActive) {
+					ret.push({ separator: true });
+					ret.push({ label: 'Dejar de comentar', key: 'PAN', icon: 'fas fa-times' });
+				}
+				return ret;
+			},
+			canSeeReceived() {
+				return this.reception.CanSeeReceived(!!this.work && !!this.work.Current && !!this.work.Current.CanEdit);
+			},
+			isAnnotationsPanelVisible() {
+				return this.toolbarStates.annotationsPanelOpen && this.toolbarStates.leftPanelVisible;
+			},
+			annotationItems() {
+				var ret = [{ label: 'Anotaciones', key: PANEL_KEY, icon: this.annotationsIcon }, { separator: true }];
+				for (var n = 0; n < ANNOTATION_MODES.length; n++) {
+					ret.push(this.annotationTypeItem(ANNOTATION_MODES[n]));
+				}
+				ret.push({ separator: true });
+				ret.push(this.annotationTypeItem(AnnotationTypes.VIEW));
+				if (this.isListModeActive) {
 					ret.push({ separator: true });
 					ret.push({ label: 'Dejar de anotar', key: 'PAN', icon: 'fas fa-times' });
 				}
@@ -426,7 +514,7 @@
 				var ret = [];
 				if (this.frame && this.frame.Zoom >= 10) {
 					ret.push(
-						{ Action: 'BUFFER', Name: 'Seleccionar una zona arrastrando en el mapa.', Icon: 'fa fa-circle-notch' });
+						{ Action: 'BUFFER', Name: 'Seleccionar una zona circular: clic en el centro y clic en el borde.', Icon: 'fa fa-circle-notch' });
 				}
 				return ret;
 			}
@@ -484,10 +572,6 @@
 		z-index: 1000;
 		right: 12px;
 		border: 0px solid transparent;
-	}
-	.mp-btn--float:disabled {
-		opacity: .35;
-		pointer-events: none;
 	}
 	.avatar {
 		height: 40px;

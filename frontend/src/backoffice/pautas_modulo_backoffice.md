@@ -39,6 +39,10 @@ Estado real del módulo y regla para lo nuevo:
   con una excepción real: los routers de la URL sí mantienen soporte de rutas
   viejas publicadas (formato legacy del FrameRouter, `[@…@]` en features),
   porque hay URLs compartidas en circulación. No remover ese soporte.
+- **Preferencias de usuario**: `window.Db.GetUserSetting` y `SetUserSetting` (`common/classes/DbAdminBase.js`)
+  delegan en `common/js/userSettings.js`, compartido con el visor, que escribe en `/services/user/SetSetting`
+  (el BackOffice conserva su propia ruta, `/services/backoffice/SetUserSetting`). Las claves solo admiten letras,
+  números, guion y guion bajo, hasta 100 caracteres.
 - **Preferir referencias a re-búsquedas por nombre**; resolver por nombre solo
   cuando el origen es un nombre (restauración desde URL, matching de variable
   al cambiar de nivel por `Name`).
@@ -229,3 +233,17 @@ y `Paletas.vue` (la página).
   `components` de `PaletaEjemplo.vue` para que los ejemplos compilen.
 - La página usa las mismas hojas que el resto del módulo y no define controles propios. El prefijo `pal-` de sus
   estilos es solo de disposición.
+
+## 14. Recepción de comentarios
+
+Solapa «Recepción» del popup «Personalizar» (`views/Customize/Reception.vue`, la quinta junto a posición de inicio,
+indicadores y capas base). Muestra tres controles sobre la política de la cartografía: **Habilitar recepción**,
+**Tipos habilitados** (puntos y comentarios por defecto; líneas y polígonos opcionales) y **Aviso por correo**.
+
+- Carga con `ActiveWork.GetReception` (`GET /services/backoffice/GetWorkReception`) y guarda cada cambio con
+  `ActiveWork.UpdateReception` (`POST .../SaveWorkReception`), ambos con el id de borrador.
+- La política **rige de inmediato** en el visor: no forma parte del ciclo de publicación, por eso `UpdateReception`
+  no marca la cartografía como modificada.
+- Habilitada y sin ningún tipo no se guarda: la solapa lo informa en línea, igual que lo exige el servidor.
+- Los controles se deshabilitan sin `CanAdmin()`; el servidor exige administrar la cartografía para guardar.
+- Suite: `customizeReception.test.mjs` y los casos de `GetReception` y `UpdateReception` en `activeWork.test.mjs`.

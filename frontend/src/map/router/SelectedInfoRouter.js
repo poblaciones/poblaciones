@@ -568,7 +568,13 @@ SelectedInfoRouter.prototype.RestoreMetricState = function (activeSelectedMetric
 			mapChanged = true;
 		}
 		if (activeSelectedMetric.SelectedVariable().CustomPattern !== state.CustomPattern) {
-			activeSelectedMetric.SelectedVariable().CustomPattern = state.CustomPattern;
+			// Igual que al elegirla en el panel: se lleva a las demás variables, para que al cambiar de nivel o de
+			// serie se conserve.
+			if (state.CustomPattern === '') {
+				activeSelectedMetric.SelectedVariable().CustomPattern = '';
+			} else {
+				activeSelectedMetric.ApplyPatternToAll(state.CustomPattern);
+			}
 			mapChanged = true;
 		}
 		if (activeSelectedMetric.SelectedVariable().ShowValues !== state.ShowValues) {

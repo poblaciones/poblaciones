@@ -149,33 +149,38 @@ class MetricService extends BaseService
 
 	private function AddLevels($version, $levelNames)
 	{
-		$levels = explode(",", $levelNames);
+		// Cada nivel es «id;nombre»; el nombre puede contener comas, por eso se corta solo antes de un «id;».
+		$levels = preg_split('/,(?=\d+;)/', $levelNames);
 		foreach($levels as $level)
 		{
-			$parts = explode(";", $level);
-			$levelNameInfo = new LevelNameInfo();
-			$levelNameInfo->Id = $parts[0];
-			$levelNameInfo->Name = $parts[1];
-			$version->Levels[] = $levelNameInfo;
+			$parts = explode(";", $level, 2);
+			if (sizeof($parts) === 2) {
+				$levelNameInfo = new LevelNameInfo();
+				$levelNameInfo->Id = $parts[0];
+				$levelNameInfo->Name = $parts[1];
+				$version->Levels[] = $levelNameInfo;
+			}
 		}
 	}
 
 	private function AddVariables($version, $variablesNames)
 	{
-		$variables = explode("\n", $variablesNames);
+		// Cada variable es «idNivel;nombre»; el nombre puede tener saltos de línea, por eso se corta solo antes de un «id;».
+		// La lista llega recortada a un largo máximo: una entrada cortada antes del «;» no tiene nombre y se omite.
+		$variables = preg_split('/\n(?=\d+;)/', $variablesNames);
 		foreach ($variables as $variable)
 		{
-			$parts = explode(";", $variable);
-			$levelId = $parts[0];
-			$name = $parts[1];
-			// Se fija en qué nivel agregarla
-			$level = Arr::GetItemByProperty($version->Levels, "Id", $levelId);
-			if ($level) {
-				$var = new VariableNameInfo();
-				$var->Name = $name;
-				$level->Variables[] = $var;
+			$parts = explode(";", $variable, 2);
+			if (sizeof($parts) === 2) {
+				$levelId = $parts[0];
+				$name = $parts[1];
+				$level = Arr::GetItemByProperty($version->Levels, "Id", $levelId);
+				if ($level) {
+					$var = new VariableNameInfo();
+					$var->Name = $name;
+					$level->Variables[] = $var;
+				}
 			}
 		}
 	}
 }
-

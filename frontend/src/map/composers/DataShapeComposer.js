@@ -140,9 +140,17 @@ DataShapeComposer.prototype.processFeature = function (tileUniqueId, dataElement
 		mapItem.properties.value = this.FormatValue(variable, dataElement);
 	}
 	if (this.patternUseFillStyles(patternValue)) {
-		mapItem.properties.patternClass = 'cs' + val;
+		mapItem.properties.patternClass = this.patternClassOf(patternValue, val, variable, dataElement, this.areaKm2Of(mapElement));
 	}
 	return mapItem;
+};
+
+// Superficie en km² del elemento de geografía, si el servidor la informó (las zonas propias no la traen).
+DataShapeComposer.prototype.areaKm2Of = function (mapElement) {
+	if (mapElement.properties) {
+		return mapElement.properties.areaKm2;
+	}
+	return null;
 };
 
 DataShapeComposer.prototype.AddFeatureText = function (variable, val, dataElement, effectiveId, tileKey, tileBounds, colorMap, zoom) {

@@ -9,10 +9,10 @@ use helena\entities\frontend\work\WorkInfo;
 use helena\entities\frontend\metadata\MetadataInfo;
 use helena\services\backoffice\publish\PublishDataTables;
 
+use helena\services\annotations\ReceptionService;
 use helena\services\common\BaseService;
 use helena\classes\Links;
 use helena\db\frontend\MetadataModel;
-use helena\db\frontend\AnnotationsModel;
 use helena\db\frontend\WorkModel;
 use helena\db\frontend\OnboardingModel;
 use helena\db\frontend\FileModel;
@@ -35,16 +35,7 @@ class WorkService extends BaseService
 		$onboardingTable = new OnboardingModel();
 		$rows = $onboardingTable->GetOnboardingInfo($workId);
 		$ret->FillOnboarding($rows);
-		if (App::Settings()->Map()->UseAnnotations)
-		{
-			$annotationsModel = new AnnotationsModel();
-			$workIdUnShardified = PublishDataTables::Unshardify($workId);
-			$ret->Annotations = $annotationsModel->GetAnnotations($workIdUnShardified);
-		}
-		else
-		{
-			$ret->Annotations = [];
-		}
+		$ret->Reception = (new ReceptionService())->GetViewerInfo($workId);
 		return $ret;
 	}
 

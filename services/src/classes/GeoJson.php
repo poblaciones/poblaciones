@@ -180,6 +180,13 @@ class GeoJson
 
 		$ret['properties'] = $properties;
 		}
+		// Superficie del elemento completo (no de la parte que cae en la tesela): la usa la trama de densidad.
+		if (isset($row['FeatureAreaM2']))
+		{
+			if (!isset($ret['properties']))
+				$ret['properties'] = [];
+			$ret['properties']['areaKm2'] = (float) sprintf('%.3g', $row['FeatureAreaM2'] / 1000000);
+		}
 		if ($project)
 			$coordinates = self::ProjectRecursive($geometry->AsArray(), $projectedEnvelope);
 		else

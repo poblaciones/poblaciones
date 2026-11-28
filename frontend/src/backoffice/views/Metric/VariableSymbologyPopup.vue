@@ -294,6 +294,21 @@ const colorbrewer = require('colorbrewer');
 export default {
   name: 'variableGroups',
   methods: {
+		// La densidad pinta la proporción de cada entidad atenuada por su superficie, así que solo se ofrece a
+		// variables en porcentaje (no brechas ni por superficie) de datasets de geografías (tipo D). Si ya está
+		// elegida se conserva, para no dejar el selector en blanco.
+		isOfferedPattern(pattern) {
+			if (pattern.key !== 13) {
+				return true;
+			}
+			if (this.Variable.Symbology.Pattern === 13) {
+				return true;
+			}
+			var isGeography = this.Dataset.properties.Type === 'D' && !this.Dataset.properties.AreSegments;
+			var isPercentage = this.Variable.Normalization !== null && this.Variable.Normalization !== 'M'
+				&& Number(this.Variable.NormalizationScale) === 100;
+			return isGeography && isPercentage && !this.Variable.IsGap;
+		},
 		// El interruptor de modo automático vive en la variable, no en la simbología: es una
 		// preferencia de edición y no un atributo del esquema de colores.
 		//
@@ -632,7 +647,6 @@ export default {
 		patterns() {
 			return [{ value: 'Pleno', key: 0 },
 							{ value: 'Contorno', key: 1 },
-							{ value: 'Semáforo', key: 2 },
 							{ value: 'Cañería de agua', key: 3  },
 							{ value: 'Cañería de cloaca', key: 4 },
 							{ value: 'Cañería de gas', key: 5 },
@@ -641,7 +655,9 @@ export default {
 							{ value: 'Horizontal', key: 8 },
 							{ value: 'Diagonal invertida', key: 9 },
 							{ value: 'Vertical', key: 10 },
-							{ value: 'Puntos', key: 11 }];
+							{ value: 'Puntos', key: 11 },
+							{ value: 'Semáforo', key: 2 },
+							{ value: 'Densidad', key: 13 }].filter(this.isOfferedPattern);
 		}
 	},
 	components: {

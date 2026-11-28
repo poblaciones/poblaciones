@@ -2,7 +2,7 @@
 	<Modal title="Iniciar sesión" ref="dialog" :showCancel="false" :showOk="true"
 				 :backgroundColor="backgroundColor" :maxWidth="480">
 		<div class="loginMessage">
-			Para hacer anotaciones en el mapa tenés que iniciar sesión, así podés guardar tus anotaciones en tu cuenta.
+			Para hacer anotaciones en el mapa es necesario iniciar sesión, de modo que puedan guardarse en la cuenta.
 		</div>
 		<div slot="footer" class="loginButtons">
 			<button type="button" class="mp-btn" @click="close">Cancelar</button>

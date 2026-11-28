@@ -3,6 +3,7 @@ import h from '@/map/js/helper';
 import str from '@/common/framework/str';
 import color from '@/common/framework/color';
 import PatternMaker from '@/map/composers/PatternMaker';
+import DensityTexture from '@/map/composers/DensityTexture';
 import SvgMarkerMaker from '@/map/composers/SvgMarkerMaker';
 import Mercator from '@/map/js/Mercator';
 import SvgMake from './SvgMake';
@@ -61,12 +62,28 @@ AbstractSvgComposer.prototype.CreateSVG = function (h, w, z, patternValue, tileU
 	svgElem.style.display = 'block';
 	svgElem.style.strokeWidth = this.strokeWidthScaling * this.resolveStrokeWidth(z, patternValue) * scale + "px";
 	if (patternValue > 6) {
-		svgElem.style.strokeOpacity = this.activeSelectedMetric.CurrentOpacity();
+		svgElem.style.strokeOpacity = this.strokeOpacityFor(patternValue);
 	}
 	return svgElem;
 };
 
+// Opacidad del borde de las entidades: la del indicador, más tenue en la trama de densidad.
+AbstractSvgComposer.prototype.strokeOpacityFor = function (patternValue) {
+	var opacity = this.activeSelectedMetric.CurrentOpacity();
+	if (patternValue === PatternMaker.DENSITY) {
+		return opacity * DensityTexture.BORDER_OPACITY_FACTOR;
+	}
+	return opacity;
+};
+
 AbstractSvgComposer.prototype.resolveStrokeWidth = function (z, patternValue) {
+	if (patternValue === PatternMaker.DENSITY) {
+		var densityWidth = 1;
+		if (z >= 16) {
+			densityWidth = 1.5;
+		}
+		return densityWidth * DensityTexture.BORDER_WIDTH_FACTOR;
+	}
 	if (patternValue === 1) {
 		var width = (z < 16 ? 1 : 1.5);
 		if (this.activeSelectedMetric.borderWidth === 1) {
@@ -100,7 +117,7 @@ AbstractSvgComposer.prototype.CreateSVGOverlay = function (tileUniqueId, div, pa
 
 	var labels = this.activeSelectedMetric.GetStyleColorList();
 	if (useFillPatterns) {
-		this.appendPatterns(o2, labels, patternValue, z, 1);
+		this.appendPatterns(o2, labels, patternValue, z, 1, this.patternClassesOf(features));
 	}
 
 	var textureMaskId = null;
@@ -202,8 +219,9 @@ AbstractSvgComposer.prototype.RescaleStylesAndPatterns = function (svgElem, zoom
 	if (this.patternUseFillStyles(patternValue)) {
 		var o2 = SVG.adopt(svgElem);
 		var labels = this.activeSelectedMetric.GetStyleColorList();
+		var usedClasses = this.patternClassesInUse(svgElem);
 		this.clearPatterns(o2);
-		this.appendPatterns(o2, labels, patternValue, zoom, scale);
+		this.appendPatterns(o2, labels, patternValue, zoom, scale, usedClasses);
 	}
 };
 
@@ -236,9 +254,13 @@ AbstractSvgComposer.prototype.clearPatterns = function (o2) {
 	}
 };
 
-AbstractSvgComposer.prototype.appendPatterns = function (o2, labels, patternValue, z, expansor) {
-	// crea un pattern para cada tipo de etiqueta
+AbstractSvgComposer.prototype.appendPatterns = function (o2, labels, patternValue, z, expansor, usedClasses) {
 	var tileUniqueId = o2.attr('uID');
+	if (patternValue === PatternMaker.DENSITY) {
+		this.appendDensityPatterns(o2, labels, z, expansor, usedClasses);
+		return;
+	}
+	// crea un pattern para cada tipo de etiqueta
 	for (var l = 0; l < labels.length; l++) {
 		var maker = new PatternMaker(patternValue, z, expansor);
 		var pattern = maker.CreatePattern(o2);
@@ -249,6 +271,88 @@ AbstractSvgComposer.prototype.appendPatterns = function (o2, labels, patternValu
 		pattern.style('stroke: ' + labels[l].fillColor);
 		pattern.style('stroke-opacity: ' + this.activeSelectedMetric.CurrentOpacity());
 	}
+};
+
+// En la trama de densidad hay un patrón por cada combinación de categoría (color) y nivel que la tesela usa.
+AbstractSvgComposer.prototype.appendDensityPatterns = function (o2, labels, z, expansor, usedClasses) {
+	var tileUniqueId = o2.attr('uID');
+	var colors = {};
+	for (var l = 0; l < labels.length; l++) {
+		colors[labels[l].cs] = labels[l].fillColor;
+	}
+	var opacity = this.activeSelectedMetric.CurrentOpacity();
+	for (var n = 0; n < usedClasses.length; n++) {
+		var parsed = DensityTexture.ParseClass(usedClasses[n]);
+		var dataUrl = null;
+		if (parsed.level > 0) {
+			dataUrl = DensityTexture.Resolve(this.densityTextureCache(), DensityTexture.StyleOf(z), parsed.level,
+				colors[parsed.cs], opacity, DensityTexture.CreateDataUrl);
+		}
+		var maker = new PatternMaker(PatternMaker.DENSITY, z, expansor);
+		maker.CreatePattern(o2, { dataUrl: dataUrl }).attr('id', 'p' + tileUniqueId + '_' + usedClasses[n]);
+	}
+};
+
+// Clases de patrón distintas de las entidades de una tesela (solo la trama de densidad las necesita).
+AbstractSvgComposer.prototype.patternClassesOf = function (features) {
+	var seen = {};
+	var ret = [];
+	for (var n = 0; n < features.length; n++) {
+		var patternClass = features[n].properties.patternClass;
+		if (patternClass && !seen[patternClass]) {
+			seen[patternClass] = true;
+			ret.push(patternClass);
+		}
+	}
+	return ret;
+};
+
+// Lo mismo, leído de un svg ya dibujado: sus entidades referencian el patrón con «fill: url(#p<tesela>_<clase>)».
+AbstractSvgComposer.prototype.patternClassesInUse = function (svgElem) {
+	var seen = {};
+	var ret = [];
+	var paths = svgElem.querySelectorAll('path');
+	for (var n = 0; n < paths.length; n++) {
+		var match = /url\(#p\d+_([^)]+)\)/.exec(paths[n].getAttribute('style') || '');
+		if (match && !seen[match[1]]) {
+			seen[match[1]] = true;
+			ret.push(match[1]);
+		}
+	}
+	return ret;
+};
+
+// Clase de patrón de una entidad. En la trama de densidad incluye el nivel de su proporción, atenuada según los
+// habitantes por km² de la entidad (el total de la normalización sobre su superficie, areaKm2).
+AbstractSvgComposer.prototype.patternClassOf = function (patternValue, labelId, variable, dataElement, areaKm2) {
+	var cs = 'cs' + labelId;
+	if (patternValue !== PatternMaker.DENSITY) {
+		return cs;
+	}
+	var proportion = this.proportionOf(dataElement) * DensityTexture.PopulationFactor(dataElement.Total, areaKm2);
+	return DensityTexture.ClassOf(cs, DensityTexture.LevelOf(proportion));
+};
+
+// Valor sobre total de una entidad: el 100 % es el total entero. Sin total, 0.
+AbstractSvgComposer.prototype.proportionOf = function (dataElement) {
+	var total = Number(dataElement.Total);
+	var value = Number(dataElement.Value);
+	if (!(total > 0) || isNaN(value)) {
+		return 0;
+	}
+	return value / total;
+};
+
+// Una caché por indicador agregado al mapa (no por composer, que se recrea): ver DensityTexture.Resolve.
+AbstractSvgComposer.prototype.densityTextureCache = function () {
+	var holder = this.activeSelectedMetric.objs;
+	if (!holder) {
+		holder = this;
+	}
+	if (!holder.densityTextures) {
+		holder.densityTextures = {};
+	}
+	return holder.densityTextures;
 };
 
 AbstractSvgComposer.prototype.appendSegmentMarkers = function (o2, labels, z, expansor) {
@@ -272,7 +376,7 @@ AbstractSvgComposer.prototype.appendStyles = function (oSvg, tileUniqueId, label
 		textureFill = '; fill: url(#' + textureMaskId + ')';
 	}
 
-	var strokeOpacity = this.activeSelectedMetric.CurrentOpacity();
+	var strokeOpacity = this.strokeOpacityFor(patternValue);
 	if (patternValue === 0 && textureMaskId) {
 		strokeOpacity = 0;
 	}

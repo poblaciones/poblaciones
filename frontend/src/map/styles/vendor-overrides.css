@@ -185,6 +185,109 @@ a[title="Informar a Google errores en las imágenes o el mapa de carreteras."] {
 	display: none;
 }
 
+/* Panel de anotaciones (LeafletAnnotator): el svg no debe tapar lo que está debajo; solo sus trazos reciben clics. */
+.leaflet-annotations-pane > svg {
+	pointer-events: none;
+}
+
+.mp-annotation-comment {
+	font-size: 24px;
+	line-height: 24px;
+	text-shadow: 0 0 2px #fff, 0 1px 3px rgb(0 0 0 / 45%);
+	cursor: pointer;
+}
+
+/* Leaflet ubica el ícono con transform: el realce se aplica sobre el glifo interior. */
+.mp-annotation-comment i {
+	transform-origin: 5px 23px;
+	transition: transform .15s ease;
+}
+
+.mp-annotation-comment.is-selected i,
+.mp-annotation-comment:hover i {
+	transform: scale(1.25);
+}
+
+/* Las etiquetas del mapa anulan el estilo de los tooltips (arriba, con !important): el resumen lo repone. */
+.leaflet-tooltip.mp-annotation-tooltip {
+	width: max-content;
+	max-width: 260px;
+	background-color: #fff !important;
+	color: #333;
+	padding: 6px 10px;
+	border: 1px solid rgb(0 0 0 / 15%) !important;
+	border-radius: 6px;
+	box-shadow: 0 3px 10px rgb(0 0 0 / 15%) !important;
+	white-space: normal !important;
+	font-size: 13px;
+	line-height: 1.35;
+}
+
+/* Puntos de la edición de forma: los de la figura son más grandes que los intermedios, que invitan a agregar uno. */
+.mp-annotation-vertex {
+	box-sizing: border-box;
+	border: 2px solid #2196F3;
+	border-radius: 50%;
+	background: #fff;
+	cursor: move;
+}
+
+.mp-annotation-midpoint {
+	box-sizing: border-box;
+	border: 2px solid #2196F3;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.7);
+	cursor: copy;
+}
+
+/* Al cliquear una zona o una línea el navegador no debe dibujar el recuadro de foco. */
+.leaflet-annotations-pane .leaflet-interactive:focus {
+	outline: none;
+}
+
+.mp-annotation-tooltip-title {
+	font-weight: 600;
+}
+
+.mp-annotation-tooltip-meta {
+	color: #888;
+	font-size: 12px;
+}
+
+.mp-annotation-tooltip-text {
+	margin-top: 4px;
+}
+
+.annotation-editing .mp-annotation-tooltip,
+.drawing-active .mp-annotation-tooltip {
+	display: none;
+}
+
+.mp-annotation-comment.is-selected {
+	text-shadow: 0 0 2px #fff, 0 0 7px #2196F3;
+}
+
+/* Marcador: chinche con la punta abajo. Leaflet ubica el ícono con transform, por eso el realce va sobre el svg. */
+.mp-annotation-pin {
+	cursor: pointer;
+	filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+}
+
+.mp-annotation-pin svg {
+	display: block;
+	transform-origin: 12px 32px;
+	transition: transform .15s ease;
+}
+
+.mp-annotation-pin.is-selected svg,
+.mp-annotation-pin:hover svg {
+	transform: scale(1.2);
+}
+
+.mp-annotation-pin.is-selected {
+	filter: drop-shadow(0 0 4px #2196F3);
+}
+
 /* Debe ir antes de las reglas de cursor de Leaflet que siguen: con igual especificidad, esas ganan durante el arrastre. */
 .drawing-active,
 .drawing-active * {

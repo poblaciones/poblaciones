@@ -12,6 +12,14 @@ App::$app->get('/services/authentication/status', function (Request $request) {
 	return App::Json($authentication->GetStatus());
 });
 
+// Preferencias del usuario autenticado (k: clave, v: valor JSON). Las lee el cliente desde User.Settings al abrir.
+App::$app->post('/services/user/SetSetting', function (Request $request) {
+	if ($denied = Session::CheckSessionAlive()) return $denied;
+	Session::CheckReadonlyForMaintenanceService();
+	$service = new services\UserSettingsService();
+	return App::Json($service->SetSetting(Params::GetMandatory('k'), Params::GetJsonMandatory('v', true)));
+});
+
 App::$app->get('/services/authentication/logoff', function (Request $request) {
 	Session::Logoff();
 	return App::Json(array('logged' => false));

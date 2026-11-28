@@ -7,18 +7,21 @@
 						<transition name="fade" mode='out-in'>
 							<feature-list :featureInfo='Full' v-if='isFullList' :enabled="enabled" @clickClose='doClose' />
 							<feature-info :featureInfo='Full' v-if='isFullInfo' :enabled="enabled" @clickClose='doClose' />
+							<annotations-host v-if='isFullAnnotations' />
 						</transition>
 					</div>
 					<div id="panTop" class="split" v-if="!isFullFront"  style="display: flex; height: 100%;">
 						<transition name="fade" mode='out-in'>
 							<feature-list :featureInfo='Top' v-if='isTopList' :enabled="enabled" @clickClose='doClose' />
 							<feature-info :featureInfo='Top' v-if='isTopInfo' :enabled="enabled" @clickClose='doClose' />
+							<annotations-host v-if='isTopAnnotations' />
 						</transition>
 					</div>
 					<div id="panBottom" class="split" v-if="!isFullFront"  style="display: flex; height: 100%;">
 						<transition name="fade" mode='out-in'>
 							<feature-list :featureInfo='Bottom' v-if='isBottomList' :enabled="enabled" @clickClose='doClose' />
 							<feature-info :featureInfo='Bottom' v-if='isBottomInfo' :enabled="enabled" @clickClose='doClose' />
+							<annotations-host v-if='isBottomAnnotations' />
 						</transition>
 					</div>
 				</div>
@@ -31,6 +34,7 @@
 <script>
 import FeatureInfo from '@/map/components/widgets/features/featureInfo';
 import FeatureList from '@/map/components/widgets/features/featureList';
+import AnnotationsHost from '@/map/components/widgets/annotations/annotationsHost';
 import PanelType from '@/map/enums/PanelType';
 import CollapseButton from '@/map/components/controls/collapseButton';
 import Split from 'split.js';
@@ -40,6 +44,7 @@ export default {
 	components: {
 		FeatureInfo,
 		FeatureList,
+		AnnotationsHost,
 		CollapseButton,
 	},
 	data() {
@@ -78,6 +83,18 @@ export default {
 		isBottomList() {
 			return this.Bottom !== null
 				&& this.Bottom.panelType == PanelType.ListPanel;
+		},
+		isFullAnnotations() {
+			return this.Full !== null
+				&& this.Full.panelType == PanelType.AnnotationsPanel;
+		},
+		isTopAnnotations() {
+			return this.Top !== null
+				&& this.Top.panelType == PanelType.AnnotationsPanel;
+		},
+		isBottomAnnotations() {
+			return this.Bottom !== null
+				&& this.Bottom.panelType == PanelType.AnnotationsPanel;
 		},
 		isFullInfo() {
 			return this.Full !== null

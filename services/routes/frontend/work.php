@@ -7,7 +7,6 @@ use helena\entities\frontend\geometries\Circle;
 use helena\services\frontend as services;
 use helena\services\common as commonServices;
 use helena\services\backoffice\InstitutionService;
-use helena\db\frontend\AnnotationsModel;
 
 use helena\classes\App;
 use helena\classes\Session;
@@ -89,19 +88,6 @@ App::$app->get('/services/works/GetWork', function (Request $request) {
 
 	return App::Json($controller->GetWork($workId));
 });
-
-// ej. http://mapas/services/works/GetAnnotationItems?w=12&a=1
-App::$app->get('/services/works/GetAnnotationItems', function (Request $request) {
-	$controller = new AnnotationsModel();
-	$workId = Params::GetIntMandatory('w');
-	$annotationId = Params::GetIntMandatory('a');
-
-	if ($denied = Session::CheckIsWorkPublicOrAccessible($workId))
-		return $denied;
-	$res = $controller->GetAnnotationItems($workId, $annotationId);
-	return App::Json(array("Data" => $res));
-});
-
 
 // ej. http://mapas/services/metadata/GetWorkMetadataDictionary?w=12&f=4
 App::$app->get('/services/metadata/GetWorkMetadataDictionary', function (Request $request) {

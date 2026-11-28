@@ -290,6 +290,86 @@ class DatasetService extends DbSession
 		App::Db()->exec($sql, array(($matrix2 == 0 ? null : $matrix2), $dataset2Id));
 		App::Db()->markTableUpdate('draft_dataset');
 	}
+	// Define un grupo multinivel formado exactamente por los datasets indicados.
+	// El grupo recibe un número que ningún otro dataset de la cartografía usa, de modo que no puede
+	// contaminarse con miembros de grupos previos. Un dataset que quedaba solo en un grupo anterior
+	// se libera, igual que al borrar un dataset de un par.
+	public function SetMultilevelGroup(array $datasetIds)
+	{
+		Profiling::BeginTimer();
+		$ids = array_values(array_unique(array_map('intval', $datasetIds)));
+		if (sizeof($ids) < 2)
+			throw new PublicException("Un grupo multinivel requiere al menos dos datasets.");
+
+		$workId = null;
+		foreach ($ids as $id)
+		{
+			$dataset = App::Orm()->find(entities\DraftDataset::class, $id);
+			if ($dataset === null)
+				throw new PublicException("Dataset no encontrado: " . $id);
+			if ($workId === null)
+				$workId = (int) $dataset->getWork()->getId();
+			if ((int) $dataset->getWork()->getId() !== $workId)
+				throw new PublicException("Todos los datasets del grupo deben pertenecer a la misma cartografía.");
+			$this->ValidateGroupKeepsIndicatorsTogether($id, $ids);
+		}
+
+		$ws = new WorkService();
+		$max = 0;
+		$previousGroups = array();
+		$outsiders = array();
+		foreach ($ws->GetDatasets($workId) as $ds)
+		{
+			$matrix = $ds->getMultilevelMatrix();
+			if ($matrix !== null)
+			{
+				if (in_array((int) $ds->getId(), $ids, true))
+					$previousGroups[(string) $matrix] = true;
+				else
+				{
+					$outsiders[] = array('id' => (int) $ds->getId(), 'matrix' => (string) $matrix);
+					if ((int) $matrix > $max)
+						$max = (int) $matrix;
+				}
+			}
+		}
+		$newMatrix = (string) ($max + 1);
+
+		$sql = "UPDATE draft_dataset SET dat_multilevel_matrix = ? WHERE dat_id = ?";
+		foreach ($ids as $id)
+			App::Db()->exec($sql, array($newMatrix, $id));
+
+		foreach (array_keys($previousGroups) as $group)
+		{
+			$remaining = array();
+			foreach ($outsiders as $outsider)
+			{
+				if ($outsider['matrix'] === (string) $group)
+					$remaining[] = $outsider['id'];
+			}
+			if (sizeof($remaining) === 1)
+				App::Db()->exec($sql, array(null, $remaining[0]));
+		}
+		App::Db()->markTableUpdate('draft_dataset');
+		Profiling::EndTimer();
+		return array('matrix' => (int) $newMatrix, 'datasets' => $ids);
+	}
+
+	// Un indicador con niveles en datasets que quedarían fuera del grupo dejaría de ser multinivel coherente.
+	private function ValidateGroupKeepsIndicatorsTogether($datasetId, array $groupIds)
+	{
+		$levels = App::Orm()->findManyByQuery("SELECT v FROM " . entities\DraftMetricVersionLevel::class . " v JOIN v.Dataset d WHERE d.Id = :p1", array($datasetId));
+		foreach ($levels as $level)
+		{
+			$versionLevels = App::Orm()->findManyByProperty(entities\DraftMetricVersionLevel::class, 'MetricVersion.Id', $level->getMetricVersion()->getId());
+			foreach ($versionLevels as $versionLevel)
+			{
+				if (!in_array((int) $versionLevel->getDataset()->getId(), $groupIds, true))
+					throw new PublicException("El dataset " . $datasetId . " tiene un indicador con niveles en el dataset " . $versionLevel->getDataset()->getId() . ", que no forma parte del grupo indicado.");
+			}
+		}
+	}
+
 	public function GetDatasetData($datasetId, $from, $rows)
 	{
 		return $this->GetDatasetRows($datasetId, $from, $rows);

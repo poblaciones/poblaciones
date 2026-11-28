@@ -29,6 +29,7 @@
  *   POST /api/automation/UpdateDatasetIdentity
  *   POST /api/automation/SetColumnLabels
  *   POST /api/automation/LinkMultilevel
+ *   POST /api/automation/SetMultilevelGroup
  */
 
 use Symfony\Component\HttpFoundation\Request;
@@ -437,6 +438,35 @@ App::$app->post('/services/api/automation/UpdateDatasetIdentity', function (Requ
 });
 
 // ******* Multinivel *********************************************************
+
+/**
+ * Define un grupo multinivel formado exactamente por los datasets indicados.
+ *
+ * El grupo recibe un número que ningún otro dataset de la cartografía usa: nunca se mezcla con
+ * miembros de grupos anteriores. Los datasets que quedaban solos en un grupo previo se liberan.
+ * Si algún dataset tiene un indicador con niveles en un dataset que no está en la lista, falla
+ * sin modificar nada.
+ *
+ * Parámetros POST:
+ *   ids (string, obligatorio) – IDs de los datasets separados por coma (al menos dos, de la misma cartografía)
+ *
+ * Respuesta: { matrix: número del grupo, datasets: [ids] }
+ */
+App::$app->post('/services/api/automation/SetMultilevelGroup', function (Request $request) {
+	AutomationAuth::Authenticate();
+
+	$ids = array();
+	foreach (explode(',', Params::GetMandatory('ids')) as $part)
+		$ids[] = (int) trim($part);
+
+	foreach ($ids as $id)
+	{
+		if ($denied = Session::CheckIsDatasetEditor($id)) return $denied;
+	}
+
+	$controller = new services\DatasetService();
+	return App::Json($controller->SetMultilevelGroup($ids));
+});
 
 /**
  * Vincula dos datasets como niveles del mismo indicador multinivel.

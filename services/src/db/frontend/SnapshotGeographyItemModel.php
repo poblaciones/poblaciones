@@ -55,7 +55,7 @@ class SnapshotGeographyItemModel extends BaseModel
 		// en el fallback sin filtro interesa traer primero los mas grandes.
 		$orderBy = $applySizeFilter ? "giw_geography_item_id" : "giw_area_m2 DESC";
 
-		$sql = "SELECT  " . $field . " as value, " . $denseAttribute . " dense, giw_geography_item_id as FID" .
+		$sql = "SELECT  " . $field . " as value, " . $denseAttribute . " dense, giw_geography_item_id as FID, giw_area_m2 as FeatureAreaM2" .
 			" FROM snapshot_geography_item WHERE giw_geography_id = ? " .
 			" AND (MBRIntersects(" . $field . ", ST_PolygonFromText('" . $envelope->ToWKT() . "'))
 						)" . $filterSize .

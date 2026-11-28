@@ -307,6 +307,18 @@ ActiveWork.prototype.UpdateBasemapLayerStart = function (layer) {
 		'actualizar la capa base predeterminada');
 };
 
+// La política de recepción rige de inmediato en el visor: no forma parte del ciclo de publicación.
+ActiveWork.prototype.GetReception = function () {
+	return axiosClient.getPromise(window.host + '/services/backoffice/GetWorkReception', { 'w': this.properties.Id },
+		'consultar la recepción de comentarios');
+};
+
+ActiveWork.prototype.UpdateReception = function (policy) {
+	var args = { 'w': this.properties.Id, 'd': { Enabled: policy.Enabled, Types: policy.Types, NotifyByEmail: policy.NotifyByEmail } };
+	return axiosClient.postPromise(window.host + '/services/backoffice/SaveWorkReception', args,
+		'guardar la recepción de comentarios');
+};
+
 ActiveWork.prototype.RemoveExtraMetric = function (metric) {
 	var args = { 'w': this.properties.Id, 'm': metric.Id };
 	this.WorkChanged();

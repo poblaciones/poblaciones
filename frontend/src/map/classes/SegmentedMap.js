@@ -16,6 +16,7 @@ import Session from '@/map/session/Session';
 import OverlapRectangles from './OverlapRectangles';
 import InfoWindow from './InfoWindow';
 import UndoHistory from '@/map/classes/UndoHistory';
+import ActiveAnnotations from '@/map/classes/ActiveAnnotations';
 import RouteStateDriver from '@/map/classes/RouteStateDriver';
 import ActiveRecents from './ActiveRecents';
 import axios from 'axios';
@@ -42,7 +43,7 @@ function SegmentedMap(mapsApi, frame, clipping, toolbarStates, selectedMetricCol
 	this.MapsApi = mapsApi;
 	this.Work = null;
 	this.Popups = {};
-	this.Annotations = [];
+	this.Annotations = new ActiveAnnotations(config);
 	this.Suggestions = new ActiveSuggestions(config.Suggestions, config.NavigationId);
 	this.IsSmallDevice = null;
 	this.IsNotLarge = false;
@@ -255,22 +256,6 @@ SegmentedMap.prototype.Post = function (url, args, noCredencials) {
 	}).catch(function (res) {
 		throw (res);
 	});
-};
-
-SegmentedMap.prototype.CreateActiveAnnotation = function (annotation) {
-	var activeAnnotation = new ActiveAnnotations(annotation);
-	this.Metrics.AppendNonStandardMetric(activeAnnotation);
-	this.Annotations.push(activeAnnotation);
-	return activeAnnotation;
-};
-
-SegmentedMap.prototype.GetAnnotationById = function (annotationId) {
-	for (var ann of window.SegMap.Annotations) {
-		if (ann.properties.Id === annotationId) {
-			return ann;
-		}
-	}
-	return null;
 };
 
 SegmentedMap.prototype.CreateAxios = function (withCredentials) {
@@ -690,17 +675,6 @@ SegmentedMap.prototype.SwitchSessionProvider = function () {
 SegmentedMap.prototype.AddMetricByIdAndVersion = function (id, versionId) {
 	return this.doAddMetricById(id, function (activeSelectedMetric) {
 		return activeSelectedMetric.GetVersionIndex(metricVersionId);
-	});
-};
-
-SegmentedMap.prototype.CreateAnnotationForType = function (annotationType) {
-	const loc = this;
-	this.Get(window.host + '/services/works/CreateAnnotationForType', {
-		params: { w: this.Work.Id, t: annotationType }
-	}).then(function (res) {
-		loc.AddMetricBySelectedMetricInfo(res.data);
-	}).catch(function (error) {
-		err.errDialog('CreateAnnotationForType', 'crear una lista de elementos', error);
 	});
 };
 

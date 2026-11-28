@@ -174,6 +174,18 @@ it('appendValue omite el valor cuando coincide con su default', () => {
 	expect(saveRoute.appendValue([123])).toBe('123');
 });
 
+describe('SaveRoute: dirección actual');
+
+it('CurrentUrl incluye el bloque de indicadores junto al encuadre', () => {
+	const segMap = setupWindow();
+	const metric = new ActiveSelectedMetric(makeMetricProperties({ Metric: { Id: 8601, Name: 'X', Signature: 's' } }));
+	segMap.Metrics = { metrics: [metric] };
+	global.document = { location: { pathname: '/map/12' } };
+	const saveRoute = new SaveRoute();
+	saveRoute.subscribers = [saveRoute.subscribersByName.infos];
+	expect(saveRoute.CurrentUrl()).toBe('/map/12/#/l=8601!v0!w1');
+});
+
 describe('SelectedInfoRouter: boundary — serialización (color y ancho ya no se persisten)');
 
 function makeBoundary(overrides) {

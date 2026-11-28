@@ -34,12 +34,14 @@ it('los tooltips agregan el atajo de teclado a lo que se deshace o rehace', () =
 	expect(panel.redoTitle).toBe('Rehacer: Quitar «A» (Ctrl+Y)');
 });
 
-it('los botones van antes que el resto de la barra y se deshabilitan según el estado', () => {
+it('los botones van antes que el resto de la barra y se ocultan cuando no están activos', () => {
 	const source = fs.readFileSync(new URL('../components/widgets/summary/toolbar.vue', import.meta.url), 'utf8');
 	const undoAt = source.indexOf('fa-undo-alt');
 	const redoAt = source.indexOf('fa-redo-alt');
 	expect(undoAt < redoAt).toBeTruthy();
 	expect(redoAt < source.indexOf('<mp-dropdown-menu')).toBeTruthy();
-	expect(source.indexOf(':disabled="!history.CanUndo"') !== -1).toBeTruthy();
-	expect(source.indexOf(':disabled="!history.CanRedo"') !== -1).toBeTruthy();
+	expect(source.indexOf('v-if="history.CanUndo"') !== -1).toBeTruthy();
+	expect(source.indexOf('v-if="history.CanRedo"') !== -1).toBeTruthy();
+	expect(source.indexOf('v-if="Use.UsePivot && hasTableMetrics"') !== -1).toBeTruthy();
+	expect(source.indexOf(':disabled') === -1).toBeTruthy();
 });

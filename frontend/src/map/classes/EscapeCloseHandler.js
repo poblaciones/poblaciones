@@ -18,6 +18,9 @@ export default EscapeCloseHandler;
 // está cerrado (EscapeCloseHandler no lo chequea por su cuenta, para no
 // imponerle a cada componente una única forma de representar "está abierto").
 //
+// Con varios abiertos a la vez (un popup que abre otro), solo reacciona el último que se abrió: ESC y el botón
+// atrás cierran de a uno, y el retroceso que hace Close() al cerrar el de arriba no cierra los de abajo.
+//
 // opts.useHistory (default false) agrega, además del ESC, una entrada de
 // historial al abrir para que el botón atrás cierre en vez de sacar al
 // usuario de la página. Solo corresponde cuando abrir es una decisión
@@ -41,6 +44,7 @@ EscapeCloseHandler.prototype.Open = function () {
 		return;
 	}
 	this.isOpen = true;
+	EscapeCloseHandler.opened.push(this);
 	window.addEventListener('keydown', this.onKeyDown);
 	if (this.useHistory) {
 		window.addEventListener('popstate', this.onPopState);
@@ -56,6 +60,7 @@ EscapeCloseHandler.prototype.Close = function () {
 		return;
 	}
 	this.isOpen = false;
+	EscapeCloseHandler.opened.splice(EscapeCloseHandler.opened.indexOf(this), 1);
 	window.removeEventListener('keydown', this.onKeyDown);
 	if (!this.useHistory) {
 		return;
@@ -73,6 +78,16 @@ EscapeCloseHandler.prototype.Close = function () {
 	}
 };
 
+// Manejadores abiertos, en orden de apertura: el último es el que está arriba.
+EscapeCloseHandler.opened = [];
+
+// Verdadero durante el popstate de un retroceso propio, ya consumido por App: los demás manejadores lo ignoran.
+EscapeCloseHandler.consumingOwnBack = false;
+
+EscapeCloseHandler.prototype.isOnTop = function () {
+	return EscapeCloseHandler.opened[EscapeCloseHandler.opened.length - 1] === this;
+};
+
 // Cantidad de history.back() propios cuyo popstate todavía no se procesó.
 // El popstate de ese retroceso solo consume la entrada fantasma: no es una
 // navegación de ruta, y quien escuche popstate para restaurar el estado
@@ -85,6 +100,8 @@ EscapeCloseHandler.ConsumePendingBack = function () {
 		return false;
 	}
 	EscapeCloseHandler.pendingBacks--;
+	EscapeCloseHandler.consumingOwnBack = true;
+	setTimeout(function () { EscapeCloseHandler.consumingOwnBack = false; }, 0);
 	EscapeCloseHandler.flushIdleWaiters();
 	return true;
 };
@@ -123,12 +140,15 @@ EscapeCloseHandler.WhenIdle = function () {
 };
 
 EscapeCloseHandler.prototype.onKeyDown = function (e) {
-	if (e.key === 'Escape') {
+	if (e.key === 'Escape' && this.isOnTop()) {
 		this.closeFn();
 	}
 };
 
 EscapeCloseHandler.prototype.onPopState = function () {
+	if (EscapeCloseHandler.pendingBacks > 0 || EscapeCloseHandler.consumingOwnBack || this.isOnTop() === false) {
+		return;
+	}
 	// closeFn termina desencadenando Close() (directo, o vía un watcher de
 	// Vue que puede correr en el mismo tick o en el siguiente): la bandera
 	// queda en true hasta que Close() la lea, para que no importe cuándo

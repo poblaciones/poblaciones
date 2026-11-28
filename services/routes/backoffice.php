@@ -23,6 +23,7 @@ if (App::Settings()->Servers()->IsMainServerRequest())
 if (App::Settings()->Servers()->IsTransactionServerRequest())
 {
 	require_once('backoffice/work.php');
+	require_once('backoffice/reception.php');
 	require_once('backoffice/metric.php');
 	require_once('backoffice/dataset.php');
 	require_once('backoffice/user.php');

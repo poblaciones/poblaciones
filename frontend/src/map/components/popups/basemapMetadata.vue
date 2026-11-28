@@ -73,6 +73,9 @@
 					<span v-else-if="loadingDownload">
 						<img src="/static/img/spinner.gif"> Preparando la descarga...
 					</span>
+					<span v-else-if="downloadUnavailable">
+						No se pudo preparar la descarga de esta capa.
+					</span>
 				</div>
 			</div>
 		</div>
@@ -106,7 +109,8 @@ export default {
 		return {
 			layer: null,
 			downloaders: [],
-			loadingDownload: false
+			loadingDownload: false,
+			downloadUnavailable: false
 		};
 	},
 	computed: {
@@ -132,6 +136,7 @@ export default {
 			this.layer = layer;
 			this.downloaders = [];
 			this.loadingDownload = false;
+			this.downloadUnavailable = false;
 			this.$refs.dialog.show();
 			if (BasemapLayerSet.IsLoadable(layer)) {
 				this.prepareDownload(layer);
@@ -153,9 +158,12 @@ export default {
 				loc.loadingDownload = false;
 				if (loc.layer === layer) {
 					loc.downloaders = loc.createDownloaders(layer, activeLayers);
+					loc.downloadUnavailable = (loc.downloaders.length === 0);
 				}
-			}, function (error) {
+			}).catch(function (error) {
+				// Alcanza también a los errores al armar los descargadores, que de otro modo quedarían ocultos.
 				loc.loadingDownload = false;
+				loc.downloadUnavailable = true;
 				err.errDialog('prepareDownload', 'preparar la descarga', error);
 			});
 		},

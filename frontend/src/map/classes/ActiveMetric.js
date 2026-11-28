@@ -600,9 +600,71 @@ ActiveMetric.prototype.GetPattern = function (variable) {
 		variable = this.SelectedVariable();
 	}
 	if (variable.CustomPattern === '') {
+		if (parseInt(variable.Pattern) === ActiveMetric.DENSITY_PATTERN && !this.SupportsDensity(variable)) {
+			return this.patternWithoutDensity(variable);
+		}
 		return variable.Pattern;
+	}
+	if (variable.CustomPattern === ActiveMetric.DENSITY_PATTERN && !this.SupportsDensity(variable)) {
+		return this.patternWithoutDensity(variable);
+	}
+	return variable.CustomPattern;
+};
+
+// La densidad pinta la proporción de cada entidad, atenuada por sus habitantes por km²: pide una variable en
+// porcentaje (con total) de un dataset de geografías (tipo D), las únicas que traen superficie.
+ActiveMetric.DENSITY_PATTERN = 13;
+
+// Una variable preconfigurada con densidad en el servidor que luego no la admite (por ejemplo, porque cambió su
+// normalización) se dibuja con trama plena.
+ActiveMetric.prototype.patternWithoutDensity = function (variable) {
+	if (parseInt(variable.Pattern) === ActiveMetric.DENSITY_PATTERN) {
+		return 0;
+	}
+	return variable.Pattern;
+};
+
+// level es el nivel al que pertenece la variable; sin él se usa el nivel seleccionado.
+ActiveMetric.prototype.SupportsDensity = function (variable, level) {
+	if (!variable) {
+		return false;
+	}
+	if (!level) {
+		level = this.SelectedLevel();
+	}
+	if (!level || level.Dataset.Type !== 'D') {
+		return false;
+	}
+	var isPercentage = Number(variable.NormalizationScale) === 100;
+	return !!variable.HasTotals && !variable.IsGap && variable.Normalization !== 'M' && isPercentage;
+};
+
+// Aplica la trama elegida a todas las variables de todas las series y niveles, para que al cambiar de serie o de
+// variable no parezca que se pierde la elección. Cada variable conserva su trama propia si no admite la elegida.
+ActiveMetric.prototype.ApplyPatternToAll = function (key) {
+	for (var v = 0; v < this.properties.Versions.length; v++) {
+		var levels = this.properties.Versions[v].Levels;
+		for (var l = 0; l < levels.length; l++) {
+			for (var n = 0; n < levels[l].Variables.length; n++) {
+				this.applyPatternToVariable(levels[l].Variables[n], key, levels[l]);
+			}
+		}
+	}
+};
+
+ActiveMetric.prototype.applyPatternToVariable = function (variable, key, level) {
+	if (key === ActiveMetric.DENSITY_PATTERN && !this.SupportsDensity(variable, level)) {
+		return;
+	}
+	var effective = key;
+	var ownPattern = parseInt(variable.Pattern);
+	if (key >= 3 && key <= 5 && ownPattern >= 3 && ownPattern <= 5) {
+		effective = ownPattern;
+	}
+	if (effective === ownPattern) {
+		variable.CustomPattern = '';
 	} else {
-		return variable.CustomPattern;
+		variable.CustomPattern = effective;
 	}
 };
 // Libera el nivel fijado en todas las versiones.
@@ -752,24 +814,25 @@ ActiveMetric.prototype.getValidPatterns = function () {
 	var ret = [];
 	ret.push({ Key: 0, Caption: 'Pleno' });
 	ret.push({ Key: 1, Caption: 'Contorno' });
-	ret.push({ Key: 2, Caption: 'Semáforo' });
+	var pipeKey = 3;
 	if (this.SelectedVariable()) {
 		var ipattern = parseInt(this.SelectedVariable().Pattern);
 		if (ipattern >= 3 && ipattern <= 5) {
-			ret.push({ Key: this.SelectedVariable().Pattern, Caption: 'Cañería' });
-		} else {
-			ret.push({ Key: 3, Caption: 'Cañería' });
+			pipeKey = this.SelectedVariable().Pattern;
 		}
-	} else {
-		ret.push({ Key: 3, Caption: 'Cañería' });
 	}
-
+	ret.push({ Key: pipeKey, Caption: 'Cañería' });
 	ret.push({ Key: 7, Caption: 'Diagonal' });
 	ret.push({ Key: 8, Caption: 'Horizontal' });
 	ret.push({ Key: 9, Caption: 'Diagonal invertida' });
 	ret.push({ Key: 10, Caption: 'Vertical' });
 	ret.push({ Key: 11, Caption: 'Puntos' });
 	//ret.push({ Key: 12, Caption: 'Puntos vacíos' });
+	// Las tramas de semáforo y densidad son las adecuadas para varias variables: van juntas, en la última fila.
+	ret.push({ Key: 2, Caption: 'Semáforo', LineBreak: true });
+	if (this.SupportsDensity(this.SelectedVariable())) {
+		ret.push({ Key: ActiveMetric.DENSITY_PATTERN, Caption: 'Densidad' });
+	}
 	return ret;
 };
 

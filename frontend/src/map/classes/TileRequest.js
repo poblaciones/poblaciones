@@ -5,6 +5,10 @@ import err from '@/common/framework/err';
 
 export default TileRequest;
 
+// Cambia cuando cambia el contenido de las teselas de geometría, para no reutilizar las que el navegador o la red
+// de distribución guardaron antes (v2: propiedad areaKm2, que usa la trama de densidad).
+const GEOGRAPHY_TILE_FORMAT = 2;
+
 function TileRequest(queue, staticQueue, selectedMetricOverlay, coord, zoom, key, div) {
 	this.selectedMetricOverlay = selectedMetricOverlay;
 	this.coord = coord;
@@ -155,7 +159,8 @@ TileRequest.prototype.startGeographyRequest = function (queue) {
 	var geographyId = this.selectedMetricOverlay.activeSelectedMetric.SelectedLevel().GeographyId;
 	var geographyParams = {
 		x: this.coord.x, y: this.coord.y, z: this.zoom,
-		w: this.selectedMetricOverlay.geographyService.revision, h: suffix
+		w: this.selectedMetricOverlay.geographyService.revision, h: suffix,
+		f: GEOGRAPHY_TILE_FORMAT
 	};
 	if (this.selectedMetricOverlay.geographyService.isDatasetShapeRequest) {
 		geographyParams.d = this.selectedMetricOverlay.activeSelectedMetric.SelectedLevel().Dataset.Id;

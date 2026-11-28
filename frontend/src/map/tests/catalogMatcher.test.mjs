@@ -82,3 +82,35 @@ it('si cambian las Keywords del ítem se vuelve a indexar', () => {
 	item.Keywords = 'instrucción';
 	expect(matcher.MatchItem(item, matcher.Prepare('instruccion'))).toBe(CatalogMatcher.MATCH_KEYWORDS);
 });
+
+describe('catalogMatcher: subtítulo (segunda línea de la fila)');
+
+it('con una palabra en el nombre y otra en el subtítulo devuelve MATCH_SUBTITLE', () => {
+	const matcher = new CatalogMatcher();
+	const item = { Id: 7, Name: 'Zona Centro' };
+	expect(matcher.MatchItem(item, matcher.Prepare('centro cruz'), 'Santa Cruz')).toBe(CatalogMatcher.MATCH_SUBTITLE);
+	expect(matcher.MatchItem(item, matcher.Prepare('centro'), 'Santa Cruz')).toBe(CatalogMatcher.MATCH_NAME);
+});
+
+it('sin subtítulo, la segunda palabra ausente del nombre no coincide', () => {
+	const matcher = new CatalogMatcher();
+	expect(matcher.MatchItem({ Id: 7, Name: 'Zona Centro' }, matcher.Prepare('centro cruz'))).toBe(0);
+});
+
+it('el subtítulo cambiado se reindexa y la coincidencia por subtítulo es insensible a tildes', () => {
+	const matcher = new CatalogMatcher();
+	const item = { Id: 7, Name: 'Zona Centro' };
+	expect(matcher.MatchItem(item, matcher.Prepare('centro tucuman'), 'Santa Fe')).toBe(0);
+	expect(matcher.MatchItem(item, matcher.Prepare('centro tucuman'), 'Tucumán')).toBe(CatalogMatcher.MATCH_SUBTITLE);
+});
+
+it('subtítulo y palabras clave pueden combinarse y ese match queda como MATCH_KEYWORDS', () => {
+	const matcher = new CatalogMatcher();
+	const item = { Id: 7, Name: 'Zona Centro', Keywords: 'microcentro, peatonal' };
+	expect(matcher.MatchItem(item, matcher.Prepare('centro cruz peat'), 'Santa Cruz')).toBe(CatalogMatcher.MATCH_KEYWORDS);
+});
+
+it('WordMatches informa las palabras del texto que coincidieron', () => {
+	const matcher = new CatalogMatcher();
+	expect(matcher.WordMatches('Santa Cruz', matcher.Prepare('cru centro'))).toEqual([{ normalized: 'cruz', termLen: 3 }]);
+});

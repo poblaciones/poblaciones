@@ -325,6 +325,14 @@ class Session
 		$account = Account::Current();
 		return $account->IsSiteEditor();
 	}
+	public static function IsWorkAdministrator($workId)
+	{
+		$permission = WorkPermissionsCache::GetCurrentUserPermission($workId, true);
+		if ($permission === WorkPermissionsCache::ADMIN)
+			return true;
+		$account = Account::Current();
+		return $account->IsSiteEditor();
+	}
 	public static function IsWorkReaderShardified($workShardifiedId)
 	{
 		$workId = PublishDataTables::Unshardify($workShardifiedId);
@@ -402,6 +410,21 @@ class Session
 			$ret = $app;
 		// Se fija los permisos
 		else if (self::IsWorkEditor($workId, $canEditIndexed))
+			$ret = null;
+		else
+			$ret = self::NotEnoughPermissions();
+		Profiling::EndTimer();
+		return $ret;
+	}
+
+	public static function CheckIsWorkAdministrator($workId)
+	{
+		Profiling::BeginTimer();
+		self::CheckReadonlyForMaintenanceService();
+
+		if ($app = self::CheckSessionAlive())
+			$ret = $app;
+		else if (self::IsWorkAdministrator($workId))
 			$ret = null;
 		else
 			$ret = self::NotEnoughPermissions();

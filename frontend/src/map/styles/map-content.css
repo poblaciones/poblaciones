@@ -219,3 +219,18 @@
 	white-space: nowrap;
 	vertical-align: middle;
 }
+
+/* Tooltip que acompaña al cursor mientras se dibuja (DrawingHint). */
+.mp-draw-hint {
+	position: absolute;
+	z-index: 1200;
+	max-width: 260px;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background: rgba(33, 37, 41, 0.92);
+	color: #fff;
+	font-size: 12px;
+	line-height: 1.45;
+	white-space: pre-line;
+	pointer-events: none;
+}

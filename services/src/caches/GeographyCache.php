@@ -12,7 +12,8 @@ class GeographyCache extends BaseCache
 	}
 	public static function CreateKey($x, $y, $zoom, $page)
 	{
-		$key = 'x' . $x . "y" . $y . "z" . $zoom . ($page > 0 ? "p" . $page : "");
+		// El prefijo cambia cuando cambia el contenido de las teselas (v2: areaKm2 en las propiedades).
+		$key = 'v2x' . $x . "y" . $y . "z" . $zoom . ($page > 0 ? "p" . $page : "");
 		return $key;
 	}
 }

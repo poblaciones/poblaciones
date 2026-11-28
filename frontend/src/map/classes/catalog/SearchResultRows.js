@@ -22,7 +22,8 @@ SearchResultRows.NextLimit = function (limit) {
 // `Highlighted` lleva highlighting del título: cuando el match fue por name,
 // las palabras del título que coincidieron con el término se envuelven en
 // <mark><strong>...</strong></mark>. `Snippet` (solo para matches por keyword)
-// anticipa la frase keyword matcheada entre `...`.
+// anticipa la frase keyword matcheada entre `...`; en los matches por variable
+// del indicador, es el nombre de la variable.
 SearchResultRows.prototype.Indicators = function (entries) {
 	const rows = [];
 	for (const entry of entries) {
@@ -33,7 +34,7 @@ SearchResultRows.prototype.Indicators = function (entries) {
 			Caption: item.Name,
 			Highlighted: this.highlightName(item.Name, entry.nameMatches),
 			Extra: subtitle,
-			Snippet: entry.keywordMatch ? this.keywordSnippet(entry.keywordMatch, subtitle) : ''
+			Snippet: this.snippetOf(entry, subtitle)
 		});
 	}
 	return rows;
@@ -62,10 +63,20 @@ SearchResultRows.prototype.Regions = function (branches, items) {
 			Caption: item.Name,
 			Highlighted: this.highlightName(item.Name, entry.nameMatches),
 			Extra: subtitle || (entry.container.Name || ''),
-			Snippet: entry.keywordMatch ? this.keywordSnippet(entry.keywordMatch, subtitle || (entry.container.Name || '')) : ''
+			Snippet: this.snippetOf(entry, subtitle || (entry.container.Name || ''))
 		});
 	}
 	return rows;
+};
+
+// Segunda línea con resaltado cuando el match no fue por nombre: la frase de
+// palabras clave que coincidió, o el propio subtítulo con sus palabras marcadas.
+// Vacío si no hace falta (la fila muestra entonces el subtítulo sin marcas).
+SearchResultRows.prototype.snippetOf = function (entry, subtitle) {
+	if (entry.keywordMatch) return this.keywordSnippet(entry.keywordMatch, subtitle);
+	if (entry.variableMatch) return this.keywordSnippet(entry.variableMatch, subtitle);
+	if (entry.subtitleMatches && entry.subtitleMatches.length) return this.highlightName(subtitle, entry.subtitleMatches);
+	return '';
 };
 
 SearchResultRows.prototype.escape = function (text) {
@@ -123,10 +134,15 @@ SearchResultRows.prototype.highlightName = function (name, nameMatches) {
 SearchResultRows.prototype.keywordSnippet = function (match, subtitle) {
 	if (!match || !match.Phrase) return '';
 	const words = match.Words || String(match.Phrase).split(/\s+/);
-	const termLen = match.TermLen || 0;
+	const marks = match.Marks || [{ index: match.Index, termLen: match.TermLen || 0 }];
+	const termLenByIndex = {};
+	for (const mark of marks) {
+		termLenByIndex[mark.index] = mark.termLen;
+	}
 	const out = [];
 	for (let i = 0; i < words.length; i++) {
-		if (i === match.Index && termLen > 0 && termLen <= words[i].length) {
+		const termLen = termLenByIndex[i];
+		if (termLen > 0 && termLen <= words[i].length) {
 			const prefix = words[i].substring(0, termLen);
 			const rest = words[i].substring(termLen);
 			out.push('<mark><strong>' + this.escape(prefix) + '</strong>' + this.escape(rest) + '</mark>');

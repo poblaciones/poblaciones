@@ -5,7 +5,6 @@ import str from '@/common/framework/str';
 import err from '@/common/framework/err';
 import Tutorial from './Tutorial';
 import session from '@/common/framework/session';
-import ActiveAnnotations from '@/map/classes/ActiveAnnotations';
 
 export default StartMap;
 
@@ -179,7 +178,6 @@ StartMap.prototype.ReceiveWorkStartup = function (startup, frame) {
 		// Type === 'D' || 'R' sin región
 		var loc = this;
 		this.StartByDefaultFrame(frame, function () {
-			loc.LoadAnnotations();
 			loc.LoadStartMetrics(startup);
 			window.SegMap.ApplyBasemapLayersStartup(startup.BasemapLayers);
 		});
@@ -187,17 +185,8 @@ StartMap.prototype.ReceiveWorkStartup = function (startup, frame) {
 	}
 	this.SetupMap(setMapPosition);
 	this.Finish();
-	this.LoadAnnotations();
 	this.LoadStartMetrics(startup);
 	window.SegMap.ApplyBasemapLayersStartup(startup.BasemapLayers);
-};
-
-StartMap.prototype.LoadAnnotations = function () {
-	if (this.workReference.Current) {
-		for (var annotation of this.workReference.Current.Annotations) {
-			window.SegMap.CreateActiveAnnotation(annotation);
-		}
-	}
 };
 
 StartMap.prototype.LoadStartMetrics = function (startup) {
@@ -235,7 +224,6 @@ StartMap.prototype.StartByUrl = function () {
 	var route = this.hash;
 	var loc = this;
 	var afterLoaded = function () {
-		loc.LoadAnnotations();
 		window.SegMap.RestoreRoute.LoadRoute(route, true);
 		loc.Finish();
 	};

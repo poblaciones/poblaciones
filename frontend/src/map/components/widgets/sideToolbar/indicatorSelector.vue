@@ -744,7 +744,7 @@ export default {
             item: e.item,
             container: e.container,
             key: this.containerKey(e.container) + '|' + e.item.Id,
-            snippet: e.keywordMatch ? rowsHelper.keywordSnippet(e.keywordMatch, subtitle) : '',
+            snippet: rowsHelper.snippetOf(e, subtitle),
             highlightedName: rowsHelper.highlightName(e.item.Name, e.nameMatches)
           };
         });

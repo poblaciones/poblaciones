@@ -7,6 +7,12 @@
 		<MetricDownload ref="showMetricDownload" :backgroundColor="backgroundColor" />
 		<AnnotationItem ref="showAnnotationItem" :backgroundColor="backgroundColor" />
 		<AnnotationsLogin ref="showAnnotationsLogin" :backgroundColor="backgroundColor" />
+		<CommentSend ref="showCommentSend" :backgroundColor="backgroundColor" />
+		<ListConfig ref="showListConfig" :backgroundColor="backgroundColor" />
+		<ImportItems ref="showImportItems" :backgroundColor="backgroundColor" />
+		<ExportItems ref="showExportItems" :backgroundColor="backgroundColor" />
+		<ConfirmAction ref="showConfirmAction" :backgroundColor="backgroundColor" />
+		<BlockEdit ref="showBlockEdit" :backgroundColor="backgroundColor" />
 		<BoundaryDownload ref="showBoundaryDownload" :backgroundColor="backgroundColor" />
 		<Embedding ref="showEmbedding" :backgroundColor="backgroundColor" />
 		<BoundaryCustomize ref="showBoundaryCustomize" :backgroundColor="backgroundColor" />
@@ -28,6 +34,12 @@ import CompareMetadata from '@/map/components/popups/compareMetadata';
 import MetricCustomize from '@/map/components/popups/metricCustomize';
 import AnnotationItem from '@/map/components/popups/annotationItem';
 import AnnotationsLogin from '@/map/components/popups/annotationsLogin';
+import CommentSend from '@/map/components/popups/commentSend';
+import ListConfig from '@/map/components/popups/listConfig';
+import ImportItems from '@/map/components/popups/importItems';
+import ExportItems from '@/map/components/popups/exportItems';
+import ConfirmAction from '@/map/components/popups/confirmAction';
+import BlockEdit from '@/map/components/popups/blockEdit';
 import BoundaryCustomize from '@/map/components/popups/boundaryCustomize';
 import AddMetric2 from '@/map/components/popups/addMetric2';
 import AddMetric from '@/map/components/popups/addMetric';
@@ -45,6 +57,12 @@ export default {
 		AddMetric2,
 		AnnotationItem,
 		AnnotationsLogin,
+		CommentSend,
+		ListConfig,
+		ImportItems,
+		ExportItems,
+		ConfirmAction,
+		BlockEdit,
 		WorkMetadata,
 		Tour,
 		Embedding,
@@ -72,6 +90,12 @@ export default {
 		window.Popups.MetricCustomize = this.$refs.showCustomize;
 		window.Popups.AnnotationItem = this.$refs.showAnnotationItem;
 		window.Popups.AnnotationsLogin = this.$refs.showAnnotationsLogin;
+		window.Popups.CommentSend = this.$refs.showCommentSend;
+		window.Popups.ListConfig = this.$refs.showListConfig;
+		window.Popups.ImportItems = this.$refs.showImportItems;
+		window.Popups.ExportItems = this.$refs.showExportItems;
+		window.Popups.ConfirmAction = this.$refs.showConfirmAction;
+		window.Popups.BlockEdit = this.$refs.showBlockEdit;
 		window.Popups.AddMetric = this.$refs.addMetric;
 		window.Popups.TableView = this.$refs.showTableView;
 	},

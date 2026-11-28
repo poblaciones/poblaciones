@@ -1,4 +1,5 @@
 import TxtOverlay from './TxtOverlay';
+import DrawingClickCapture from './DrawingClickCapture';
 import LeafletTileOverlay from './LeafletTileOverlay';
 import LeafletNullOverlay from './LeafletNullOverlay';
 import color from '@/common/framework/color';
@@ -17,6 +18,8 @@ import { MapView } from '@deck.gl/core';
 import { PolygonLayer } from '../../../node_modules/@deck.gl/layers/dist/index';
 //import './pegman/Pegman.css';
 import LeafletAnnotator from './LeafletAnnotator';
+import DrawingHint from './DrawingHint';
+import DrawingHints from '@/map/classes/DrawingHints';
 import ContextMenuTools from './ContextMenuTools.js';
 
 import 'leaflet-contextmenu';
@@ -26,8 +29,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import MapAttribution from '@/common/js/mapAttribution';
 import BasemapLayers from './BasemapLayers';
 import BasemapLayerSet from '@/map/classes/BasemapLayerSet';
+import PatternMaker from '@/map/composers/PatternMaker';
 
 export default LeafletApi;
+
+const SELECTION_FILL_OPACITY = 0.45;
 
 //
 
@@ -37,6 +43,8 @@ export default LeafletApi;
 function LeafletApi() {
 	this.map = null;
 	this.drawingManager = null;
+	this.drawingHint = null;
+	this.doubleClickZoomSuspended = false;
 	this.dragging = false;
 	this.draggingDelayed = false;
 	this.myLocationMarker = null;
@@ -147,47 +155,12 @@ LeafletApi.prototype.Initialize = function () {
 	this.map.on("load", function () {
 		var annotator = new LeafletAnnotator(loc);
 		loc.Annotations = annotator;
-		loc.mapElements = [];
 
-		// Cuando se complete un dibujo, guardar el elemento
 		annotator.onCompleteDrawing(function (element) {
-			console.log('Nuevo elemento creado:', element);
-			loc.mapElements.push(element);
-			loc.Annotations.removeTempElement();
-			var activeAnnotation = window.SegMap.GetAnnotationById(element.AnnotationId);
-			if (activeAnnotation == null) {
-				window.SegMap.CreateAnnotationForType(element.Type).then(function (annotation) {
-					activeAnnotation = window.SegMap.CreateActiveAnnotation(annotation);
-					activeAnnotation.UpdateItem(element);
-				});
-			} else {
-				activeAnnotation.UpdateItem(element);
-			}
+			window.SegMap.Annotations.AddDrawn(element);
 		});
-
-		// Manejar la actualización de elementos cuando se editan
-		annotator.onElementDragEnd(function (updatedElement) {
-			// Encontrar y actualizar el elemento en nuestro array
-			const index = loc.mapElements.findIndex(el => el.id === updatedElement.id);
-			if (index !== -1) {
-				loc.mapElements[index] = updatedElement;
-
-				// Guardar los cambios
-				window.SegMap.Annotations.UpdateItem(updateElement);
-			}
-		});
-
-		// Manejar clics en elementos para seleccionarlos
-		annotator.onElementClick(function (elementId, event) {
-			// Puedes mostrar propiedades del elemento en un panel lateral
-			const element = loc.mapElements.find(el => el.id === elementId);
-			if (element) {
-				loc.showElementDetails(element);
-			}
-
-			// También seleccionar el elemento
-			annotator.clearSelection();
-			annotator.selectElement(elementId);
+		annotator.onElementClick(function (elementId) {
+			window.SegMap.Annotations.ShowElement(elementId);
 		});
 
 		////////////////
@@ -205,60 +178,6 @@ LeafletApi.prototype.Initialize = function () {
 
 	this.map.setView(new L.LatLng(-37.1799565, -65.6866910), 6);
 	this.CheckBaseLayer();
-};
-
-// Mostrar detalles de un elemento en un panel lateral
-LeafletApi.prototype.showElementDetails = function (element) {
-	const detailsPanel = document.getElementById('element-details');
-	detailsPanel.innerHTML = `
-    <h3>${element.nombre || 'Sin nombre'}</h3>
-    <p>${element.descripcion || 'Sin descripción'}</p>
-    <div class="color-sample" style="background-color: ${element.color}"></div>
-    <p>Lista: ${element.lista || 'Ninguna'}</p>
-    <button id="btn-delete-element">Eliminar</button>
-    <button id="btn-edit-properties">Editar propiedades</button>
-  `;
-
-	// Configurar botones de acciones
-	document.getElementById('btn-delete-element').addEventListener('click', function () {
-		deleteElement(element.id);
-	});
-
-	document.getElementById('btn-edit-properties').addEventListener('click', function () {
-		showEditPropertiesPopup(element);
-	});
-};
-
-// Eliminar un elemento
-LeafletApi.prototype.deleteElement = function (elementId) {
-	// Eliminar del mapa
-	this.Annotations.removeElement(elementId);
-
-	// Eliminar de nuestra colección
-	this.mapElements = this.mapElements.filter(el => el.id !== elementId);
-	window.SegMap.Annotations.DeleteItem(elementId);
-
-	// Limpiar panel de detalles
-	document.getElementById('element-details').innerHTML = '';
-};
-
-// Mostrar popup para editar propiedades
-LeafletApi.prototype.showEditPropertiesPopup = function (element) {
-	// Crear un popup con un formulario similar al que usa el anotador internamente
-	// pero esta vez para editar un elemento existente
-	var loc = this;
-	window.Popups.AnnotationItem.show(element).then(
-		function (element) {
-
-			loc.Annotations.updateElement(element);
-			// Actualizar en nuestra colección
-			const index = loc.mapElements.findIndex(el => el.id === element.id);
-			if (index !== -1) {
-				loc.mapElements[index] = element;
-				window.SegMap.Annotations.UpdateItem(element);
-			}
-		});
-
 };
 
 LeafletApi.prototype.InteractiveChangeMapType = function (type) {
@@ -473,41 +392,38 @@ LeafletApi.prototype.BoundsChanged = function () {
 	}
 };
 
-LeafletApi.prototype.StopDrawing = function () {
-	this.map.getContainer().classList.remove('drawing-active');
+LeafletApi.prototype.CaptureDrawingClicks = function () {
+	this.GetDrawingClickCapture().Start();
+};
 
-	if (this._drawingClickCapture) {
-		this.map.getContainer().removeEventListener('click', this._drawingClickCapture, true);
-		this._drawingClickCapture = null;
+LeafletApi.prototype.ReleaseDrawingClicks = function () {
+	this.GetDrawingClickCapture().Stop();
+};
+
+LeafletApi.prototype.GetDrawingClickCapture = function () {
+	if (!this.drawingClickCapture) {
+		this.drawingClickCapture = new DrawingClickCapture(this.map.getContainer());
 	}
+	return this.drawingClickCapture;
+};
+
+LeafletApi.prototype.StopDrawing = function () {
+	this.ReleaseDrawingClicks();
 	if (this._drawingCancelCapture) {
 		document.removeEventListener('click', this._drawingCancelCapture, true);
 		this._drawingCancelCapture = null;
 	}
 	this._clearCircleGuide();
 	this.drawingManager.disable();
+	this.GetDrawingHint().Hide();
+	this.RestoreDoubleClickZoom();
 };
 
 LeafletApi.prototype.BeginDrawingCircle = function () {
-	this.map.getContainer().classList.add('drawing-active');
-
-	// Captura todos los clics durante el dibujo antes que cualquier elemento HTML
+	this.CaptureDrawingClicks();
+	this.SuspendDoubleClickZoom();
+	this.GetDrawingHint().Show(DrawingHints.TextFor(DrawingHints.TOOL_CIRCLE, { CenterSet: false }));
 	var loc = this;
-	this._drawingClickCapture = function (e) {
-		if (e.target !== loc.map.getContainer()) {
-			// El clic cayó en un elemento hijo (overlay, etiqueta, etc.)
-			// Lo detenemos y re-disparamos en el mapa directamente
-			e.stopPropagation();
-			var newEvent = new MouseEvent('click', {
-				bubbles: true,
-				cancelable: true,
-				clientX: e.clientX,
-				clientY: e.clientY
-			});
-			loc.map.getContainer().dispatchEvent(newEvent);
-		}
-	};
-	this.map.getContainer().addEventListener('click', this._drawingClickCapture, true);
 
 	// Cancela el dibujo si el clic es fuera del mapa
 	this._drawingCancelCapture = function (e) {
@@ -519,6 +435,31 @@ LeafletApi.prototype.BeginDrawingCircle = function () {
 	document.addEventListener('click', this._drawingCancelCapture, true);
 
 	this.drawingManager.enable();
+};
+
+// Tooltip junto al cursor, compartido por el dibujo de zonas circulares y el de anotaciones.
+LeafletApi.prototype.GetDrawingHint = function () {
+	if (!this.drawingHint) {
+		this.drawingHint = new DrawingHint(this.map.getContainer());
+	}
+	return this.drawingHint;
+};
+
+// El doble clic hace zoom: durante el dibujo se lo suspende para que no compita con los clics del trazo.
+LeafletApi.prototype.SuspendDoubleClickZoom = function () {
+	if (this.doubleClickZoomSuspended === true || this.map.doubleClickZoom.enabled() === false) {
+		return;
+	}
+	this.map.doubleClickZoom.disable();
+	this.doubleClickZoomSuspended = true;
+};
+
+LeafletApi.prototype.RestoreDoubleClickZoom = function () {
+	if (this.doubleClickZoomSuspended !== true) {
+		return;
+	}
+	this.map.doubleClickZoom.enable();
+	this.doubleClickZoomSuspended = false;
 };
 
 LeafletApi.prototype.TriggerResize = function () {
@@ -592,6 +533,7 @@ LeafletApi.prototype._onCircleClick = function (e) {
 	if (!this._circleCenter) {
 		// Primer clic: fijar el centro
 		this._circleCenter = e.latlng;
+		this.GetDrawingHint().SetText(DrawingHints.TextFor(DrawingHints.TOOL_CIRCLE, { CenterSet: true }));
 
 		// Dibujar un pequeño marcador visual en el centro
 		this._circleCenterMarker = L.circleMarker(e.latlng, {
@@ -948,13 +890,14 @@ LeafletApi.prototype.SetSelectedFeature = function (feature, key, title) {
 
 	this.selectedCanvas = [];
 	if (feature.Canvas) {
+		var selectionFill = this.SelectionFillOpacity(key);
 		var canvas = feature.Canvas;
 		if (canvas.features[0].geometry.type === 'MultiPolygon') {
 			for (var polygon of canvas.features[0].geometry.coordinates) {
-				this.CreateSelectedPolygon(polygon);
+				this.CreateSelectedPolygon(polygon, selectionFill);
 			}
 		} else {
-			this.CreateSelectedPolygon(canvas.features[0].geometry.coordinates);
+			this.CreateSelectedPolygon(canvas.features[0].geometry.coordinates, selectionFill);
 		}
 	} else {
 		// es un punto...
@@ -994,7 +937,19 @@ LeafletApi.prototype.defaultMarkerIcon = function () {
 	return icon;
 };
 
-LeafletApi.prototype.CreateSelectedPolygon = function (polygon) {
+// El velo gris sobre el polígono seleccionado ensucia los puntos de la trama de densidad: ahí alcanza con el borde.
+LeafletApi.prototype.SelectionFillOpacity = function (key) {
+	if (key && key.VariableId) {
+		var activeMetric = window.SegMap.GetActiveMetricByVariableId(key.VariableId);
+		if (activeMetric && typeof activeMetric.GetPattern === 'function' &&
+			parseInt(activeMetric.GetPattern()) === PatternMaker.DENSITY) {
+			return 0;
+		}
+	}
+	return SELECTION_FILL_OPACITY;
+};
+
+LeafletApi.prototype.CreateSelectedPolygon = function (polygon, fillOpacity) {
 	var rings = [];
 	for (var ring of polygon) {
 		var res = [];
@@ -1019,7 +974,7 @@ LeafletApi.prototype.CreateSelectedPolygon = function (polygon) {
 	item = L.polygon(rings,
 		{
 			fillColor: "#ddd",
-			fillOpacity: 0.45,
+			fillOpacity: fillOpacity,
 			opacity: 1,
 			weight: 1,
 			color: '#ff0000',

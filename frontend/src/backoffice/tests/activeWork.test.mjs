@@ -445,6 +445,26 @@ it('las escrituras por POST envían el identificador del trabajo y sus datos', a
 	expect(list[0].HasChanges).toBe(1);
 });
 
+it('GetReception consulta la política de la cartografía por su id de borrador', async () => {
+	setup();
+	const work = await makeWork({}, {});
+	await work.GetReception();
+	expect(lastCall().url).toBe(BASE + 'GetWorkReception');
+	expect(lastCall().config.params).toEqual({ w: 3 });
+});
+
+it('UpdateReception envía solo habilitación, tipos y aviso, y no marca la cartografía como modificada', async () => {
+	setup();
+	const list = [{ Id: 3, HasChanges: 0 }];
+	const work = await makeWork({}, {}, list);
+	await work.UpdateReception({ Enabled: true, Types: ['MARKER'], NotifyByEmail: false, Extra: 'x' });
+	expect(lastCall().url).toBe(BASE + 'SaveWorkReception');
+	const body = parseBody(lastCall());
+	expect(body.w).toBe('3');
+	expect(JSON.parse(body.d)).toEqual({ Enabled: true, Types: ['MARKER'], NotifyByEmail: false });
+	expect(list[0].HasChanges).toBe(0);
+});
+
 it('UpdateOnboarding envía la bienvenida y sus pasos', async () => {
 	setup();
 	const work = await makeWork({}, { Onboarding: { Enabled: true, Steps: [{ Id: 1 }] } });

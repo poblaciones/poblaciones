@@ -17,7 +17,7 @@ class WorkInfo extends BaseMapModel
 	public $Type;
 	public $Url;
 	public $FileUrl;
-	public $Annotations;
+	public $Reception;
 	public $Metrics;
 	public $Startup;
 	public $Onboarding;

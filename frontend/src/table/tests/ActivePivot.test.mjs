@@ -372,6 +372,35 @@ describe('_reorderMetricsBySections — orden de columnas simétrico a la URL', 
 });
 
 
+describe('SortBoundaryRows — orden alfabético por etiqueta', function () {
+	function sortedLabels(labels, direction) {
+		var p = Object.create(ActivePivot.prototype);
+		p.MetricTuples = { sortKey: ActivePivot.LABEL_SORT_KEY, sortDirection: direction, metricTuples: [] };
+		var rows = labels.map(function (label) { return [{ Label: label }]; });
+		p.SortBoundaryRows(rows);
+		return rows.map(function (row) { return row[0].Label; });
+	}
+
+	it('compara por valor los números dentro del texto', function () {
+		var labels = ['Área Programática 10', 'Área Programática 2', 'Área Programática 1', 'Área Programática 11'];
+		expect(sortedLabels(labels, 1)).toEqual(['Área Programática 1', 'Área Programática 2', 'Área Programática 10', 'Área Programática 11']);
+	});
+
+	it('en sentido descendente invierte el orden numérico', function () {
+		var labels = ['Zona 2', 'Zona 10', 'Zona 1'];
+		expect(sortedLabels(labels, -1)).toEqual(['Zona 10', 'Zona 2', 'Zona 1']);
+	});
+
+	it('si las etiquetas son números, los ordena por su valor', function () {
+		expect(sortedLabels(['100', '9', '25'], 1)).toEqual(['9', '25', '100']);
+	});
+
+	it('sigue ignorando mayúsculas y tildes', function () {
+		expect(sortedLabels(['Óscar', 'oscar2', 'Ana'], 1)).toEqual(['Ana', 'Óscar', 'oscar2']);
+	});
+});
+
+
 if (import.meta.url === 'file://' + process.argv[1]) {
 	process.exit(await report() ? 0 : 1);
 }

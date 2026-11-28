@@ -403,12 +403,13 @@ ActivePivot.prototype.SortBoundaryRows = function (boundaryRows) {
 	if (this.MetricTuples.sortKey == null || this.MetricTuples.sortDirection === 0) return;
 	var dir = this.MetricTuples.sortDirection;
 
-	// Orden alfabético por el label de la fila (primera celda).
+	// Orden alfabético por el label de la fila (primera celda). Con numeric, los números dentro del texto
+	// se comparan por su valor: «Área 2» va antes que «Área 10».
 	if (this.MetricTuples.sortKey === ActivePivot.LABEL_SORT_KEY) {
 		boundaryRows.sort(function (a, b) {
 			var al = (a[0] && a[0].Label != null) ? String(a[0].Label) : '';
 			var bl = (b[0] && b[0].Label != null) ? String(b[0].Label) : '';
-			var cmp = al.localeCompare(bl, 'es', { sensitivity: 'base' });
+			var cmp = al.localeCompare(bl, 'es', { sensitivity: 'base', numeric: true });
 			return dir === 1 ? cmp : -cmp;
 		});
 		return;

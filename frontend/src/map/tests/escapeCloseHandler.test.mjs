@@ -1,11 +1,19 @@
 import { describe, it, expect } from './_harness.mjs';
 import EscapeCloseHandler from '@/map/classes/EscapeCloseHandler';
 
+// El estado compartido de la clase no debe filtrarse de una prueba a otra.
+function resetStatics() {
+	EscapeCloseHandler.opened = [];
+	EscapeCloseHandler.pendingBacks = 0;
+	EscapeCloseHandler.consumingOwnBack = false;
+}
+
 // Stub de window que captura el listener de 'keydown' y de 'popstate'
 // registrados, y cuenta pushState/back, para poder disparar todo a mano
 // (sin simular eventos reales del navegador, como en el resto de la
 // batería).
 function stubWindow() {
+	resetStatics();
 	let keydownHandler = null;
 	let popstateHandler = null;
 	let pushCount = 0;
@@ -139,4 +147,68 @@ it('cerrar por otra vía (no popstate) sí consume la entrada con back()', () =>
 	handler.Open();
 	w.fireKey('Escape');
 	expect(w.backCount).toBe(1);
+});
+
+function stubWindowMulti() {
+	resetStatics();
+	const keydown = [];
+	const popstate = [];
+	globalThis.window = {
+		addEventListener(type, fn) {
+			if (type === 'keydown') { keydown.push(fn); } else if (type === 'popstate') { popstate.push(fn); }
+		},
+		removeEventListener(type, fn) {
+			const list = type === 'keydown' ? keydown : popstate;
+			const index = list.indexOf(fn);
+			if (index !== -1) { list.splice(index, 1); }
+		},
+		history: { pushState() {}, back() {} }
+	};
+	return {
+		fireKey(key) { keydown.slice().forEach(function (fn) { fn({ key: key }); }); },
+		firePopState() { popstate.slice().forEach(function (fn) { fn(); }); }
+	};
+}
+
+describe('EscapeCloseHandler: popups superpuestos');
+
+it('con dos abiertos, Escape cierra solo el de arriba', () => {
+	const w = stubWindowMulti();
+	const closed = [];
+	const lower = new EscapeCloseHandler(() => { closed.push('abajo'); lower.Close(); });
+	const upper = new EscapeCloseHandler(() => { closed.push('arriba'); upper.Close(); });
+	lower.Open();
+	upper.Open();
+	w.fireKey('Escape');
+	expect(closed).toEqual(['arriba']);
+	w.fireKey('Escape');
+	expect(closed).toEqual(['arriba', 'abajo']);
+});
+
+it('el retroceso propio al cerrar el de arriba no cierra el de abajo', () => {
+	const w = stubWindowMulti();
+	let lowerClosed = 0;
+	const lower = new EscapeCloseHandler(() => { lowerClosed++; lower.Close(); }, { useHistory: true });
+	const upper = new EscapeCloseHandler(() => { upper.Close(); }, { useHistory: true });
+	lower.Open();
+	upper.Open();
+	upper.Close();
+	w.firePopState();
+	expect(lowerClosed).toBe(0);
+	EscapeCloseHandler.expirePendingBack();
+	w.firePopState();
+	expect(lowerClosed).toBe(1);
+});
+
+it('con la entrada consumida por App, tampoco reacciona el de abajo', () => {
+	const w = stubWindowMulti();
+	let lowerClosed = 0;
+	const lower = new EscapeCloseHandler(() => { lowerClosed++; lower.Close(); }, { useHistory: true });
+	const upper = new EscapeCloseHandler(() => { upper.Close(); }, { useHistory: true });
+	lower.Open();
+	upper.Open();
+	upper.Close();
+	EscapeCloseHandler.ConsumePendingBack();
+	w.firePopState();
+	expect(lowerClosed).toBe(0);
 });

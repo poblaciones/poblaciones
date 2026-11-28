@@ -1,4 +1,5 @@
 import axiosClient from '@/common/js/axiosClient';
+import userSettings from '@/common/js/userSettings';
 
 export default DbAdminBase;
 
@@ -45,21 +46,9 @@ DbAdminBase.prototype.DeleteAccount = function () {
 // ---------------------------------------------------------------------
 
 DbAdminBase.prototype.SetUserSetting = function (key, value) {
-	var prevValue = window.Context.User.Settings[key];
-	if (window.Context.User.Settings[key] !== value) {
-		window.Context.User.Settings[key] = value;
-		return axiosClient.postPromise(window.host + '/services/backoffice/SetUserSetting',
-			{ k: key, v: JSON.stringify(value) }, 'guardar la preferencia de usuario').catch(error => {
-				window.Context.User.Settings[key] = prevValue;
-				throw error;
-			});
-	}
+	return userSettings.Set(window.Context.User, '/services/backoffice/SetUserSetting', key, value);
 };
 
 DbAdminBase.prototype.GetUserSetting = function (key, defaultValue) {
-	var val = window.Context.User.Settings[key];
-	if (val !== undefined) {
-		return val;
-	}
-	return defaultValue;
+	return userSettings.Get(window.Context.User, key, defaultValue);
 };

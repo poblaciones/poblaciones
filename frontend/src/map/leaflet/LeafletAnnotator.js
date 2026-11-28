@@ -1,5 +1,25 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import DrawingHints from '@/map/classes/DrawingHints';
+import PolylineDrawing from '@/map/classes/PolylineDrawing';
+import err from '@/common/framework/err';
+import AnnotationSummary from '@/map/classes/AnnotationSummary';
+import LeafletShapeEditor from '@/map/leaflet/LeafletShapeEditor';
+
+const PIN_WIDTH = 24;
+const PIN_HEIGHT = 32;
+const POINT_TOOLS = { 'draw-marker': 'MARKER', 'draw-comment': 'COMMENT' };
+const POLY_TOOLS = { 'draw-polyline': 'LINE', 'draw-polygon': 'POLYGON' };
+const DEFAULT_COLOR = '#2196F3';
+// Las anotaciones van en un panel propio, por encima de las etiquetas del mapa (tooltipPane, 650) y por debajo de los popups (700).
+const PANE_NAME = 'annotations';
+const PANE_Z_INDEX = 660;
+const COMMENT_COLOR = '#F5B800';
+// Distancia del ancla del globo de comentario a su borde superior.
+const COMMENT_ICON_TOP = 24;
+// Radio en píxeles en que un clic sobre un punto termina el dibujo, y en que se lo toma por un clic repetido.
+const FINISH_RADIUS_PX = 10;
+const REPEATED_CLICK_RADIUS_PX = 4;
 
 /**
  * LeafletAnnotator - A tool for annotating Leaflet maps with markers, polylines, and polygons
@@ -15,9 +35,13 @@ function LeafletAnnotator(mapsAPI) {
 	this.selectedElementIds = new Set(); // Currently selected elements
 
 	// Drawing state
-	this.tempLayer = null; // Layer for in-progress drawing
-	this.drawingCoordinates = []; // Coordinates being drawn
-	this.currentMode = 'select'; // Default mode: select, draw-marker, draw-polyline, draw-polygon
+	this.tempLayer = null; // Marcador provisional de un punto o comentario
+	this.poly = null; // PolylineDrawing de la línea o el polígono en curso
+	this.shapeLayer = null; // Trazo provisional de la línea o el polígono
+	this.vertexGroup = null; // Vértices provisionales
+	this.keyHandler = null;
+	this.popupOpen = false;
+	this.currentMode = 'select'; // select, draw-marker, draw-comment, draw-polyline, draw-polygon
 	this.drawingInProgress = false;
 
 	// Styles
@@ -40,6 +64,11 @@ function LeafletAnnotator(mapsAPI) {
 	// Flag to control whether elements can be moved/edited
 	this.canEdit = false;
 
+	this.map.createPane(PANE_NAME);
+	this.map.getPane(PANE_NAME).style.zIndex = PANE_Z_INDEX;
+	this.renderer = L.svg({ pane: PANE_NAME });
+	this.shapeEditor = new LeafletShapeEditor(mapsAPI, PANE_NAME, this.renderer);
+
 	// Set up event listeners
 	var self = this;
 	this.map.on('click', function (event) {
@@ -55,191 +84,273 @@ function LeafletAnnotator(mapsAPI) {
 }
 
 /**
- * Set the current interaction mode
- * @param {string} mode - The mode to set (select, draw-marker, draw-polyline, draw-polygon)
+ * Cambia la herramienta. Fuera de las de dibujo se restauran el zoom por doble clic y el cursor.
+ * @param {string} mode - select, draw-marker, draw-comment, draw-polyline o draw-polygon
  */
 LeafletAnnotator.prototype.setMode = function (mode) {
-	this.currentMode = mode;
-	this._updateCursor();
-
-	// Cancel any in-progress drawing when changing modes
+	this.shapeEditor.Finish(false);
 	if (this.drawingInProgress) {
 		this.cancelDrawing();
 	}
+	this.currentMode = mode;
+	this._updateCursor();
+	if (this._isDrawMode()) {
+		this._startKeyboard();
+		this.mapsAPI.SuspendDoubleClickZoom();
+		this.mapsAPI.CaptureDrawingClicks();
+	} else {
+		this._stopKeyboard();
+		this.mapsAPI.RestoreDoubleClickZoom();
+		this.mapsAPI.ReleaseDrawingClicks();
+	}
+	this._refreshHint();
 };
 
+LeafletAnnotator.prototype._isDrawMode = function () {
+	return POINT_TOOLS[this.currentMode] !== undefined || POLY_TOOLS[this.currentMode] !== undefined;
+};
+
+LeafletAnnotator.prototype._refreshHint = function () {
+	var hint = this.mapsAPI.GetDrawingHint();
+	if (this._isDrawMode() === false) {
+		hint.Hide();
+		return;
+	}
+	var points = 0;
+	if (this.poly !== null) {
+		points = this.poly.Count();
+	}
+	var tool = POINT_TOOLS[this.currentMode];
+	if (tool === undefined) {
+		tool = POLY_TOOLS[this.currentMode];
+	}
+	hint.Show(DrawingHints.TextFor(tool, { Points: points }));
+};
 
 /**
  * Handle map click events based on current mode
  * @private
  */
 LeafletAnnotator.prototype._handleMapClick = function (event) {
-	var latlng = event.latlng;
-	var position = { lat: latlng.lat, lng: latlng.lng };
-
-	// Different behavior based on current mode
-	switch (this.currentMode) {
-		case 'select':
-			// Pass the event to the registered handler
-			if (this.mapClickHandler) {
-				this.mapClickHandler(position);
-			}
-			break;
-
-		case 'draw-marker':
-			// Create a marker immediately
-			var marker = {
-				Id: 'temp-' + Date.now(),
-				Type: 'M',
-				Description: 'Nuevo elemento',
-				Geometry: [position],
-				Color: '#2196F3',
-				Forma: 'pin'
-			};
-			this.addTempElement(marker);
-			// Complete drawing and open attributes popup
-			this._completeDrawing(marker);
-			break;
-
-		case 'draw-polyline':
-			this._handlePolyDraw(position, 'polyline');
-			break;
-
-		case 'draw-polygon':
-			this._handlePolyDraw(position, 'polygon');
-			break;
-
-		case 'draw-comment':
-			// Create a marker immediately
-			var marker = {
-				Id: 'temp-' + Date.now(),
-				Type: 'C',
-				Geometry: [position],
-				Color: '#2196F3',
-				Forma: 'pin'
-			};
-			this.addTempElement(marker);
-			// Complete drawing and open attributes popup
-			this._completeDrawing(marker);
-			break;
-
-		case 'draw-question':
-			// Create a marker immediately
-			var marker = {
-				Id: 'temp-' + Date.now(),
-				Type: 'Q',
-				Geometry: [position],
-				Color: '#2196F3',
-				Forma: 'pin'
-			};
-			this.addTempElement(marker);
-			// Complete drawing and open attributes popup
-			this._completeDrawing(marker);
-			break;
-	}
-};
-
-/**
- * Handle drawing for polylines and polygons
- * @private
- */
-LeafletAnnotator.prototype._handlePolyDraw = function (position, type) {
-	// Start drawing if not already in progress
-	if (!this.drawingInProgress) {
-		this.drawingInProgress = true;
-		this.drawingCoordinates = [position];
-
-		// Create initial temporary visualization
-		var element = {
-			Id: 'temp-' + Date.now(),
-			Type: type,
-			Description: 'Nuevo elemento',
-			Geometry: this.drawingCoordinates,
-			Color: type === 'polyline' ? '#FF4081' : '#4CAF50'
-		};
-
-		this.addTempElement(element);
-
-		// Add double-click handler to complete the drawing
-		var self = this;
-		this.map.once('dblclick', function (e) {
-			L.DomEvent.stopPropagation(e);
-			L.DomEvent.preventDefault(e);
-
-			if (self.drawingCoordinates.length >= (type === 'polygon' ? 3 : 2)) {
-				self._completeDrawing(element);
-			} else {
-				// Not enough points to create a valid shape
-				self.cancelDrawing();
-			}
-		});
-		window.addEventListener('keydown', function (e) {
-			var loc = window.SegMap.MapsApi.Annotations;
-			if (e.key === "Enter") {
-				if (loc.currentMode == 'draw-polyline') {
-					loc.drawingInProgress = true;
-					loc._handlePolyDraw(position, 'polyline');
-				} else if (loc.currentMode == 'draw-polygon') {
-					loc.drawingInProgress = true;
-					loc._handlePolyDraw(position, 'polygon');
-				} else {
-					loc._completeDrawing(element);
-				}
-			}
-
-			if (e.key === "Escape") {
-				if (loc.tempLayer) {
-					loc.removeTempElement();
-					loc.cancelDrawing();
-				} else {
-					window.SegMap.toolbarStates.selectionMode = "PAN";
-				}
-			}
-		}, { 'once' : true});
-
-
-	} else {
-		// Continue adding points to existing drawing
-		this.drawingCoordinates.push(position);
-
-		// Update the temporary visualization
-		var element = {
-			Id: 'temp-' + Date.now(),
-			Type: this.currentMode === 'draw-polyline' ? 'L' : 'P',
-			Geometry: this.drawingCoordinates,
-			Color: this.currentMode === 'draw-polyline' ? '#FF4081' : '#4CAF50'
-		};
-
-		this.updateTempElement(element);
-	}
-};
-
-/**
- * Handle map mouse move events (for drawing preview)
- * @private
- */
-LeafletAnnotator.prototype._handleMapMouseMove = function (event) {
-	// Only relevant when drawing is in progress
-	if (!this.drawingInProgress || this.currentMode === 'select' || this.currentMode === 'draw-marker') {
+	var position = { lat: event.latlng.lat, lng: event.latlng.lng };
+	if (this.currentMode === 'select') {
+		if (this.mapClickHandler) {
+			this.mapClickHandler(position);
+		}
 		return;
 	}
+	if (POINT_TOOLS[this.currentMode] !== undefined) {
+		this._placePoint(POINT_TOOLS[this.currentMode], position);
+		return;
+	}
+	if (POLY_TOOLS[this.currentMode] !== undefined) {
+		this._handlePolyClick(event, position);
+	}
+};
 
-	var latlng = event.latlng;
-	var position = { lat: latlng.lat, lng: latlng.lng };
-
-	// Create a preview with existing points plus current mouse position
-	var previewCoords = [...this.drawingCoordinates, position];
-
-	// Update the temporary visualization
+LeafletAnnotator.prototype._placePoint = function (type, position) {
 	var element = {
 		Id: 'temp-' + Date.now(),
-		Type: this.currentMode === 'draw-polyline' ? 'L' : 'P',
-		Description: 'Nuevo elemento',
-		Geometry: previewCoords,
-		Color: this.currentMode === 'draw-polyline' ? '#FF4081' : '#4CAF50'
+		Type: type,
+		Description: '',
+		Geometry: [position],
+		Color: DEFAULT_COLOR
 	};
+	if (type === 'COMMENT') {
+		element.Color = COMMENT_COLOR;
+	}
+	if (type === 'MARKER') {
+		element.Description = 'Nuevo elemento';
+	}
+	this.addTempElement(element);
+	this._completeDrawing(element);
+};
 
-	this.updateTempElement(element);
+// Un clic agrega un punto. Un clic sobre el último punto (o el primero, en un polígono) termina el dibujo.
+LeafletAnnotator.prototype._handlePolyClick = function (event, position) {
+	if (this.poly === null) {
+		this.poly = new PolylineDrawing(POLY_TOOLS[this.currentMode]);
+		this.drawingInProgress = true;
+	}
+	if (this._isNearFinishPoint(event.containerPoint)) {
+		this._finishPoly();
+		return;
+	}
+	if (this._isNearLastPoint(event.containerPoint)) {
+		return;
+	}
+	this.poly.AddPoint(position);
+	this._drawPoly(null);
+	this._refreshHint();
+};
+
+LeafletAnnotator.prototype._pixelDistance = function (point, containerPoint) {
+	return this.map.latLngToContainerPoint(L.latLng(point.lat, point.lng)).distanceTo(containerPoint);
+};
+
+LeafletAnnotator.prototype._isNearFinishPoint = function (containerPoint) {
+	var points = this.poly.Points();
+	var indexes = this.poly.FinishIndexes();
+	for (var n = 0; n < indexes.length; n++) {
+		if (this._pixelDistance(points[indexes[n]], containerPoint) <= FINISH_RADIUS_PX) {
+			return true;
+		}
+	}
+	return false;
+};
+
+LeafletAnnotator.prototype._isNearLastPoint = function (containerPoint) {
+	var points = this.poly.Points();
+	if (points.length === 0) {
+		return false;
+	}
+	return this._pixelDistance(points[points.length - 1], containerPoint) <= REPEATED_CLICK_RADIUS_PX;
+};
+
+LeafletAnnotator.prototype._finishPoly = function () {
+	var element = {
+		Id: 'temp-' + Date.now(),
+		Type: this.poly.kind,
+		Description: 'Nuevo elemento',
+		Geometry: this.poly.Points(),
+		Color: DEFAULT_COLOR
+	};
+	this._drawPoly(null);
+	this._completeDrawing(element);
+};
+
+// Dibuja el trazo en curso con un vértice por punto; $cursor, si existe, es el tramo hasta el mouse.
+LeafletAnnotator.prototype._drawPoly = function (cursor) {
+	var points = this.poly.Points();
+	var path = points.slice();
+	if (cursor !== null) {
+		path.push(cursor);
+	}
+	if (this.shapeLayer === null) {
+		this.shapeLayer = this._createPolyShape(this.poly.kind).addTo(this.map);
+		this.vertexGroup = L.layerGroup().addTo(this.map);
+	}
+	this.shapeLayer.setLatLngs(path);
+	if (cursor === null) {
+		this._drawVertices(points);
+	}
+};
+
+LeafletAnnotator.prototype._createPolyShape = function (kind) {
+	var style = this._baseStyle({ Type: kind, Color: DEFAULT_COLOR });
+	style.dashArray = '5, 10';
+	style.interactive = false;
+	if (kind === 'POLYGON') {
+		return L.polygon([], style);
+	}
+	return L.polyline([], style);
+};
+
+// Los vértices que terminan el dibujo se destacan para que se vea dónde hacer el último clic.
+LeafletAnnotator.prototype._drawVertices = function (points) {
+	this.vertexGroup.clearLayers();
+	var finishIndexes = this.poly.FinishIndexes();
+	for (var n = 0; n < points.length; n++) {
+		var isFinish = finishIndexes.indexOf(n) !== -1;
+		var radius = 4;
+		var fill = '#fff';
+		if (isFinish) {
+			radius = 7;
+			fill = '#FFD54F';
+		}
+		L.circleMarker(points[n], {
+			radius: radius, color: DEFAULT_COLOR, weight: 2, fillColor: fill, fillOpacity: 1, interactive: false,
+			pane: PANE_NAME, renderer: this.renderer
+		}).addTo(this.vertexGroup);
+	}
+};
+
+LeafletAnnotator.prototype._clearPolyLayers = function () {
+	if (this.shapeLayer !== null) {
+		this.map.removeLayer(this.shapeLayer);
+		this.shapeLayer = null;
+	}
+	if (this.vertexGroup !== null) {
+		this.map.removeLayer(this.vertexGroup);
+		this.vertexGroup = null;
+	}
+};
+
+LeafletAnnotator.prototype._handleMapMouseMove = function (event) {
+	if (this.poly === null || this.poly.Count() === 0) {
+		return;
+	}
+	this._drawPoly({ lat: event.latlng.lat, lng: event.latlng.lng });
+};
+
+LeafletAnnotator.prototype._startKeyboard = function () {
+	if (this.keyHandler !== null) {
+		return;
+	}
+	var self = this;
+	this.keyHandler = function (event) {
+		self._handleKey(event);
+	};
+	window.addEventListener('keydown', this.keyHandler);
+};
+
+LeafletAnnotator.prototype._stopKeyboard = function () {
+	if (this.keyHandler === null) {
+		return;
+	}
+	window.removeEventListener('keydown', this.keyHandler);
+	this.keyHandler = null;
+};
+
+LeafletAnnotator.prototype._isTyping = function (target) {
+	var tag = target.tagName;
+	return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable === true;
+};
+
+// Mientras el popup de alta está abierto, el teclado le pertenece.
+LeafletAnnotator.prototype._handleKey = function (event) {
+	if (this.popupOpen || this._isTyping(event.target)) {
+		return;
+	}
+	if (event.key === 'Enter') {
+		this._finishByKey();
+	}
+	if (event.key === 'Backspace' || event.key === 'Delete') {
+		this._removeLastPoint(event);
+	}
+	if (event.key === 'Escape') {
+		this._escape();
+	}
+};
+
+LeafletAnnotator.prototype._finishByKey = function () {
+	if (this.poly !== null && this.poly.CanFinish()) {
+		this._finishPoly();
+	}
+};
+
+LeafletAnnotator.prototype._removeLastPoint = function (event) {
+	if (this.poly === null) {
+		return;
+	}
+	event.preventDefault();
+	this.poly.RemoveLast();
+	if (this.poly.Count() === 0) {
+		this.cancelDrawing();
+	} else {
+		this._drawPoly(null);
+	}
+	this._refreshHint();
+};
+
+// Esc cancela el trazo en curso; sin trazo, deja de anotar.
+LeafletAnnotator.prototype._escape = function () {
+	if (this.drawingInProgress) {
+		this.cancelDrawing();
+		this._refreshHint();
+		return;
+	}
+	window.SegMap.SetSelectionMode('PAN');
 };
 
 /**
@@ -247,27 +358,47 @@ LeafletAnnotator.prototype._handleMapMouseMove = function (event) {
  * @private
  */
 LeafletAnnotator.prototype._completeDrawing = function (element) {
-//	this.removeTempElement();
 	this.drawingInProgress = false;
-
-	// Show the attribute popup
+	this.poly = null;
 	this._showAttributesPopup(element);
 };
 
-/**
- * Show a popup to collect attributes for the new element
- * @private
- */
+// El trazo queda visible mientras se completa el alta; al cerrar el popup se descarta el provisional.
 LeafletAnnotator.prototype._showAttributesPopup = function (element) {
 	var loc = this;
-	loc.removeTempElement();
-	window.Popups.AnnotationItem.show(element).then(
-		function (element) {
-			// Notify handler about the new element
-			if (loc.onCompleteDrawHandler) {
-				loc.onCompleteDrawHandler(element);
-			}
+	this.popupOpen = true;
+	this.mapsAPI.GetDrawingHint().Hide();
+	var annotations = window.SegMap.Annotations;
+	if (annotations.IsReceptionDestination()) {
+		annotations.ShowCommentSend(element).then(function () {
+			loc._finishAttributesPopup(null);
+		});
+		return;
+	}
+	var requestNewList = function () {
+		return annotations.RequestNewList(element.Type);
+	};
+	annotations.EnsureListForType(element.Type).then(function () {
+		return window.Popups.AnnotationItem.show(element, annotations.Lists, requestNewList);
+	}).then(function (created) {
+		loc._finishAttributesPopup(created);
+	}, function (error) {
+		loc._finishAttributesPopup(null);
+		err.errDialog('CreateList', 'crear la lista para el elemento', error);
 	});
+};
+
+// Al cerrar el popup se descarta el trazo provisional; solo lo guardado en una lista se dibuja.
+// Cada herramienta coloca un solo elemento: después se vuelve al modo de navegación.
+LeafletAnnotator.prototype._finishAttributesPopup = function (created) {
+	this.popupOpen = false;
+	this._clearPolyLayers();
+	this.removeTempElement();
+	if (created !== null && this.onCompleteDrawHandler) {
+		this.onCompleteDrawHandler(created);
+	}
+	window.SegMap.SetSelectionMode('PAN');
+	this._refreshHint();
 };
 
 /**
@@ -279,12 +410,13 @@ LeafletAnnotator.prototype.onCompleteDrawing = function (handler) {
 };
 
 /**
- * Cancel the current drawing
+ * Cancela el trazo en curso y conserva la herramienta activa.
  */
 LeafletAnnotator.prototype.cancelDrawing = function () {
+	this._clearPolyLayers();
 	this.removeTempElement();
+	this.poly = null;
 	this.drawingInProgress = false;
-	this.drawingCoordinates = [];
 };
 
 /**
@@ -319,6 +451,7 @@ LeafletAnnotator.prototype.removeElement = function (elementId) {
  */
 LeafletAnnotator.prototype.clearElements = function () {
 	var self = this;
+	this.shapeEditor.Finish(false);
 	// Remove all elements from map
 	this.elementLayers.forEach(function (layer) {
 		self.map.removeLayer(layer);
@@ -331,53 +464,124 @@ LeafletAnnotator.prototype.clearElements = function () {
 };
 
 /**
- * Add a temporary element (for drawing preview)
- * @param {Object} element - The element to add temporarily
+ * Estilo base de líneas y zonas. Los marcadores y los comentarios son íconos (ver _buildPinLayer y _buildCommentLayer).
  */
-LeafletAnnotator.prototype.addTempElement = function (element) {
-	// Remove existing temp element if any
-	this.removeTempElement();
+LeafletAnnotator.prototype._baseStyle = function (element) {
+	var color = element.Color || DEFAULT_COLOR;
+	var style = { color: color, weight: 3, opacity: 0.8 };
+	if (element.Type === 'POLYGON') {
+		style = { color: color, weight: 2, opacity: 0.8, fillOpacity: 0.3, fillColor: color };
+	}
+	style.pane = PANE_NAME;
+	style.renderer = this.renderer;
+	return style;
+};
 
-	// Create temp layer based on element type
-	if (element.Type === 'M') {
-		var markerOptions = this._getMarkerOptions(element);
-		this.tempLayer = L.marker(element.Geometry[0], {
-			opacity: 0.7, icon: markerOptions.icon
-		}).addTo(this.map);
-	} else if (element.Type === 'L') {
-		this.tempLayer = L.polyline(element.Geometry, {
-			color: element.Color || '#FF4081',
-			weight: 3,
-			opacity: 0.7,
-			dashArray: '5, 10'
-		}).addTo(this.map);
-	} else if (element.Type === 'P') {
-		this.tempLayer = L.polygon(element.Geometry, {
-			color: element.Color || '#4CAF50',
-			weight: 2,
-			opacity: 0.7,
-			fillOpacity: 0.2,
-			dashArray: '5, 10'
-		}).addTo(this.map);
+LeafletAnnotator.prototype._buildLayer = function (element) {
+	if (element.Type === 'COMMENT') {
+		return this._buildCommentLayer(element);
+	}
+	var style = this._baseStyle(element);
+	if (element.Type === 'LINE') {
+		return L.polyline(element.Geometry, style);
+	}
+	if (element.Type === 'POLYGON') {
+		return L.polygon(element.Geometry, style);
+	}
+	return this._buildPinLayer(element);
+};
+
+// Chinche con la punta sobre la posición del marcador, del color de su lista.
+LeafletAnnotator.prototype._buildPinLayer = function (element) {
+	var color = element.Color || DEFAULT_COLOR;
+	var icon = L.divIcon({
+		className: 'mp-annotation-pin',
+		html: '<svg width="' + PIN_WIDTH + '" height="' + PIN_HEIGHT + '" viewBox="0 0 24 32" aria-hidden="true">'
+			+ '<path d="M12 1C5.9 1 1 5.8 1 11.8 1 19.6 12 31 12 31s11-11.4 11-19.2C23 5.8 18.1 1 12 1z" fill="' + color + '" stroke="#fff" stroke-width="2"/>'
+			+ '<circle cx="12" cy="11.8" r="4" fill="#fff"/></svg>',
+		iconSize: [PIN_WIDTH, PIN_HEIGHT],
+		iconAnchor: [PIN_WIDTH / 2, PIN_HEIGHT],
+		tooltipAnchor: [0, -PIN_HEIGHT]
+	});
+	return L.marker(element.Geometry[0], { icon: icon, pane: PANE_NAME, keyboard: false, bubblingMouseEvents: true });
+};
+
+// Globo de diálogo, amarillo salvo que la lista tenga otro color, con la punta sobre la posición del comentario.
+LeafletAnnotator.prototype._buildCommentLayer = function (element) {
+	var color = element.Color || COMMENT_COLOR;
+	var icon = L.divIcon({
+		className: 'mp-annotation-comment',
+		html: '<i class="fas fa-comment" style="color: ' + color + '"></i>',
+		iconSize: [26, 24],
+		iconAnchor: [5, 23],
+		tooltipAnchor: [8, -COMMENT_ICON_TOP]
+	});
+	// Los marcadores de Leaflet no pasan el clic al mapa: con una herramienta activa debe llegar, para dibujar encima.
+	return L.marker(element.Geometry[0], { icon: icon, pane: PANE_NAME, keyboard: false, bubblingMouseEvents: true });
+};
+
+// Los comentarios y los marcadores no tienen estilo vectorial: la selección se marca con una clase sobre el ícono.
+LeafletAnnotator.prototype._setLayerSelected = function (layer, element, selected) {
+	if (layer.setStyle === undefined) {
+		var icon = layer.getElement();
+		if (icon) {
+			icon.classList.toggle('is-selected', selected);
+		}
+		return;
+	}
+	if (selected) {
+		layer.setStyle(this.selectedStyle);
+		layer.bringToFront();
+	} else {
+		layer.setStyle(this._baseStyle(element));
 	}
 };
 
 /**
- * Update a temporary element (for drawing preview)
- * @param {Object} element - The updated element
+ * Add a temporary element (for drawing preview)
+ * @param {Object} element - The element to add temporarily
  */
-LeafletAnnotator.prototype.updateTempElement = function (element) {
-	// Update existing temp element
-	if (this.tempLayer) {
-		if (element.Type === 'M' || element.Type === 'C' || element.Type === 'Q') {
-			this.tempLayer.setLatLng(element.Geometry[0]);
-		} else if (element.Type === 'L' || element.Type === 'P') {
-			this.tempLayer.setLatLngs(element.Geometry);
-		}
-	} else {
-		// Create if it doesn't exist
-		this.addTempElement(element);
+LeafletAnnotator.prototype.addTempElement = function (element) {
+	this.removeTempElement();
+	this.tempLayer = this._buildLayer(element).addTo(this.map);
+};
+
+/**
+ * Dibuja un elemento guardado.
+ * @param {Object} element - Id, Type, Geometry y Color
+ */
+LeafletAnnotator.prototype.addElement = function (element) {
+	var layer = this._buildLayer(element);
+	layer.elementId = element.Id;
+	layer.addTo(this.map);
+	this._setupLayerEvents(layer);
+	this._bindSummary(layer, element);
+	this.elementLayers.set(element.Id, layer);
+	this.elements.set(element.Id, element);
+	return layer;
+};
+
+// Resumen flotante al pasar el cursor. Va en el panel de popups, por encima de las anotaciones;
+// durante un dibujo se oculta por CSS (.drawing-active). Se arma con nodos de texto: el contenido lo escriben usuarios.
+// No sigue al cursor: queda fijo sobre el marcador o sobre el centro de la línea o la zona mientras el cursor esté encima.
+LeafletAnnotator.prototype._bindSummary = function (layer, element) {
+	var summary = AnnotationSummary.For(element);
+	var node = document.createElement('div');
+	var title = document.createElement('div');
+	title.className = 'mp-annotation-tooltip-title';
+	title.textContent = summary.Title;
+	node.appendChild(title);
+	var meta = document.createElement('div');
+	meta.className = 'mp-annotation-tooltip-meta';
+	meta.textContent = summary.Meta;
+	node.appendChild(meta);
+	if (summary.Text !== '') {
+		var text = document.createElement('div');
+		text.className = 'mp-annotation-tooltip-text';
+		text.textContent = summary.Text;
+		node.appendChild(text);
 	}
+	layer.bindTooltip(node, { sticky: false, direction: 'top', offset: [0, -4], opacity: 1, pane: 'popupPane', className: 'mp-annotation-tooltip' });
 };
 
 /**
@@ -397,21 +601,8 @@ LeafletAnnotator.prototype.removeTempElement = function () {
 LeafletAnnotator.prototype.selectElement = function (elementId) {
 	var layer = this.elementLayers.get(elementId);
 	if (layer) {
-		// Add to selection set
 		this.selectedElementIds.add(elementId);
-
-		// Apply selected style
-		if (layer instanceof L.Marker) {
-			// For markers, we could use a different icon or change opacity
-			layer.setOpacity(1.0);
-			if (layer._icon) {
-				layer._icon.classList.add('selected-marker');
-			}
-		} else {
-			// For lines and polygons, apply style
-			layer.setStyle(this.selectedStyle);
-			layer.bringToFront();
-		}
+		this._setLayerSelected(layer, this.elements.get(elementId), true);
 	}
 };
 
@@ -424,30 +615,8 @@ LeafletAnnotator.prototype.deselectElement = function (elementId) {
 	var element = this.elements.get(elementId);
 
 	if (layer && element) {
-		// Remove from selection set
 		this.selectedElementIds.delete(elementId);
-
-		// Restore original style
-		if (layer instanceof L.Marker) {
-			layer.setOpacity(0.9);
-			if (layer._icon) {
-				layer._icon.classList.remove('selected-marker');
-			}
-		} else if (element.Type === 'L') {
-			layer.setStyle({
-				color: element.Color || '#FF4081',
-				weight: 3,
-				opacity: 0.8
-			});
-		} else if (element.Type === 'P') {
-			layer.setStyle({
-				color: element.Color || '#4CAF50',
-				weight: 2,
-				opacity: 0.8,
-				fillOpacity: 0.3,
-				fillColor: element.Color || '#4CAF50'
-			});
-		}
+		this._setLayerSelected(layer, element, false);
 	}
 };
 
@@ -472,8 +641,7 @@ LeafletAnnotator.prototype.centerOnElement = function (element) {
 		return;
 	}
 
-	if (element.Type === 'M') {
-		// Center on marker
+	if (element.Type === 'MARKER' || element.Type === 'COMMENT') {
 		this.map.setView(element.Geometry[0], 15);
 	} else {
 		// Create bounds around polyline or polygon
@@ -509,6 +677,7 @@ LeafletAnnotator.prototype._updateCursor = function () {
 			window.SegMap.SetCursor('default');
 			break;
 		case 'draw-marker':
+		case 'draw-comment':
 		case 'draw-polyline':
 		case 'draw-polygon':
 			window.SegMap.SetCursor('crosshair');
@@ -528,9 +697,9 @@ LeafletAnnotator.prototype._updateCursor = function () {
 LeafletAnnotator.prototype._setupLayerEvents = function (layer) {
 	var self = this;
 
-	// Click handler
+	// Con una herramienta de dibujo activa, el clic sigue de largo al mapa: se puede dibujar sobre otro elemento.
 	layer.on('click', function (event) {
-		if (self.elementClickHandler) {
+		if (self.elementClickHandler && self.currentMode === 'select' && self.shapeEditor.IsActive() === false) {
 			L.DomEvent.stopPropagation(event);
 			self.elementClickHandler(layer.elementId, event);
 		}
@@ -547,15 +716,11 @@ LeafletAnnotator.prototype._setupLayerEvents = function (layer) {
 		}
 
 		// Apply hover style unless already selected
-		if (!self.selectedElementIds.has(layer.elementId)) {
-			if (layer instanceof L.Marker && layer._icon) {
-				layer._icon.classList.add('hover-marker');
-			} else {
-				layer.setStyle({
-					weight: layer.options.weight + 1,
-					opacity: layer.options.opacity + 0.1
-				});
-			}
+		if (layer.setStyle && !self.selectedElementIds.has(layer.elementId)) {
+			layer.setStyle({
+				weight: layer.options.weight + 1,
+				opacity: Math.min(1, layer.options.opacity + 0.1)
+			});
 		}
 	});
 
@@ -565,29 +730,30 @@ LeafletAnnotator.prototype._setupLayerEvents = function (layer) {
 		}
 
 		// Remove hover style if not selected
-		if (!self.selectedElementIds.has(layer.elementId)) {
-			var element = self.elements.get(layer.elementId);
-			if (layer instanceof L.Marker && layer._icon) {
-				layer._icon.classList.remove('hover-marker');
-			} else if (element) {
-				if (element.Type === 'L') {
-					layer.setStyle({
-						color: element.Color || '#FF4081',
-						weight: 3,
-						opacity: 0.8
-					});
-				} else if (element.Type === 'P') {
-					layer.setStyle({
-						color: element.Color || '#4CAF50',
-						weight: 2,
-						opacity: 0.8,
-						fillOpacity: 0.3,
-						fillColor: element.Color || '#4CAF50'
-					});
-				}
-			}
+		var element = self.elements.get(layer.elementId);
+		if (layer.setStyle && !self.selectedElementIds.has(layer.elementId) && element) {
+			layer.setStyle(self._baseStyle(element));
 		}
 	});
+};
+
+// Empieza a editar la ubicación o la forma de un elemento; devuelve false si no está en el mapa.
+// onEnd se invoca al terminar la edición, por cualquier causa.
+LeafletAnnotator.prototype.startShapeEdit = function (elementId, onEnd) {
+	var layer = this.elementLayers.get(elementId);
+	if (layer === undefined) {
+		return false;
+	}
+	this.clearSelection();
+	this.shapeEditor.Start(layer, this.elements.get(elementId), onEnd);
+	return true;
+};
+
+/**
+ * Termina la edición de forma. Con accept devuelve la geometría nueva ([{ lat, lng }]); sin él, descarta los cambios.
+ */
+LeafletAnnotator.prototype.finishShapeEdit = function (accept) {
+	return this.shapeEditor.Finish(accept);
 };
 
 /**
@@ -644,23 +810,10 @@ LeafletAnnotator.prototype.setEditingEnabled = function (enabled) {
 		var element = self.elements.get(elementId);
 		if (!element) return;
 
-		if (element.Type === 'M') {
-			if (layer.dragging) {
-				if (enabled) {
-					layer.dragging.enable();
-				} else {
-					layer.dragging.disable();
-				}
-			}
-		} else {
-			if (enabled) {
-				self._makeLayerEditable(layer, element);
-			} else {
-				// Disable editing if previously enabled
-				if (layer.editing && layer.editing.enabled()) {
-					layer.editing.disable();
-				}
-			}
+		if (enabled) {
+			self._makeLayerEditable(layer, element);
+		} else if (layer.editing && layer.editing.enabled()) {
+			layer.editing.disable();
 		}
 	});
 };
@@ -671,169 +824,29 @@ LeafletAnnotator.prototype.setEditingEnabled = function (enabled) {
  */
 LeafletAnnotator.prototype._makeLayerEditable = function (layer, element) {
 	var self = this;
-	// Check if Leaflet's editing capability is available
-	if (!layer.editing) return;
-
-	// Enable editing
+	if (!layer.editing) {
+		return;
+	}
 	layer.editing.enable();
-
-	// Add event listener for when edit ends
-	layer.on('editend', function () {
-		var updatedCoordinates = [];
-		var layerLatLngs = layer.getLatLngs();
-
-		// Handle the different structures returned by polyline vs polygon
-		if (element.Type === 'L') {
-			// For polylines, it's a simple array of LatLng objects
-			layerLatLngs.forEach(function (latlng) {
-				updatedCoordinates.push({
-					lat: latlng.lat,
-					lng: latlng.lng
-				});
-			});
-		} else if (element.Type === 'P') {
-			// For polygons, it might be nested arrays
-			var coords = Array.isArray(layerLatLngs[0]) ? layerLatLngs[0] : layerLatLngs;
-			coords.forEach(function (latlng) {
-				updatedCoordinates.push({
-					lat: latlng.lat,
-					lng: latlng.lng
-				});
-			});
-		}
-
-		// Create updated element with new coordinates
-		var updatedElement = Object.assign({}, element, {
-			Geometry: updatedCoordinates
-		});
-
-		// Trigger update event
+	var notifyChange = function () {
+		var updatedElement = Object.assign({}, element, { Geometry: self._readGeometry(layer, element) });
 		if (self.elementDragEndHandler) {
 			self.elementDragEndHandler(updatedElement);
 		}
-	});
-
-	// Add also a simple drag event for polygons/polylines
-	layer.on('dragend', function () {
-		var updatedCoordinates = [];
-		var layerLatLngs = layer.getLatLngs();
-
-		// Process coordinates same as above
-		if (element.Type === 'L') {
-			layerLatLngs.forEach(function (latlng) {
-				updatedCoordinates.push({
-					lat: latlng.lat,
-					lng: latlng.lng
-				});
-			});
-		} else if (element.Type === 'Polygon') {
-			var coords = Array.isArray(layerLatLngs[0]) ? layerLatLngs[0] : layerLatLngs;
-			coords.forEach(function (latlng) {
-				updatedCoordinates.push({
-					lat: latlng.lat,
-					lng: latlng.lng
-				});
-			});
-		}
-
-		var updatedElement = Object.assign({}, element, {
-			Geometry: updatedCoordinates
-		});
-
-		if (self.elementDragEndHandler) {
-			self.elementDragEndHandler(updatedElement);
-		}
-	});
+	};
+	layer.on('editend', notifyChange);
+	layer.on('dragend', notifyChange);
 };
 
-/**
- * Get marker options based on element properties
- * @private
- */
-LeafletAnnotator.prototype._getMarkerOptions = function (element) {
-	var iconOptions = {};
-
-	// Check if it's a comment type (which has precedence over forma)
-	if (element.Type === 'C') {
-		return {
-			icon: L.divIcon({
-				html: '<div style="width: 30px; height: 30px; background-color: ' + (element.Color || '#FF9800') + '; border: 2px solid #FFF; border-radius: 50%; display: flex; align-items: center; justify-content: center;">' +
-					'<span class="material-icons" style="font-size: 18px; color: white;">comment</span>' +
-					'</div>',
-				className: 'custom-div-icon',
-				iconSize: [30, 30],
-				iconAnchor: [15, 15]
-			}),
-			title: element.Description || ''
-		};
+// Los polígonos devuelven sus anillos anidados: se toma el exterior.
+LeafletAnnotator.prototype._readGeometry = function (layer, element) {
+	var latlngs = layer.getLatLngs();
+	if (element.Type === 'POLYGON') {
+		latlngs = latlngs[0];
 	}
-	if (element.Type === 'Q') {
-		return {
-			icon: L.divIcon({
-				html: '<div style="width: 30px; height: 30px; background-color: ' + (element.Color || '#FF9800') + '; border: 2px solid #FFF; border-radius: 50%; display: flex; align-items: center; justify-content: center;">' +
-					'<span class="material-icons" style="font-size: 18px; color: white;">help</span>' +
-					'</div>',
-				className: 'custom-div-icon',
-				iconSize: [30, 30],
-				iconAnchor: [15, 15]
-			}),
-			title: element.Description || ''
-		};
-	}
-
-	// Set icon based on element properties
-	switch (element.forma) {
-		case 'pin':
-			iconOptions = {
-				iconUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.7.1/dist/images/marker-icon.png',
-				shadowUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.7.1/dist/images/marker-shadow.png',
-				iconSize: [25, 41],
-				iconAnchor: [12, 41],
-				popupAnchor: [1, -34],
-				shadowSize: [41, 41]
-			};
-			break;
-		case 'cuadrado':
-			// Create a square icon
-			return {
-				icon: L.divIcon({
-					html: '<div style="width: 20px; height: 20px; background-color: ' + (element.Color || '#2196F3') + '; border: 2px solid #FFF; display: flex; align-items: center; justify-content: center;">' +
-						'<span class="material-icons" style="font-size: 14px; color: white;">' + (element.icono || '') + '</span>' +
-						'</div>',
-					className: 'custom-div-icon',
-					iconSize: [20, 20],
-					iconAnchor: [10, 10]
-				}),
-				title: element.Description || ''
-			};
-		case 'círculo':
-			// Create a circle icon
-			return {
-				icon: L.divIcon({
-					html: '<div style="width: 20px; height: 20px; background-color: ' + (element.Color || '#2196F3') + '; border: 2px solid #FFF; border-radius: 50%; display: flex; align-items: center; justify-content: center;">' +
-						'<span class="material-icons" style="font-size: 14px; color: white;">' + (element.icono || '') + '</span>' +
-						'</div>',
-					className: 'custom-div-icon',
-					iconSize: [20, 20],
-					iconAnchor: [10, 10]
-				}),
-				title: element.Description || ''
-			};
-		default:
-			iconOptions = {
-				iconUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.7.1/dist/images/marker-icon.png',
-				shadowUrl: 'https://cdn.jsdelivr.net/npm/leaflet@1.7.1/dist/images/marker-shadow.png',
-				iconSize: [25, 41],
-				iconAnchor: [12, 41],
-				popupAnchor: [1, -34],
-				shadowSize: [41, 41]
-			};
-	}
-
-	return {
-		icon: L.icon(iconOptions),
-		title: element.Description || ''
-	};
+	return latlngs.map(function (latlng) {
+		return { lat: latlng.lat, lng: latlng.lng };
+	});
 };
 
 // Export the constructor

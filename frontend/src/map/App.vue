@@ -113,9 +113,18 @@
 
 	// Helpers del selector (ajustá la ruta a donde ubiques estos archivos).
 	import { addIndicatorSubtitles, addBoundarySubtitles } from '@/map/components/widgets/sideToolbar/selectorSubtitles';
+
 	import { attachInfo, buildIndicatorInfo, buildBoundaryInfo } from '@/map/components/widgets/sideToolbar/selectorTooltips';
 
 	import { component } from 'vue-fullscreen';
+
+	// Una respuesta que no es una lista (por ejemplo, texto con un aviso del servidor delante del JSON) rompía más
+	// adelante con un error opaco de AddRange; así el diálogo nombra el servicio que respondió mal.
+	function requireList(data, service) {
+		if (!Array.isArray(data)) {
+			throw new Error('La respuesta de ' + service + ' no es una lista: ' + String(data).substring(0, 200));
+		}
+	}
 
 	export default {
 		name: 'app',
@@ -172,8 +181,10 @@
 				splitPanels: null,
 				featureNavigation: { Key: null, Values: [], GettingKey: null },
 				toolbarStates: {
-					selectionMode: 'PAN', tutorialOpened: 0, showLabels: true,
+					selectionMode: 'PAN', annotationDestination: 'LIST', tutorialOpened: 0, showLabels: true,
 					collapsed: false, repositionSearch: false, leftPanelVisible: false,
+					// Lo publica el panel de anotaciones mientras está montado en el panel izquierdo.
+					annotationsPanelOpen: false,
 					legendMinimized: false,
 					// Lo publica UndoHistory: habilita los botones deshacer y rehacer y arma sus tooltips.
 					history: { CanUndo: false, CanRedo: false, UndoLabel: 'Deshacer', RedoLabel: 'Rehacer' },
@@ -553,6 +564,9 @@
 				if (!window.Embedded.Compact) {
 					this.loadFabMetrics();
 				}
+				if (this.config.UseAnnotations && this.user.Logged) {
+					segMap.Annotations.Start();
+				}
 				segMap.SaveRoute.DisableOnce = true;
 				mapApi.Initialize();
 				segMap.SetSelectionMode("PAN");
@@ -614,6 +628,7 @@
 				axios.get(window.host + '/services/metrics/' + indicatorsEndpoint, params).then(function (res) {
 					session.ReceiveSession(window.host, res);
 					const data = res.data; // árbol: [{ Id, Name, Icon, Items }]
+					requireList(data, 'GetFabIndicators');
 					addIndicatorSubtitles(data);
 					attachInfo(data, buildIndicatorInfo);
 					arr.AddRange(loc.sideIndicators, data);
@@ -625,6 +640,7 @@
 				axios.get(window.host + '/services/metrics/GetFabBoundaries', params).then(function (res) {
 					session.ReceiveSession(window.host, res);
 					const data = res.data; // árbol: [{ Id, Name, Items: [tipo...] }]
+					requireList(data, 'GetFabBoundaries');
 					addBoundarySubtitles(data);
 					attachInfo(data, buildBoundaryInfo);
 					arr.AddRange(loc.sideBoundaries, data);

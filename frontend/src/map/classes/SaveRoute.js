@@ -61,6 +61,11 @@ SaveRoute.prototype.UpdateRoute = function (coord) {
 	window.SegMap.History.OnRouteChanged();
 };
 
+// Dirección con el estado actual del visor, tal como queda en la barra del navegador: ruta y fragmento.
+SaveRoute.prototype.CurrentUrl = function () {
+	return h.ensureFinalBar(document.location.pathname) + '#' + this.calculateState();
+};
+
 // Reconcilia la URL con el estado actual del mapa después de que
 // EscapeCloseHandler consumió su entrada fantasma con history.back(). Si en el
 // medio se agregó algo a la ruta (pushState sobre la entrada fantasma), el

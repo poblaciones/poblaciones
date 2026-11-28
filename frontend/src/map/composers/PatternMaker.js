@@ -1,4 +1,6 @@
 
+import DensityTexture from '@/map/composers/DensityTexture';
+
 export default PatternMaker;
 
 function PatternMaker(patternId, z, scale) {
@@ -16,7 +18,10 @@ function PatternMaker(patternId, z, scale) {
 	this.zoom = z;
 };
 
-PatternMaker.prototype.CreatePattern = function (o2) {
+// Trama de densidad: su textura depende de la entidad y se la pasa quien arma el patrón (options.dataUrl).
+PatternMaker.DENSITY = 13;
+
+PatternMaker.prototype.CreatePattern = function (o2, options) {
 	switch (parseInt(this.patternId)) {
 	case 3:
 	case 4:
@@ -34,7 +39,20 @@ PatternMaker.prototype.CreatePattern = function (o2) {
 		return this.GetDots(o2, true);
 	case 12:
 		return this.GetLine(o2, false);
+	case PatternMaker.DENSITY:
+		return this.GetDensity(o2, options.dataUrl);
 	}
+};
+
+// Un píxel de la textura mide un píxel de pantalla: la textura cubre exactamente una tesela.
+// Sin textura (densidad cero) el patrón queda vacío.
+PatternMaker.prototype.GetDensity = function (o2, dataUrl) {
+	var size = DensityTexture.SIZE * this.scale;
+	return o2.pattern(size, size, function (add) {
+		if (dataUrl) {
+			add.image(dataUrl, size, size).style('image-rendering: pixelated');
+		}
+	});
 };
 
 

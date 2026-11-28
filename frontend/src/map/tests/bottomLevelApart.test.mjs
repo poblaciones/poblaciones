@@ -451,6 +451,19 @@ it('al restaurar la variable de las ubicaciones aparte solo se toca ese nivel en
 	expect(indexes(metric, 1)).toEqual([0, 0]);
 });
 
+it('al restaurar la trama de densidad desde la ruta, también queda elegida en los demás niveles', () => {
+	setupWindow();
+	const percentage = () => makeVariable({ Name: 'Total', HasTotals: true, NormalizationScale: 100, Pattern: 0, CustomPattern: '' });
+	const metric = makeSeries([
+		[makeLevel({ Name: 'Departamentos', MinZoom: 0, MaxZoom: 9, Variables: [percentage()] }),
+			makeLevel({ Name: 'Radios', MinZoom: 10, MaxZoom: 20, Variables: [percentage()] })],
+	]);
+	restore(metric, { '': '1', p: '13' });
+	const levels = metric.properties.Versions[0].Levels;
+	expect(levels[0].Variables[0].CustomPattern).toBe(13);
+	expect(levels[1].Variables[0].CustomPattern).toBe(13);
+});
+
 it('restaurar una ruta sin variable elegida (la primera) deja las demás series en la primera', () => {
 	setupWindow();
 	const metric = makeSeries([

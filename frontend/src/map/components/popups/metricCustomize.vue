@@ -191,12 +191,8 @@ export default {
 			this.metric.properties.SummaryMetric = key;
 		},
 		changePattern(key) {
-			var newPattern = key;
-			if (key === this.metric.SelectedVariable().Pattern) {
-				newPattern = '';
-			}
-			if (this.metric.SelectedVariable().CustomPattern !== newPattern) {
-				this.metric.SelectedVariable().CustomPattern = newPattern;
+			if (parseInt(this.metric.GetPattern()) !== parseInt(key)) {
+				this.metric.ApplyPatternToAll(parseInt(key));
 				this.metric.RefreshMap();
 			}
 		},

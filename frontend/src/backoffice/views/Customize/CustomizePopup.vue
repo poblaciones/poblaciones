@@ -16,6 +16,9 @@
 					<md-tab md-label="Indicadores adicionales">
 						<metrics section="extra" />
 					</md-tab>
+					<md-tab md-label="Recepción">
+						<reception />
+					</md-tab>
 				</md-tabs>
 			</md-dialog-content>
 			<md-dialog-actions>
@@ -29,6 +32,7 @@
 import Startup from '@/backoffice/views/Customize/Startup.vue';
 import Metrics from '@/backoffice/views/Customize/Metrics.vue';
 import BasemapLayers from '@/backoffice/views/Customize/BasemapLayers.vue';
+import Reception from '@/backoffice/views/Customize/Reception.vue';
 
 export default {
 	name: 'CustomizePopup',
@@ -41,7 +45,7 @@ export default {
 	methods: {
 		show() { this.open = true; }
 	},
-	components: { Startup, Metrics, BasemapLayers }
+	components: { Startup, Metrics, BasemapLayers, Reception }
 };
 </script>
 

@@ -73,6 +73,7 @@ if (App::Settings()->Servers()->IsTransactionServerRequest()) {
 	require_once('frontend/crawler.php');
 	require_once('frontend/metric.php');
 	require_once('frontend/work.php');
+	require_once('frontend/annotations.php');
 	require_once('frontend/mcp.php');
 
 	require_once('frontend/authentication.php');

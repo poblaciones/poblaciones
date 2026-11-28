@@ -15,12 +15,28 @@ function mount(customPattern, defaultPattern) {
 	return mountLite(PatternButtons, { props: { patterns: patterns, customPattern: customPattern, defaultPattern: defaultPattern } });
 }
 
-describe('patternButtons: rango de dos filas (0-3 y 4-20 por índice de array)');
+describe('patternButtons: filas (cuatro en la primera y salto de línea en las marcadas con LineBreak)');
 
-it('con 4 patrones, todos caen en la primera fila y la segunda queda vacía', () => {
-	const buttons = mount('', 1);
-	expect(buttons.range(patterns, 0, 3)).toHaveLength(4);
-	expect(buttons.range(patterns, 4, 20)).toHaveLength(0);
+it('con 4 patrones, todos caen en la primera fila', () => {
+	const rows = mount('', 1).rows();
+	expect(rows).toHaveLength(1);
+	expect(rows[0]).toHaveLength(4);
+});
+
+it('a partir de la quinta trama empieza la segunda fila', () => {
+	const many = patterns.concat([{ Key: 8, Caption: 'Horizontal' }, { Key: 10, Caption: 'Vertical' }]);
+	const rows = mountLite(PatternButtons, { props: { patterns: many, customPattern: '', defaultPattern: 0 } }).rows();
+	expect(rows.map(row => row.length)).toEqual([4, 2]);
+});
+
+it('la trama con LineBreak abre una fila nueva, también justo después de la primera', () => {
+	const marked = patterns.concat([{ Key: 8, Caption: 'Horizontal' }, { Key: 2, Caption: 'Semáforo', LineBreak: true }, { Key: 13, Caption: 'Densidad' }]);
+	const rows = mountLite(PatternButtons, { props: { patterns: marked, customPattern: '', defaultPattern: 0 } }).rows();
+	expect(rows.map(row => row.map(p => p.Caption))).toEqual([
+		['Pleno', 'Contorno', 'Diagonal', 'Puntos'], ['Horizontal'], ['Semáforo', 'Densidad']]);
+	const justAfter = patterns.concat([{ Key: 2, Caption: 'Semáforo', LineBreak: true }]);
+	const rowsAfter = mountLite(PatternButtons, { props: { patterns: justAfter, customPattern: '', defaultPattern: 0 } }).rows();
+	expect(rowsAfter.map(row => row.length)).toEqual([4, 1]);
 });
 
 describe('patternButtons: activo (customPattern manda; si está vacío, usa defaultPattern)');

@@ -1,6 +1,6 @@
-// Coincidencia de un término de búsqueda contra el nombre y las palabras clave
-// de los ítems del catálogo. Las palabras de cada ítem se normalizan una sola
-// vez y se conservan mientras no cambien Name ni Keywords.
+// Coincidencia de un término de búsqueda contra el nombre, el subtítulo, las palabras clave
+// y los nombres de variables de los ítems del catálogo. Las palabras se normalizan una sola
+// vez mientras no cambien Name, Keywords ni el subtítulo.
 
 export default CatalogMatcher;
 
@@ -11,9 +11,12 @@ function CatalogMatcher() {
 }
 
 // Resultado de MatchItem: el término se resolvió con el nombre solo (o por
-// código exacto) / necesitó las palabras clave.
-CatalogMatcher.MATCH_NAME = 2;
-CatalogMatcher.MATCH_KEYWORDS = 1;
+// código exacto) / necesitó el subtítulo / necesitó las palabras clave /
+// necesitó los nombres de variables del indicador.
+CatalogMatcher.MATCH_NAME = 4;
+CatalogMatcher.MATCH_SUBTITLE = 3;
+CatalogMatcher.MATCH_KEYWORDS = 2;
+CatalogMatcher.MATCH_VARIABLES = 1;
 
 // Comparación insensible a mayúsculas y tildes.
 CatalogMatcher.prototype.Normalize = function (text) {
@@ -48,17 +51,71 @@ CatalogMatcher.prototype.MatchBranch = function (branch, query) {
 	return this.startsAll(this.Words(branch.Name || ''), query.Words);
 };
 
-// 0 si no coincide. Las palabras del término pueden caer indistintamente en el
-// nombre o en las palabras clave (Keywords, separadas por comas). El código
-// (Code) coincide solo si es idéntico al texto escrito, para no traer ruido al
-// teclear dígitos.
-CatalogMatcher.prototype.MatchItem = function (item, query) {
+// 0 si no coincide. Las palabras del término pueden caer en el nombre, el subtítulo
+// o las palabras clave: "centro cruz" encuentra «Zona Centro» de «Santa Cruz».
+// El código coincide solo si es idéntico al texto escrito.
+CatalogMatcher.prototype.MatchItem = function (item, query, subtitle) {
 	const code = item.Code != null ? String(item.Code) : '';
 	if (code !== '' && code === query.Raw) return CatalogMatcher.MATCH_NAME;
-	const entry = this.entryOf(item);
+	const entry = this.entryOf(item, subtitle);
 	if (this.startsAll(entry.nameWords, query.Words)) return CatalogMatcher.MATCH_NAME;
+	if (this.startsAll(entry.titleWords, query.Words)) return CatalogMatcher.MATCH_SUBTITLE;
 	if (this.startsAll(entry.allWords, query.Words)) return CatalogMatcher.MATCH_KEYWORDS;
+	if (this.startsAll(entry.everyWords, query.Words)) return CatalogMatcher.MATCH_VARIABLES;
 	return 0;
+};
+
+// Nombres de variables de un indicador, sin repetir entre series y niveles.
+CatalogMatcher.prototype.VariableNames = function (item) {
+	const names = [];
+	const seen = Object.create(null);
+	const versions = item.Versions || [];
+	for (const version of versions) {
+		for (const level of (version.Levels || [])) {
+			for (const variable of (level.Variables || [])) {
+				const name = String(variable.Name || '').trim();
+				if (name && !seen[name]) {
+					seen[name] = true;
+					names.push(name);
+				}
+			}
+		}
+	}
+	return names;
+};
+
+// Para un match por variables: la variable con más palabras del término (la primera si empatan),
+// como { Phrase, Index, Words, TermLen, Marks }, donde Marks son todas las palabras que
+// coincidieron. Null si ninguna variable contiene por sí sola una palabra del término.
+CatalogMatcher.prototype.VariableMatch = function (item, query) {
+	if (!query || !query.Words || !query.Words.length) return null;
+	let best = null;
+	for (const phrase of this.VariableNames(item)) {
+		const rawWords = phrase.split(/[^a-zA-Z0-9áéíóúñüÁÉÍÓÚÑÜ]+/).filter(function (w) { return w.length; });
+		const marks = this.marksOf(rawWords, query);
+		const covered = new Set(marks.map(function (mark) { return mark.termWord; })).size;
+		if (covered > 0 && (!best || covered > best.covered)) {
+			best = { covered: covered, Phrase: phrase, Words: rawWords, Marks: marks };
+		}
+	}
+	if (!best) return null;
+	return { Phrase: best.Phrase, Index: best.Marks[0].index, Words: best.Words, TermLen: best.Marks[0].termLen, Marks: best.Marks };
+};
+
+// Palabras de la frase que empiezan con alguna palabra del término (la más larga si hay varias).
+CatalogMatcher.prototype.marksOf = function (rawWords, query) {
+	const marks = [];
+	for (let i = 0; i < rawWords.length; i++) {
+		const normalized = this.Normalize(rawWords[i]);
+		let longest = null;
+		for (const termWord of query.Words) {
+			if (normalized.indexOf(termWord) === 0 && (!longest || termWord.length > longest.length)) {
+				longest = termWord;
+			}
+		}
+		if (longest) marks.push({ index: i, termLen: longest.length, termWord: longest });
+	}
+	return marks;
 };
 
 // Cuando el match fue por keywords (MatchItem devolvió MATCH_KEYWORDS),
@@ -120,8 +177,13 @@ CatalogMatcher.prototype.KeywordMatch = function (item, query) {
 // del español (á->a, ñ->n, etc. son todos 1->1), termLen coincide con el
 // largo del prefijo a resaltar en la palabra ORIGINAL del name.
 CatalogMatcher.prototype.NameMatches = function (item, query) {
+	return this.WordMatches(item.Name || '', query);
+};
+
+// Lo mismo que NameMatches para un texto cualquiera (el subtítulo, por ejemplo).
+CatalogMatcher.prototype.WordMatches = function (text, query) {
 	if (!query || !query.Words || !query.Words.length) return [];
-	const nameWords = this.Words(item.Name || '');
+	const nameWords = this.Words(text);
 	const found = [];
 	const seen = {};
 	for (const nameWord of nameWords) {
@@ -151,16 +213,21 @@ CatalogMatcher.prototype.startsAll = function (words, termWords) {
 	return true;
 };
 
-CatalogMatcher.prototype.entryOf = function (item) {
+CatalogMatcher.prototype.entryOf = function (item, subtitle) {
 	const name = item.Name || '';
 	const keywords = item.Keywords || '';
+	const sub = subtitle || '';
 	let entry = this.index.get(item);
-	if (!entry || entry.name !== name || entry.keywords !== keywords) {
+	if (!entry || entry.name !== name || entry.keywords !== keywords || entry.subtitle !== sub) {
+		const allText = name + ' ' + sub + ' ' + keywords;
 		entry = {
 			name: name,
 			keywords: keywords,
+			subtitle: sub,
 			nameWords: this.Words(name),
-			allWords: this.Words(name + ' ' + keywords)
+			titleWords: this.Words(name + ' ' + sub),
+			allWords: this.Words(allText),
+			everyWords: this.Words(allText + ' ' + this.VariableNames(item).join(' '))
 		};
 		this.index.set(item, entry);
 	}

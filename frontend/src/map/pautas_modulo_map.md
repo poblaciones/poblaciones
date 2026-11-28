@@ -93,7 +93,7 @@ Vive en `window.SegMap` y es el dueño del estado del visor. Lo instancia
 - `SegMap.frame` — el encuadre reactivo (Envelope, Center, Zoom); el objeto es
   de `App.vue` (data de Vue) y `SegmentedMap` lo referencia.
 - `SegMap.Labels` (`ActiveLabels`), `SegMap.Annotations`
-  (`ActiveAnnotations[]`), `SegMap.Suggestions`, `SegMap.Catalog`,
+  (`ActiveAnnotations`: listas y elementos del usuario; el dibujo en el mapa es `MapsApi.Annotations`, el `LeafletAnnotator`), `SegMap.Suggestions`, `SegMap.Catalog`,
   `SegMap.Tutorial`, `SegMap.OverlapRectangles` (deduplicación de etiquetas).
 - `SegMap.Get` / `SegMap.Post` — wrappers de axios con sesión, Access-Link,
   reintento único y extracción del mensaje de error del backend. Todo pedido
@@ -121,8 +121,10 @@ Todo lo que se dibuja en el mapa es una "capa activa" con un contrato común
 - `ActiveBoundary` / `ActiveBaseBoundary` — delimitaciones (contornos), con
   color, grosor y descripciones.
 - `ActiveLabels` — etiquetas del mapa base propio.
-- `ActiveAnnotations` — anotaciones del work (dibujos del editor). **En reactivación**: ver
-  «Anotaciones» más abajo.
+- `ActiveAnnotations` (`SegMap.Annotations`) — anotaciones del usuario: `Lists` (modelo `AnnotationLists`), llamadas a
+  `/services/annotations/*` (`LoadLists`, `CreateList`, `CreateItem`, `UpdateItem`, `DeleteItem`…) y la conversión entre el
+  modelo del servidor y el del cliente (métodos estáticos `ListFromServer`, `ItemToServer`, etc.). Las anotaciones ya no
+  forman parte del contenido de la cartografía (`Work.Annotations` fue retirado): ver «Anotaciones» más abajo.
 
 **El estado de selección vive en `properties`** (el JSON del servidor
 enriquecido con índices `SelectedVersionIndex`, `SelectedLevelIndex`,
@@ -326,6 +328,10 @@ conocer (y no ampliar):
 - `window.SegMap` — el agregado raíz; se accede desde cualquier lado.
 - `window.Popups` — instancias de popups registradas por ref, invocables con
   `window.Popups.X.show(...)`.
+  Todo popup nuevo es un `popups/<nombre>.vue` con `Modal`, se declara con su `ref` en
+  `panels/popupsPanel.vue`, se registra allí en `mounted()` (`window.Popups.X = this.$refs...`) y
+  su `show(...)` devuelve una promesa que se resuelve al cerrarse. Quien lo usa llama
+  `window.Popups.X.show(...)`; no lo importa ni lo instancia.
 - `window.Panels` — panel izquierdo y estado de la ficha
   (`Content.FeatureInfoKey`, `FeatureNavigation`).
 - `window.Use` — flags de configuración del servidor.
@@ -397,32 +403,123 @@ Si la restauración la fijara solo en la serie activa, al moverse por la serie p
 de ubicaciones aparte solo se toca ese nivel; si no, los niveles que siguen al zoom. Una serie o un nivel sin
 una variable con ese nombre queda como estaba, y deseleccionar (-1) deselecciona en todas.
 
-### Anotaciones (en reactivación)
+### Anotaciones
 
-Dibujar sobre el mapa (puntos, líneas, polígonos y comentarios). Hoy solo está reactivada la interfaz; la
-persistencia y las listas de elementos están **pendientes de diseño** y el código heredado sigue a medio
-camino.
+Dibujar sobre el mapa comentarios, marcadores, líneas y zonas, y guardarlos en listas de la cuenta. Todo el estado
+vive en `SegMap.Annotations` (`ActiveAnnotations`); el dibujo en el mapa es `MapsApi.Annotations`
+(`LeafletAnnotator`). Se habilita con `Use.UseAnnotations` (`MapSettings->UseAnnotations`, desactivado por defecto).
 
-- **Barra superior derecha** (`widgets/summary/toolbar.vue`): un único botón «Anotaciones» (lápiz) con un menú
-  desplegable de texto e ícono: Punto, Línea, Polígono y Comentario. Con una herramienta activa, el botón figura
-  seleccionado (`mpDropdownMenu` prop `selected`) y el menú suma «Dejar de anotar». Se muestra con
-  `Use.UseAnnotations` (`MapSettings->UseAnnotations`, desactivado por defecto), sin depender de las listas del work.
-- **«Pregunta» (`Q`) ya no se ofrece.** Queda en el modelo de datos (`ann_allowed_types`) y en `ActiveAnnotations`
-  hasta cerrar el diseño de las listas.
-- **Sin sesión**: elegir una herramienta abre `popups/annotationsLogin.vue` («Para hacer anotaciones en el mapa
-  tenés que iniciar sesión…», con Ingresar, Registrarse y Cancelar) y no activa el dibujo. Las anotaciones se
-  guardan en la cuenta de quien las hace.
-- **Heredado y sin terminar**: el visor llama a `CreateAnnotationForType`, `AnnotationUpdateItem`,
-  `AnnotationDeleteItem` y `GetAnnotationItems`, que **no existen en servicios**; `LeafletApi` tiene un error
-  (`window.SegMap.Annotations` es un arreglo, no un objeto con `UpdateItem`) y `CreateAnnotationForType` no
-  devuelve la promesa. En servicios existen `draft_annotation` (lista por cartografía: título, acceso de
-  invitados, tipos permitidos) y `draft_annotation_item`, más `AnnotationsModel` (solo lecturas, sin endpoints).
+- **Tipos**: `classes/AnnotationTypes.js` concentra nombres (Comentario, Marcador, Línea, Zona y Vista; en el código
+  siguen siendo `COMMENT`, `MARKER`, `LINE`, `POLYGON` y `VIEW`), orden de presentación (comentarios primero, vistas al final), íconos, el color fijo
+  de las listas de comentarios por defecto (`COMMENT_COLOR`, amarillo; recibidos siempre lo usa), la paleta de las
+  demás listas (`LIST_COLORS`, en mayúsculas), los colores que ofrece el popup (`COLOR_CHOICES`, con el amarillo
+  primero) y los colores fijos de las listas por defecto (`DEFAULT_LIST_COLORS`: marcadores en rojo, líneas en azul, zonas en violeta y vistas en verde).
+  Una lista nueva propone el primer color de la paleta que no usa ninguna lista; el servidor devuelve el color en
+  minúsculas y `ActiveAnnotations.ListColor` lo normaliza.
+- **Listas**: cada lista admite un solo tipo (`Type`) y tiene un color (`Color`) configurable; las de comentarios
+  arrancan en `COMMENT_COLOR`. Los elementos se dibujan con el color de su lista; no tienen color propio. Quien abre el panel sin listas propias
+  recibe una por tipo («Mis comentarios», «Mis marcadores», «Mis líneas», «Mis zonas» y «Mis vistas»); si al dibujar no hay lista
+  editable del tipo, `EnsureListForType` crea la que corresponde.
+- **Barra superior derecha** (`widgets/summary/toolbar.vue`): el botón «Anotaciones» (nota adhesiva,
+  `AnnotationTypes.ANNOTATIONS_ICON`) ofrece primero «Anotaciones» (el mismo ícono), que abre el panel o, si ya está a la vista (`toolbarStates.annotationsPanelOpen`
+  y `leftPanelVisible`), lo cierra; luego las herramientas nombradas por su acción (`ACTION_LABELS`, en el orden de
+  `MENU_ORDER`): Comentar, Agregar marcador, Agregar zona y Dibujar línea; al final, tras un separador, «Guardar vista» (clave `VIEW`;
+  la de «Anotaciones» es `ANNOTATIONS`). El botón «Comentar» usa el mismo orden y los mismos rótulos, sin vistas. Con una
+  herramienta activa, el botón figura seleccionado y el menú suma «Dejar de anotar». «Comentar» (megáfono) envía al
+  buzón de la cartografía y funciona sin sesión.
+- **Sin sesión**, dibujar o abrir las anotaciones abre `popups/annotationsLogin.vue` y no activa nada.
+- **Alta**: al terminar un dibujo, `LeafletAnnotator` abre `popups/annotationItem.vue` (título, comentario y ubicación, es decir, la lista) o,
+  si el destino es el buzón, `popups/commentSend.vue`. `ActiveAnnotations.AddDrawn` guarda el elemento. Cada
+  herramienta coloca un solo elemento: al cerrar el popup se vuelve al modo de navegación (`SetSelectionMode('PAN')`).
+  Enter en el título equivale a «Guardar» (o a «Enviar», si el envío está habilitado).
+- **Vistas** (`VIEW`): favoritos de navegación. Guardan la dirección del visor (`Url`: ruta y fragmento, sin dominio)
+  que devuelve `SaveRoute.CurrentUrl()`, con todo lo que la ruta refleja; además tienen título y descripción, y no
+  tienen forma ni reflejo en el mapa (`AnnotationTypes.HasGeometry`; `DrawElement` las omite y la pelotita de su lista
+  no alterna la visibilidad). «Guardar vista» no es una herramienta de dibujo: `ActiveAnnotations.SaveView` arma el
+  elemento (`NewViewElement`; título sugerido «Vista en <título de la cartografía>» o «Vista del mapa»,
+  `ViewUrl.SuggestedTitle`), asegura una lista de vistas (`EnsureListForType`), abre `popups/annotationItem.vue`
+  («Guardar vista») y guarda sin mostrar las anotaciones. En la ficha, «Ir a la vista» (`RestoreView`, tras la
+  confirmación de `annotationsHost.goToView`) y «Abrir» (`OpenView`, pestaña nueva con `noopener`, sin confirmación)
+  reemplazan a «Ver en el mapa» y a la edición de ubicación; las listas de vistas no se importan ni se descargan.
+  `classes/ViewUrl.js` concentra el título sugerido, la validación (solo rutas del sitio) y la restitución: si solo
+  cambia el fragmento, `location.assign` seguido de `reload` descarta lo activo. El servidor valida la dirección con
+  `AnnotationViewUrl`.
+- **Cursor y clics durante el dibujo**: `leaflet/DrawingClickCapture.js`, compartido con el dibujo de la zona circular
+  (`LeafletApi.CaptureDrawingClicks` y `ReleaseDrawingClicks`), deja el cursor en cruz sobre todo el mapa, también
+  sobre las etiquetas, y redirige al mapa los clics que caen sobre elementos hijos.
+- **Capa en el mapa**: el anotador dibuja en un panel de Leaflet propio (`annotations`, z-index 660), por encima de
+  las etiquetas (`tooltipPane`, 650) y por debajo de los popups. Los comentarios son un ícono (`fa-comment`, clase
+  `mp-annotation-comment`) y los marcadores una chinche SVG (`mp-annotation-pin`, con la punta en la posición), ambos
+  del color de su lista; líneas y zonas, trazos vectoriales con renderizador SVG propio. Al pasar el cursor, un
+  tooltip de Leaflet en `popupPane` resume el elemento (`classes/AnnotationSummary.js`: título, fecha, autor
+  y comentario acortado, sin el tipo); no sigue al cursor: queda sobre la chinche o el globo (`tooltipAnchor`) o en el
+  centro de la línea o la zona mientras el cursor esté encima. Se arma con nodos de texto y se oculta durante el
+  dibujo y la edición. Las zonas no muestran el recuadro de foco del navegador al cliquearlas.
+- **Panel**: `ShowPanel` carga listas y elementos y abre en el panel izquierdo un panel de tipo
+  `PanelType.AnnotationsPanel`. `widgets/annotations/annotationsHost.vue` conecta cada evento de
+  `annotationsPanel.vue` con los popups y las llamadas al servidor; el panel no guarda nada por su cuenta. Las bajas
+  se confirman con `popups/confirmAction.vue` (`window.Popups.ConfirmAction.show(...)`, promesa con verdadero o falso):
+  `mp-confirm` es de vue-material y el visor no la registra. Sigue el
+  estilo de las fichas del panel izquierdo (`titleDialog`, `stats`, relleno de 15 px, texto de 14 px). El título es
+  «Anotaciones» (o «Comentarios recibidos»). La ficha del elemento elegido va debajo, separada por una franja, con su
+  propio título de la misma jerarquía y su botón de cierre; no dice el tipo, que se ve por el ícono. Bajo el título
+  hay un ícono de reloj y uno de persona, con tooltip de cursor normal: el primero informa creación y modificación en
+  tiempo relativo («Creado hace 2 horas», `classes/AnnotationTime.js`, que reutiliza `common/js/speech.js` como el
+  listado de cartografías del BackOffice) y el segundo, quién lo creó y su correo. La fila inferior reúne «Ver en el
+  mapa» (en una vista, «Ir a la vista» y «Abrir»), «Responder» (solo comentarios) y los íconos «Editar», «Editar la ubicación» o «Editar la forma» (lápiz más
+  el ícono del tipo; un marcador para los comentarios) y «Eliminar». Cada fila de la lista también muestra al autor.
+  Doble clic sobre una fila abre «Editar». «Eliminar» deja la ficha abierta hasta que se confirma.
+- **Comentarios con bloques**: el título de un comentario es del elemento y su contenido es una sucesión de bloques
+  (`Blocks`: `Id`, `Author`, `AuthorEmail`, `Text`, `When`, `Edited`, `Mine`); el primero se escribe al crear el
+  comentario. «Responder» abre `popups/blockEdit.vue` y suma un bloque sin crear otro comentario
+  (`AddBlock`, `UpdateBlock` y `DeleteBlock` de `ActiveAnnotations`, que devuelven el comentario completo). Se edita
+  solo lo propio; quienes editan la lista pueden eliminar también bloques ajenos, pero el último no se elimina.
+  «Editar» de un comentario existente modifica solo el título.
+- **Edición de ubicación y forma**: el botón doble de la ficha llama a `StartShapeEdit`, que activa
+  `leaflet/LeafletShapeEditor.js`: un marcador o comentario se arrastra; en líneas y zonas se arrastran los puntos, un
+  clic en un punto intermedio agrega uno y el doble clic quita uno (mínimo dos en líneas y tres en zonas). Mientras
+  dura, `State.ShapeEditId` bloquea el resto de la ficha y la ficha muestra «Aceptar» y «Cancelar» (`AcceptShapeEdit`
+  guarda; `CancelShapeEdit` y Esc descartan). Cambiar de herramienta o redibujar cancela la edición.
+- **Última lista**: la lista activa se guarda en la preferencia de usuario `annotations_last_list`
+  (`ActiveAnnotations.RememberActiveList`, vía `AnnotationLists.onActivated`) y `LoadLists` la restaura con
+  `AnnotationLists.Restore`. Las preferencias usan `common/js/userSettings.js` (lectura de `User.Settings` y escritura en
+  `/services/user/SetSetting`), el mismo mecanismo que usa el BackOffice a través de `DbAdminBase`. Lista todos los
+  elementos de la lista activa, estén o no en la vista. La lista mide al menos cuatro filas y, a partir de media
+  pantalla, se desplaza. El selector de listas se abre con posición fija, porque el panel izquierdo recorta lo que
+  sobresale. Cerrar con la X oculta las anotaciones (`HidePanel`); colapsar el panel izquierdo las deja a la vista.
+- **Clic en el mapa**: en modo de navegación, el clic sobre un elemento llama a `ShowElement`, que activa su lista,
+  lo selecciona y pide su ficha al panel (`State.Focus`). Con una herramienta activa, el clic sigue de largo al mapa.
+- **Visibilidad**: `State.HiddenListIds` y `State.Visible`; `Redraw` limpia el mapa y dibuja solo lo visible.
+- **Editar lista** (`popups/listConfig.vue`, solapas General y Permisos): nombre, color (el amarillo de los
+  comentarios es una opción más), tipo (una etiqueta si la lista ya existe o se crea desde el alta de un elemento;
+  un desplegable solo al crear desde el panel) y, solo al modificar, cartografía base: una etiqueta con
+  [X] para quitarla y «Establecer actual» para fijar la cartografía abierta. En Permisos, el alta por correo y nivel
+  va arriba (como en los permisos del BackOffice), seguida de «Personas con acceso»: primero la persona titular, que
+  administra, y luego cada permiso con su nivel y el botón para quitarlo. Los permisos se llaman `Permissions` en el
+  cliente y `annotation_list_permission` en el servidor.
+- **Lista con cartografía base**: al elegirla desde otra cartografía, `OpenWorkOfList` guarda la lista en
+  `sessionStorage` y abre `/map/<id>`; `Start` (invocado desde `App.vue`) reabre el panel en esa lista. Una lista sin
+  cartografía base se activa sin cambiar de cartografía.
+- **Importar y descargar**: `popups/importItems.vue` y `popups/exportItems.vue` (CSV, GeoJSON y KML; CSV es el
+  primero, y `exportItems` no lleva «Cancelar»); las guías de formato salen de `classes/ImportGuide.js`. No se importa
+  ni se exporta color ni tipo: ambos son de la lista, y cada fila debe traer una geometría que corresponda a ella
+  (`ImportGuide.FormatsFor` ofrece el CSV solo a listas de puntos). Los menús no llevan puntos suspensivos en sus rótulos.
+- **Apilado de popups**: `EscapeCloseHandler` mantiene una pila de manejadores, de modo que Esc y «Atrás» cierran solo
+  el popup superior (por ejemplo, «Nueva lista» sobre el alta de un marcador).
+- **Popups**: todos se registran en `popupsPanel.vue` y se invocan como `window.Popups.<Nombre>.show(...)`.
+- **Buzón (modo «recibidos»)**: «Ver elementos recibidos» del botón «Comentar» (solo quienes administran la
+  cartografía) llama a `ActiveAnnotations.ShowReceived`, que pasa `State.Mode` a `received`, carga `State.Received`
+  y dibuja los comentarios en amarillo y el resto con `RECEIVED_COLOR`. El host reutiliza el mismo panel: cambiar el
+  estado (`SetReceivedStatus`, `N`/`V`/`R` del servidor contra `new`/`seen`/`done` del panel), editar, eliminar y
+  descargar actúan sobre el buzón. Editar abre `annotationItem` con `lists` nulo, porque un recibido no pertenece a
+  ninguna lista. «Anotaciones» devuelve el panel al modo listas.
+- **Configuración de la recepción**: solapa «Recepción» del BackOffice (ver sus pautas, sección 14).
 
 ### Deshacer y rehacer
 
 Dos botones, a la izquierda del resto de la barra superior derecha (`widgets/summary/toolbar.vue`, junto a
 guardar, compartir y ayuda), recorren el historial de acciones del usuario. Leen su estado de
-`toolbarStates.history`, que publica `UndoHistory`. Están grisados mientras no haya nada para deshacer o
+`toolbarStates.history`, que publica `UndoHistory`. Cada uno se oculta mientras no haya nada para deshacer o
 rehacer; el tooltip dice qué se va a deshacer o rehacer («Deshacer: Quitar «Pobreza» (Ctrl+Z)»). Una acción
 nueva borra lo que se podía rehacer. El historial guarda hasta 50 acciones y no se persiste: se pierde al
 recargar.
@@ -483,7 +580,7 @@ Varias capas cambiadas a la vez se resumen («Cambiar las capas», «Agregar 2 c
   deja en rehacer lo que había; rehacer hace lo inverso. Los bloques se restauran por `FromRoute` de cada
   router; donde la ruta no puede expresar «ninguno» se usan las operaciones de la interfaz
   (`ResetClippingCircle`, `ResetClippingRegion`, `FeatureInfoRouter.Clear`, mapa base predeterminado).
-  Mientras se aplica no se registra nada y los botones quedan deshabilitados.
+  Mientras se aplica no se registra nada.
 - `History.NoteFrame()` guarda el encuadre antes de una acción que puede moverlo
   (`InfoRequestedInteractive`, `SetClippingRegion`, `SetClippingCircle`); vale 10 s.
 - Paneles con contenido: se deshace el cierre del panel de estadísticas de la derecha (`App.doToggle`) y
@@ -514,7 +611,7 @@ Varias capas cambiadas a la vez se resumen («Cambiar las capas», «Agregar 2 c
         ActiveSelectedMetric.js  Indicador estándar (summary, ranking, servicios, urbanidad)
         ActiveBaseMetric.js    Capa de fondo
         ActiveBoundary.js / ActiveBaseBoundary.js  Delimitaciones
-        ActiveLabels.js / ActiveAnnotations.js     Etiquetas / anotaciones
+        ActiveLabels.js / ActiveAnnotations.js     Etiquetas / anotaciones del usuario (modelo auxiliar: AnnotationLists.js)
         MetricsList.js         Lista de capas + segmentos de apilamiento (z-order)
         TileOverlay.js         Ciclo de vida de tiles de una capa
         TileRequest.js         Pedido dato+cartografía de un tile (cancelable, en bloque, paginado)
@@ -626,7 +723,7 @@ Idénticas a las del módulo tabla; se repiten las operativas:
 - **Registro de comentarios y textos de UI**: castellano rioplatense, formal,
   sin coloquialismos. No describir que los datos "viajan".
 - **Razonar en castellano** durante el trabajo.
-- **Switches sobre checkboxes**; **sin cursor `not-allowed`** en deshabilitados.
+- **Switches sobre checkboxes**; **sin botones deshabilitados en el toolbar**: lo que no está activo se oculta (deshacer, rehacer, «Ver como tabla»); sin cursor `not-allowed`.
 - **Prototipar lo visual en HTML** antes de codearlo cuando el cambio de layout
   no es trivial.
 - Detalle propio de este módulo: hay archivos con finales de línea mezclados
@@ -834,8 +931,15 @@ desde la raíz del módulo con:
     las categorías de variación.
   - `panelsHistory.test.mjs` — cierre y ocultamiento del panel izquierdo (listas, disposición, rótulos) y
     registro del cierre del panel de estadísticas. El arnés stubea `split.js`.
-  - `annotationsMenu.test.mjs` — menú «Anotaciones» de la barra superior (ítems sin «Pregunta», aviso de
-    inicio de sesión, estado activo) y popup `annotationsLogin`.
+  - `annotationViews.test.mjs` y `viewUrl.test.mjs` — vistas: modelo del cliente, guardado, popup de alta, ficha,
+    confirmación de «Ir a la vista», «Abrir» y validación de direcciones.
+  - `annotationsMenu.test.mjs` — menú «Anotaciones» de la barra superior (orden, ítem tildable, aviso de inicio de
+    sesión, estado activo) y popup `annotationsLogin`.
+  - `confirmActionPopup.test.mjs` y `annotationSummary.test.mjs` — confirmación del visor y resumen flotante.
+  - `userSettings.test.mjs` — preferencias de usuario (`common/js/userSettings.js` real, con un doble de
+    `axiosClient`); `_stubs/commonjs-alias.mjs` resuelve el alias `@/common/` para cargar módulos CommonJS reales.
+  - `annotationsHost.test.mjs` — host del panel de anotaciones (cierre, menú tildado, listas, configuración,
+    descarga, importación, bajas con confirmación, elementos) y reapertura tras cambiar de cartografía.
   - `toolbarHistory.test.mjs` — botones de deshacer y rehacer de la barra superior derecha (estado,
     tooltips con atajo, delegación en el historial). El arnés stubea `MapExport` y `authentication`.
   - `undoHistory.test.mjs` — deshacer y rehacer: clasificación de las acciones (capas,
