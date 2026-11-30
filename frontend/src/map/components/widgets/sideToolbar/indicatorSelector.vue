@@ -2,7 +2,7 @@
   <transition name="slide-right">
     <div ref="floatingPanel" class="indicator-selector-wrapper work-offsetY" v-if="isOpen"
          :style="[panelStyle, positionStyle]" v-on-clickaway="closePanel" v-touch:swipe.left="panLeftSwipeClose">
-      <div class="floating-panel mp-surface">
+      <div class="floating-panel mp-surface" data-testid="selector.panel">
         <!-- Encabezado -->
         <div class="panel-header">
           <div class="titleDialog">{{ title }}</div>
@@ -36,7 +36,7 @@
                     :aria-pressed="$ariaPressed(listModeActive)">
               <i class="fas fa-stream"></i>
             </button>
-            <button class="mp-icon-btn mp-icon-btn--dismiss" @click="closePanel" title="Cerrar" aria-label="Cerrar">
+            <button class="mp-icon-btn mp-icon-btn--dismiss" @click="closePanel" title="Cerrar" aria-label="Cerrar" data-testid="selector.cerrar">
               <span aria-hidden="true">×</span>
             </button>
           </div>
@@ -82,7 +82,7 @@
           <div class="search-container">
             <i class="fas fa-search mp-search-icon"></i>
             <input type="text"
-                   class="mp-search-input"
+                   class="mp-search-input" data-testid="selector.texto"
                    v-model="searchQuery"
                    :placeholder="dynamicPlaceholder"
                    ref="searchInput"
@@ -103,7 +103,7 @@
                        :key="br.Id != null ? br.Id : br.Name"
                        class="category-card hand"
                        data-kbd-item="card"
-                       @click="enterBranch(br)">
+                       @click="enterBranch(br)" data-testid="selector.categoria">
                     <span class="category-icon"><i :class="getIconClass(br.Icon)"></i></span>
                     <div class="category-name">{{ br.Name }}</div>
                     <div class="category-count">{{ branchLabel(br) }}</div>
@@ -114,7 +114,7 @@
             <div v-if="rootBoundaryCard" class="categories-grid">
               <div class="category-card hand boundary-card"
                    data-kbd-item="card"
-                   @click="enterBoundaries">
+                   @click="enterBoundaries" data-testid="selector.delimitaciones">
                 <span class="category-icon boundary-icon"><i class="fas fa-map"></i></span>
                 <div class="category-name">Delimitaciones</div>
                 <div class="category-count">{{ boundaryCountLabel }}</div>
@@ -127,7 +127,7 @@
                    class="category-card hand"
                    data-kbd-item="card"
                    :class="{ 'featured': br.Icon === 'star' }"
-                   @click="enterBranch(br)">
+                   @click="enterBranch(br)" data-testid="selector.categoria">
                 <span class="category-icon" :class="{ 'featured': br.Icon === 'star' }">
                   <i :class="getIconClass(br.Icon)"></i>
                 </span>
@@ -144,7 +144,7 @@
               <div v-if="rootBoundaryCard"
                    class="category-card hand boundary-card"
                    data-kbd-item="card"
-                   @click="enterBoundaries">
+                   @click="enterBoundaries" data-testid="selector.delimitaciones">
                 <span class="category-icon boundary-icon"><i class="fas fa-map"></i></span>
                 <div class="category-name">Delimitaciones</div>
                 <div class="category-count">{{ boundaryCountLabel }}</div>
@@ -252,7 +252,7 @@
                    class="mp-list-item indicator-item"
                    data-kbd-item="item"
                    :class="{ 'is-selected': isSelected(row.item) }"
-                   @click="onItemClick(row.item, row.container)">
+                   @click="onItemClick(row.item, row.container)" data-testid="selector.indicador">
                 <span v-if="isMulti" class="selcheck" :class="{ 'checked': isSelected(row.item) }">
                   <i v-if="isSelected(row.item)" class="fas fa-check"></i>
                 </span>

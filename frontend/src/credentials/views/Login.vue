@@ -27,12 +27,12 @@
 									</div>
 
 									<mp-input validation-message="Debe indicar una dirección de correo electrónico válida."
-														label="Correo electrónico" @enter="next"
+														label="Correo electrónico" @enter="next" data-testid="ingreso.correo"
 														@input="clearError" v-model="email" :validation="$v.email.$invalid"
 														:isValidating="hasMessages" :extraError="serverError" :autofocus="true" />
 
 									<div class="md-layout-item md-size-100 formRow">
-										<md-button class="md-primary md-raised fullRowButton" @click="next">Siguiente</md-button>
+										<md-button class="md-primary md-raised fullRowButton" @click="next" data-testid="ingreso.siguiente">Siguiente</md-button>
 									</div>
 								</div>
 								<div v-else key="2">
@@ -47,13 +47,13 @@
 										</div>
 									</div>
 
-									<mp-input label="Contraseña" @enter="next" :password="true"
+									<mp-input label="Contraseña" @enter="next" :password="true" data-testid="ingreso.contrasena"
 														@input="clearError" v-model="password" :validation="$v.password.$invalid"
 														:isValidating="hasMessages" :extraError="serverError" :autofocus="true"
 														validation-message="Debe indicar una contraseña." />
 
 									<div class="md-layout-item md-size-100 formRow">
-										<md-button class="md-primary md-raised fullRowButton" @click="next">Siguiente</md-button>
+										<md-button class="md-primary md-raised fullRowButton" @click="next" data-testid="ingreso.siguiente">Siguiente</md-button>
 									</div>
 								</div>
 							</transition>

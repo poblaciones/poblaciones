@@ -18,7 +18,7 @@
               :class="{ 'is-selected': activePanel === 'indicators', 'toolbar-button-last': sidebarPosition === 'bottom' }"
               @click="togglePanel('indicators')"
               title="Explorar (Ctrl+E)"
-              aria-label="Explorar"
+              aria-label="Explorar" data-testid="barra.explorar"
               :aria-pressed="$ariaPressed(activePanel === 'indicators')">
         <i class="fas fa-plus"></i>
       </button>
@@ -28,7 +28,7 @@
               :class="{ 'is-selected': activePanel === 'places' }"
               @click="togglePanel('places')"
               title="Filtrar (Ctrl+F)"
-              aria-label="Filtrar"
+              aria-label="Filtrar" data-testid="barra.filtrar"
               :aria-pressed="$ariaPressed(activePanel === 'places')">
         <i class="fas fa-filter"></i>
       </button>
@@ -39,7 +39,7 @@
               :class="{ 'is-selected': activePanel === 'search' }"
               @click="togglePanel('search')"
               title="Buscar (Ctrl+B)"
-              aria-label="Buscar"
+              aria-label="Buscar" data-testid="barra.buscar"
               :aria-pressed="$ariaPressed(activePanel === 'search')">
         <i class="fas fa-search"></i>
       </button>

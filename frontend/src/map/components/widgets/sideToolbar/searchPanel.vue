@@ -1,10 +1,10 @@
 <template>
   <transition name="slide-right">
     <div class="search-panel-wrapper" v-if="isOpen" :style="positionStyle" v-touch:swipe.left="panLeftSwipeClose">
-      <div class="search-panel" v-on-clickaway="close" :style="heightStyle">
+      <div class="search-panel" v-on-clickaway="close" :style="heightStyle" data-testid="buscador.panel">
         <div class="search-header">
           <div class="titleDialog">Buscar</div>
-          <button class="mp-icon-btn mp-icon-btn--dismiss" @click="close" aria-label="Cerrar">
+          <button class="mp-icon-btn mp-icon-btn--dismiss" @click="close" aria-label="Cerrar" data-testid="buscador.cerrar">
             <span aria-hidden="true">×</span>
           </button>
         </div>
@@ -13,7 +13,7 @@
           <div class="search-input-container">
             <i class="fas fa-search mp-search-icon"></i>
             <input v-model="searchText"
-                   ref="searchInput"
+                   ref="searchInput" data-testid="buscador.texto"
                    type="text"
                    class="mp-search-input"
                    placeholder="Buscar indicadores y lugares en Poblaciones"
