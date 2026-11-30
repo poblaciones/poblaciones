@@ -1,0 +1,25 @@
+; Copiar como arturito.ini y completar. arturito.ini no se sube al repositorio.
+
+[target]
+; Para los escenarios del visor puede ser el sitio público; para «panel_ingreso», una instalación de prueba.
+base_url = http://localhost:8000
+allowed_hosts = localhost,127.0.0.1
+entity_prefix = [Arturito]
+address_prefix = arturito
+
+[browser]
+headless = false
+viewport = 1366x900
+mobile_viewport = 390x844
+; allow: se cargan teselas, tipografías y demás recursos externos.
+external_requests = allow
+
+[poblaciones]
+; si: deja ver la bienvenida del visor, como a quien entra por primera vez.
+show_welcome = no
+indicator = Necesidades básicas insatisfechas
+place = Tandil
+
+[accounts]
+; Solo hace falta para los escenarios con cuenta. El correo debe ser de un dominio reservado.
+; editor = arturito.editor@example.org : contraseña
