@@ -2,8 +2,18 @@
 (() => {
 	// Margen sin pedidos nuevos antes de dar la página por quieta: Vue pide datos en cadena.
 	const QUIET_MILLISECONDS = 500;
+	// El buscador general consulta los lugares un segundo después de la última tecla (searchPanel.vue): hasta
+	// entonces no hay pedido pendiente que lo delate.
+	const SEARCH_DELAY_MILLISECONDS = 1100;
 	let pendingRequests = 0;
 	let lastActivity = performance.now();
+	let lastSearchKey = -Infinity;
+
+	document.addEventListener('keyup', (event) => {
+		if (event.target.matches('[data-testid="buscador.texto"]')) {
+			lastSearchKey = performance.now();
+		}
+	}, true);
 
 	const requestStarted = () => {
 		pendingRequests += 1;
@@ -39,7 +49,8 @@
 	window.__arturito = {
 		isIdle: () => {
 			const quiet = performance.now() - lastActivity >= QUIET_MILLISECONDS;
-			return document.readyState === 'complete' && pendingRequests <= 0 && quiet && tilesLoaded();
+			const searchSent = performance.now() - lastSearchKey >= SEARCH_DELAY_MILLISECONDS;
+			return document.readyState === 'complete' && pendingRequests <= 0 && quiet && searchSent && tilesLoaded();
 		},
 		// null si la pantalla no tiene un mapa de Leaflet.
 		mapState: () => {
