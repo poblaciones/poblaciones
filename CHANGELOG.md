@@ -1,4 +1,5 @@
-- Servidor MCP
+v5.8 ()
+- - Servidor MCP
 - Fix conteo de usuarios únicos
 - Capas base parametrizables desde configuración.
 - Capas base parametrizables por cartografía.

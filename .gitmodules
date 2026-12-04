@@ -3,4 +3,4 @@
 	url = https://github.com/laminga/framework.git
 [submodule "arturito/runtime/arturito"]
 	path = arturito/runtime/arturito
-	url = https://github.com/pablodegrande/arturito.git
+	url = https://github.com/laminga/arturito.git

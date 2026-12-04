@@ -1,9 +1,18 @@
-"""Verbos de Poblaciones: visor público e ingreso."""
+"""Verbos de Poblaciones: visor público, ingreso y panel de carga.
+
+Los de consulta (zonas, indicadores, tablas) están en consulta.py y los del panel (cartografías, datasets,
+importación, publicación), en carga.py."""
+
+from urllib.parse import urlparse
 
 from arturito import UserSession
 from arturito.errors import GuardError, SetupError
 from arturito.guards import is_reserved_email
 
+from .carga import CargaDeCartografias
+from .consulta import ConsultasDelVisor
+
+OWN_ADDRESS_PREFIX = "arturito."
 MAP_STATE_SCRIPT = "window.__arturito.mapState()"
 MAP_ZOOM_SCRIPT = """
 (zoom) => {
@@ -24,7 +33,7 @@ SATELLITE_BUTTON = "Cambiar a satélite"
 SATELLITE_OPTION = "Satélite"
 
 
-class PoblacionesSession(UserSession):
+class PoblacionesSession(ConsultasDelVisor, CargaDeCartografias, UserSession):
     error_message_selector = '.mp-input-error, [role="alert"]'
 
     def open_viewer(self):
@@ -112,9 +121,9 @@ class PoblacionesSession(UserSession):
         self._logged("fill %s" % testid)
 
     def _perform_login(self, account, from_current_page):
-        refuse_unless_test_account(account)
         if from_current_page == False:
             self.goto("ingreso")
+        refuse_unless_test_account(account, urlparse(self.page.url).hostname)
         self.fill_input("ingreso.correo", account.user)
         self.click("ingreso.siguiente")
         self.page.wait_for_function(PASSWORD_STEP_OR_ERROR_SCRIPT)
@@ -130,10 +139,24 @@ class PoblacionesSession(UserSession):
             raise SetupError("No se pudo ingresar con la cuenta '%s': %s" % (self.alias, " | ".join(messages)))
 
 
-def refuse_unless_test_account(account):
-    """Poblaciones no marca las cuentas de prueba: se exige un dominio que ninguna persona real puede tener."""
-    if is_reserved_email(account.user) == False:
+def refuse_unless_test_account(account, site_host):
+    """Poblaciones no marca las cuentas de prueba: se exige una dirección que ninguna persona ajena pueda tener.
+
+    Son las de un dominio reservado (example.org, .test) y las «arturito.…» del dominio del propio sitio, que su
+    responsable administra: con base_url en next.poblaciones.org, arturito.editor@poblaciones.org.
+    """
+    if is_reserved_email(account.user) == False and is_own_test_address(account.user, site_host) == False:
         raise GuardError(
-            "La cuenta '%s' (%s) no es de un dominio reservado (example.org, .test): Arturito no ingresa con ella."
-            % (account.alias, account.user)
+            "La cuenta '%s' (%s) no es de un dominio reservado (example.org, .test) ni una dirección «%s…» del dominio "
+            "del sitio (%s): Arturito no ingresa con ella." % (account.alias, account.user, OWN_ADDRESS_PREFIX, site_host)
         )
+
+
+def is_own_test_address(email, site_host):
+    local_part, separator, domain = email.lower().partition("@")
+    if separator == "" or site_host is None:
+        return False
+    host = site_host.lower()
+    has_registrable_domain = domain.count(".") >= 1
+    belongs_to_site = host == domain or host.endswith("." + domain)
+    return local_part.startswith(OWN_ADDRESS_PREFIX) and has_registrable_domain and belongs_to_site
