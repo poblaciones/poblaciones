@@ -28,14 +28,20 @@ function setup() {
 
 describe('FieldCalculatorPopup: apertura');
 
-it('show abre el popup con Sumar seleccionada y dos operandos con [Valor] vacío', () => {
+it('show abre el popup con Suma seleccionada y dos operandos con [Valor] vacío', () => {
 	const { vm, dataset } = setup();
 	vm.show(dataset.Columns[0]);
 	expect(vm.activateEdit).toBe(true);
 	expect(vm.column === dataset.Columns[0]).toBeTruthy();
 	expect(vm.operationKey).toBe('add');
-	expect(vm.operation.Caption).toBe('Sumar');
+	expect(vm.operation.Caption).toBe('Suma(número1, número2)');
 	expect(vm.operands).toEqual([{ Source: 'value', Value: '' }, { Source: 'value', Value: '' }]);
+});
+
+it('para una columna de texto, show abre el popup con Concatenar seleccionada', () => {
+	const { vm, dataset } = setup();
+	vm.show(dataset.Columns[1], true);
+	expect(vm.operationKey).toBe('concat');
 });
 
 it('al cambiar la operación se reinician los operandos según su cantidad', () => {
@@ -55,8 +61,8 @@ it('optionsFor ofrece las columnas del tipo de cada operando e inputTypeFor el t
 	vm.show(dataset.Columns[0]);
 	vm.operationKey = 'substring';
 	vm.operationChanged();
-	expect(vm.optionsFor(0).map(function (option) { return option.Id; })).toEqual(['value', 'null', -100, 2]);
-	expect(vm.optionsFor(1).map(function (option) { return option.Id; })).toEqual(['value', 'null', -100, 1]);
+	expect(vm.optionsFor(0).map(function (option) { return option.Id; })).toEqual([-100, 'value', -100, 2]);
+	expect(vm.optionsFor(1).map(function (option) { return option.Id; })).toEqual([-100, 'const:1', 'const:10', 'const:100', 'value', -100, 1]);
 	expect(vm.inputTypeFor(0)).toBe('text');
 	expect(vm.inputTypeFor(1)).toBe('number');
 });

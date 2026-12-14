@@ -355,13 +355,14 @@ it('attachHeaderMenus instala el menú en cada encabezado de la grilla, si la gr
 
 describe('ActiveGrid: acciones de columna');
 
-it('menuModify abre la edición de la columna y newColumn pide una columna nueva al catálogo', () => {
-	const { vm, refs, context, dataset } = setupGrid();
+it('menuModify abre la edición de la columna y newColumn pide el alta a la misma ventana', () => {
+	const { vm, refs, dataset } = setupGrid();
+	let newColumnRequests = 0;
+	refs.columnEdit.showNew = function () { newColumnRequests++; };
 	vm.menuModify(dataset.Columns[0]);
 	expect(refs.columnEdit.shown[0][0].Id).toBe(1);
-	context.Factory = { GetCopy(type, callback) { callback({ Type: type }); } };
 	vm.newColumn();
-	expect(refs.columnEdit.shown[1]).toEqual([{ Type: 'Column' }]);
+	expect(newColumnRequests).toBe(1);
 });
 
 it('columnEdited recarga las columnas del dataset con un mensaje', () => {

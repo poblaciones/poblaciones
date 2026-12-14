@@ -60,18 +60,22 @@ it('show de un formato desconocido lo informa como no reconocido', () => {
 	expect(vm.variable.FormatFormatted).toBe('No reconocido');
 });
 
-it('showNew abre el alta con una variable de texto sin identificador y con valores iniciales', () => {
-	const { vm } = setup();
+it('showNew pide al catálogo una columna nueva y abre la edición con sus valores iniciales', () => {
+	const { vm, browser, dataset } = setup();
+	const requestedTypes = [];
+	browser.window.Context.Factory = {
+		GetCopy(type, callback) {
+			requestedTypes.push(type);
+			callback(makeColumn({ Id: null, Variable: '', Label: '', Format: 5 }));
+		},
+	};
 	vm.showNew();
+	expect(requestedTypes).toEqual(['Column']);
 	expect(vm.activateEdit).toBe(true);
 	expect(vm.variable.Id).toBeNull();
 	expect(vm.variable.Variable).toBe('');
-	expect(vm.variable.Label).toBe('');
-	expect(vm.variable.Format).toBe(1);
-	expect(vm.variable.FormatFormatted).toBe('Texto');
-	expect(vm.variable.Measure).toBe(1);
-	expect(vm.variable.Alignment).toBe(0);
-	expect(vm.variable.UseInSummary).toBe(false);
+	const numericFormat = dataset.ValidFormats().find(function (format) { return format.Id === 5; });
+	expect(vm.variable.FormatFormatted).toBe(numericFormat.Caption);
 });
 
 describe('ColumnPopup: guardado');

@@ -13,16 +13,40 @@ function makeDataset(propertyOverrides) {
 
 describe('FieldOperations: catálogo');
 
-it('ofrece las quince operaciones en el orden indicado', () => {
-	const operations = new FieldOperations().GetAll();
-	expect(captionsOf(operations)).toEqual([
-		'Imputar', 'Sumar', 'Restar', 'Dividir', 'Multiplicar', 'Resto', 'Porcentaje', 'Entero', 'Absoluto',
-		'Valor', 'Concatenar', 'Subcadena', 'Trim', 'Cadena', 'Largo',
+function keysAndGroupsOf(items) {
+	return items.map(function (item) {
+		if (item.Separator) {
+			return item.Caption;
+		}
+		return item.Key;
+	});
+}
+
+function operationsOf(items) {
+	return items.filter(function (item) { return !item.Separator; });
+}
+
+it('las operaciones de resultado numérico se ofrecen agrupadas y en orden', () => {
+	const items = new FieldOperations().GetAll(makeDataset(), false);
+	expect(keysAndGroupsOf(items)).toEqual([
+		'Aritméticas', 'impute', 'add', 'subtract', 'divide', 'multiply', 'mod', 'percent', 'int', 'abs',
+		'Comparación', 'equals', 'notEquals', 'greater', 'less', 'between',
+		'equalsText', 'notEqualsText', 'greaterText', 'lessText', 'betweenText',
+		'Texto', 'value', 'length',
+	]);
+});
+
+it('las operaciones de resultado texto se ofrecen en un único grupo', () => {
+	const items = new FieldOperations().GetAll(makeDataset(), true);
+	expect(keysAndGroupsOf(items)).toEqual([
+		'Texto', 'imputeText', 'concat', 'left', 'right', 'substring', 'trim', 'string',
 	]);
 });
 
 it('cada operación tiene clave única y cantidad, tipos y rótulos coherentes', () => {
-	const operations = new FieldOperations().GetAll();
+	const fieldOperations = new FieldOperations();
+	const operations = operationsOf(fieldOperations.GetAll(makeDataset(), false))
+		.concat(operationsOf(fieldOperations.GetAll(makeDataset(), true)));
 	const keys = {};
 	for (let i = 0; i < operations.length; i++) {
 		const operation = operations[i];
@@ -33,15 +57,17 @@ it('cada operación tiene clave única y cantidad, tipos y rótulos coherentes',
 	expect(Object.keys(keys)).toHaveLength(operations.length);
 });
 
-it('la operación predeterminada es Sumar y su descripción explica qué hace', () => {
-	const operation = new FieldOperations().GetDefault();
-	expect(operation.Key).toBe('add');
-	expect(operation.Description).toBe('Suma(número1, número2): adiciona dos valores numéricos retornando su resultado.');
+it('la operación predeterminada es Suma para números y Concatenar para textos', () => {
+	const operations = new FieldOperations();
+	expect(operations.GetDefault(false).Key).toBe('add');
+	expect(operations.GetDefault(false).Description).toBe('Adiciona dos valores numéricos retornando su resultado.');
+	expect(operations.GetDefault(true).Key).toBe('concat');
 });
 
-it('Imputar es unaria, Porcentaje binaria y Subcadena recibe una cadena y dos números', () => {
+it('cada operación declara el tipo de sus operandos', () => {
 	const operations = new FieldOperations();
-	expect(operations.GetByKey('impute').Types).toEqual(['all']);
+	expect(operations.GetByKey('impute').Types).toEqual(['number']);
+	expect(operations.GetByKey('imputeText').Types).toEqual(['text']);
 	expect(operations.GetByKey('percent').Types).toEqual(['number', 'number']);
 	expect(operations.GetByKey('substring').Types).toEqual(['text', 'number', 'number']);
 	expect(operations.GetByKey('value').Types).toEqual(['text']);
@@ -66,34 +92,49 @@ it('NewOperands crea un operando con [Valor] vacío por cada variable de la oper
 	expect(operations.NewOperands(operations.GetByKey('substring'))).toHaveLength(3);
 });
 
-it('las opciones numéricas empiezan por [Valor] y [Nulo] y siguen con las columnas numéricas', () => {
-	const options = new FieldOperations().GetOperandOptions(makeDataset(), 'number');
-	expect(idsOf(options)).toEqual(['value', 'null', -100, 1, 3]);
-	expect(options[0].Caption).toBe('[Valor]');
-	expect(options[1].Caption).toBe('[Nulo]');
-});
-
-it('las opciones de texto ofrecen solo las columnas de texto y las de todos los tipos todas las columnas', () => {
+function operandIds(dataset, key, index) {
 	const operations = new FieldOperations();
-	expect(idsOf(operations.GetOperandOptions(makeDataset(), 'text'))).toEqual(['value', 'null', -100, 2]);
-	expect(idsOf(operations.GetOperandOptions(makeDataset(), 'all'))).toEqual(['value', 'null', -100, 1, 2, 3]);
+	return idsOf(operations.GetOperandOptions(dataset, operations.GetByKey(key), index));
+}
+
+it('las opciones numéricas ofrecen constantes, [Valor] y las columnas numéricas', () => {
+	expect(operandIds(makeDataset(), 'add', 0)).toEqual([-100, 'const:1', 'const:10', 'const:100', 'value', -100, 1, 3]);
 });
 
-it('las variables especiales se ofrecen solo para operandos numéricos de un dataset georreferenciado', () => {
+it('las opciones de texto ofrecen [Texto] y las columnas de texto', () => {
+	const operations = new FieldOperations();
+	const options = operations.GetOperandOptions(makeDataset(), operations.GetByKey('concat'), 0);
+	expect(idsOf(options)).toEqual([-100, 'value', -100, 2]);
+	expect(options[1].Caption).toBe('[Texto]');
+});
+
+it('[Nulo] se ofrece solo en las operaciones que lo admiten', () => {
+	expect(operandIds(makeDataset(), 'impute', 0)).toEqual([-100, 'const:1', 'const:10', 'const:100', 'value', 'null', -100, 1, 3]);
+	expect(operandIds(makeDataset(), 'imputeText', 0)).toEqual([-100, 'value', 'null', -100, 2]);
+});
+
+it('las variables especiales no se ofrecen como operandos, aunque el dataset esté georreferenciado', () => {
 	const operations = new FieldOperations();
 	const geocoded = makeDataset({ Geocoded: true });
-	expect(captionsOf(operations.GetOperandOptions(geocoded, 'number')).indexOf('Población total') === -1).toBe(false);
-	expect(captionsOf(operations.GetOperandOptions(geocoded, 'text')).indexOf('Población total') === -1).toBe(true);
-	expect(captionsOf(operations.GetOperandOptions(makeDataset({ Geocoded: false }), 'number')).indexOf('Población total') === -1).toBe(true);
+	const options = operations.GetOperandOptions(geocoded, operations.GetByKey('add'), 0);
+	expect(captionsOf(options).indexOf('Población total')).toBe(-1);
 });
 
 it('sin columnas de un tipo no se agrega el grupo vacío', () => {
 	const dataset = makeActive();
 	dataset.Columns = [makeColumn(1, 'edad', NUMBER)];
-	expect(idsOf(new FieldOperations().GetOperandOptions(dataset, 'text'))).toEqual(['value', 'null']);
+	expect(operandIds(dataset, 'concat', 0)).toEqual([-100, 'value']);
 });
 
 describe('FieldOperations: validación y codificación');
+
+it('una constante no exige valor y se codifica como valor numérico', () => {
+	const operations = new FieldOperations();
+	const add = operations.GetByKey('add');
+	const operands = [{ Source: 'const:10', Value: '' }, { Source: 'const:100', Value: '' }];
+	expect(operations.Validate(add, operands)).toBe('');
+	expect(operations.BuildOperands(add, operands)).toEqual([{ t: 'V', v: 10 }, { t: 'V', v: 100 }]);
+});
 
 it('Validate exige un valor numérico en los operandos numéricos con [Valor]', () => {
 	const operations = new FieldOperations();
@@ -107,7 +148,7 @@ it('Validate no exige valor cuando se elige una columna o [Nulo], ni en los oper
 	const operations = new FieldOperations();
 	expect(operations.Validate(operations.GetByKey('add'), [{ Source: 1, Value: '' }, { Source: 'null', Value: '' }])).toBe('');
 	expect(operations.Validate(operations.GetByKey('concat'), [{ Source: 'value', Value: '' }, { Source: 2, Value: '' }])).toBe('');
-	expect(operations.Validate(operations.GetByKey('impute'), [{ Source: 'value', Value: 'texto' }])).toBe('');
+	expect(operations.Validate(operations.GetByKey('imputeText'), [{ Source: 'value', Value: 'texto' }])).toBe('');
 });
 
 it('BuildOperands codifica valor, nulo y columna según el tipo de cada operando', () => {

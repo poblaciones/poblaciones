@@ -15,7 +15,7 @@ function setup() {
 	const browser = setupBackoffice('P');
 	const context = browser.window.Context;
 	const dataset = makeGridDataset();
-	dataset.UpdateMetricVersionLevel = function () {};
+	dataset.CreateMetricVersionLevel = function () {};
 	context.CurrentDataset = dataset;
 	context.CurrentWork = {};
 	context.MetricGroups = { list: [{ Id: 1, Caption: 'Demografía' }, { Id: 2, Caption: 'Salud' }] };
@@ -88,7 +88,7 @@ it('save toma un nivel nuevo del catálogo y lo guarda con los datos del formula
 	vm.save();
 	const level = refs.invoker.saved[0][2];
 	expect(refs.invoker.saved[0][0] === dataset).toBeTruthy();
-	expect(refs.invoker.saved[0][1] === dataset.UpdateMetricVersionLevel).toBeTruthy();
+	expect(refs.invoker.saved[0][1] === dataset.CreateMetricVersionLevel).toBeTruthy();
 	expect(level.MetricVersion.Caption).toBe('2024');
 	expect(level.MetricVersion.Metric.Caption).toBe('Población');
 	expect(level.MetricVersion.Metric.MetricGroup).toEqual({ Id: 1 });

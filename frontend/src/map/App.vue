@@ -93,7 +93,7 @@
 	import ClippingLegend from '@/map/components/widgets/map/clippingLegend';
 	import SummaryPanel from '@/map/components/panels/summaryPanel';
 	import WatermarkFloat from '@/map/components/widgets/map/watermarkFloat';
-	import WatermarkOwner from '@/map/components/widgets/map/WatermarkOwner';
+	import WatermarkOwner from '@/map/components/widgets/map/watermarkOwner';
 	import MapType from '@/map/components/widgets/map/mapType';
 	import SuggestionsPanel from '@/map/components/widgets/map/suggestionsPanel';
 	import SideToolbar from '@/map/components/widgets/sideToolbar/sideToolbar';
