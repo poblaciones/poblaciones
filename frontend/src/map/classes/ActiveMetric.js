@@ -1006,7 +1006,11 @@ ActiveMetric.prototype.GetMetricDataService = function (seed) {
 		server = window.host;
 	}
 	this.properties.EffectivePartition = this.GetSelectedPartition();
-	var params = h.getLayerDataParams(this.properties, window.SegMap.frame, compareLevelId);
+	var frame = window.SegMap.frame;
+	if (this.isBaseMetric) {
+		frame = h.getFrameWithoutClipping(frame);
+	}
+	var params = h.getLayerDataParams(this.properties, frame, compareLevelId);
 	return { server: server, path: path, useStaticQueue: useStaticQueue, params: params };
 };
 

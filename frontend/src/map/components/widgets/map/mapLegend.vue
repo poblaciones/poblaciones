@@ -7,18 +7,20 @@
 				</div>
 				<i v-show="canScrollUp" class="fas fa-caret-up mapLegendArrow" title="Subir" @click="scrollBy(-1)"></i>
 				<div ref="body" class="mapLegendBody thinScroll" :style="{ maxHeight: bodyMaxHeight }" @scroll="updateScrollState">
-					<template v-for="metric in visibleMetrics">
-						<div class="mapLegendGroup" :key="metric.index">
+					<template v-for="group in visibleGroups">
+						<div class="mapLegendGroup" :key="group.leader.index">
 							<div class="mapLegendTitle">
-								<span class="mapLegendTitleText">{{ displayName(metric) }} <span class="mapLegendVersion">({{ versionLabel(metric) }})</span></span>
-								<i class="fas fa-times mapLegendRemove" title="Quitar del mapa" @click.stop="removeMetric(metric)"></i>
+								<span class="mapLegendTitleText">{{ displayName(group.leader) }} <span class="mapLegendVersion">({{ versionLabel(group.leader) }})</span></span>
+								<i class="fas fa-times mapLegendRemove" title="Quitar del mapa" @click.stop="removeMetric(group.leader)"></i>
 							</div>
-							<div class="mapLegendSubtitle" v-if="showVariableName(metric)">{{ selectedVariable(metric).Name }}</div>
-							<div class="mapLegendItem" v-for="label in allLabels(metric)" :key="label.Id" @click="toggleLabel(metric, label)">
-								<span class="mapLegendSwatch" :class="{ mapLegendSwatchDot: isDot(metric) }"
-											:style="swatchStyle(metric, label)"></span>
-								<span class="mapLegendLabelName" :class="{ mapLegendLabelNameOff: !label.Visible }">{{ label.Name }}</span>
-							</div>
+							<template v-for="metric in groupLayers(group)">
+								<div class="mapLegendSubtitle" v-if="showVariableName(metric)" :key="'v' + metric.index">{{ selectedVariable(metric).Name }}</div>
+								<div class="mapLegendItem" v-for="label in allLabels(metric)" :key="metric.index + '_' + label.Id" @click="toggleLabel(metric, label)">
+									<span class="mapLegendSwatch" :class="{ mapLegendSwatchDot: isDot(metric) }"
+												:style="swatchStyle(metric, label)"></span>
+									<span class="mapLegendLabelName" :class="{ mapLegendLabelNameOff: !label.Visible }">{{ label.Name }}</span>
+								</div>
+							</template>
 						</div>
 					</template>
 				</div>
@@ -33,6 +35,8 @@
 </template>
 
 <script>
+import MetricGroups from '@/map/classes/MetricGroups';
+
 // Leyenda flotante de mapa: muestra, por cada indicador o delimitación
 // (boundary) visible, su nombre y las categorías (ValueLabels) con su
 // color. Con ShowEmptyCategories en false (indicadores) o sin datos en el
@@ -111,6 +115,13 @@ export default {
 				return !metric.isBaseMetric && metric.Visible();
 			});
 		},
+		// Un indicador con varias variables mostradas lleva un solo título, con las categorías de cada variable.
+		visibleGroups() {
+			var groups = MetricGroups.Build(this.metrics);
+			return groups.filter(function (group) {
+				return !group.leader.isBaseMetric && group.leader.Visible();
+			});
+		},
 		// 280px sin panel de work. Con panel de work, se descuenta además su
 		// alto real (holderTopOffset) más 40px extra.
 		bodyMaxHeight() {
@@ -149,6 +160,15 @@ export default {
 		}
 	},
 	methods: {
+		groupLayers(group) {
+			var ret = [group.leader];
+			for (var n = 0; n < group.members.length; n++) {
+				if (group.members[n].Visible()) {
+					ret.push(group.members[n]);
+				}
+			}
+			return ret;
+		},
 		selectedVariable(metric) {
 			return metric.SelectedVariable();
 		},

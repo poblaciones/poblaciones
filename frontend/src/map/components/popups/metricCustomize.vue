@@ -14,8 +14,8 @@
 					</div>
 				</div>
 			</div>
-			<div class="popupSubTitle" v-if="anyHasArea() || !metric.SelectedVariable().IsSimpleCount">
-				Opciones de mapa
+			<div class="popupSubTitle" v-if="showsLabelOptions()">
+				Etiquetas
 			</div>
 			<div class="fld" v-if="metric.SelectedLevel().HasDescriptions">
 				<div class="fld-label">Mostrar descripciones</div>
@@ -39,6 +39,9 @@
 					</label>
 				</div>
 			</div>
+			<div class="popupSubTitle" v-if="showsPolygonOptions()">
+				Polígonos
+			</div>
 			<div class="fld" v-if="usePerimeter && metric.SelectedVariable().Perimeter">
 				<div class="fld-label">Mostrar perímetros</div>
 				<div class="fld-value">
@@ -51,7 +54,7 @@
 				</div>
 			</div>
 			<div class="fld" v-if="showOpacityOptions()">
-				<div class="fld-label">Transparencia</div>
+				<div class="fld-label fld-label--buttons">Transparencia</div>
 				<div class="fld-value">
 					<div class="mp-btn-group">
 						<button type="button" @click="changeOpacity('H')" class="mp-btn" :class="getActiveOpacity('H')" :aria-pressed="$ariaPressed(isOpacitySelected('H'))">
@@ -83,9 +86,16 @@
 				</div>
 			</div>
 			<div class="fld" v-if="anyHasArea()">
-				<div class="fld-label">Trama</div>
+				<div class="fld-label fld-label--buttons">Tramas simples</div>
 				<div class="fld-value">
-					<PatternButtons :patterns="metric.getValidPatterns()" :customPattern="metric.SelectedVariable().CustomPattern"
+					<PatternButtons :patterns="metric.getValidSimplePatterns()" :customPattern="metric.SelectedVariable().CustomPattern"
+													:defaultPattern="metric.SelectedVariable().Pattern" @change="changePattern" />
+				</div>
+			</div>
+			<div class="fld" v-if="anyHasArea() && metric.getValidMultiplePatterns().length > 0">
+				<div class="fld-label fld-label--buttons" title="Permiten mostrar varias variables a la vez">Tramas múltiples</div>
+				<div class="fld-value">
+					<PatternButtons :patterns="metric.getValidMultiplePatterns()" :customPattern="metric.SelectedVariable().CustomPattern"
 													:defaultPattern="metric.SelectedVariable().Pattern" @change="changePattern" />
 				</div>
 			</div>
@@ -112,6 +122,7 @@
 <script>
 import Modal from '@/map/components/popups/modal';
 import PatternButtons from '@/map/components/controls/patternButtons';
+import MultipleSelection from '@/map/classes/MultipleSelection';
 
 export default {
 	name: 'customize',
@@ -192,6 +203,7 @@ export default {
 		},
 		changePattern(key) {
 			if (parseInt(this.metric.GetPattern()) !== parseInt(key)) {
+				MultipleSelection.PatternChosen(this.metric, parseInt(key));
 				this.metric.ApplyPatternToAll(parseInt(key));
 				this.metric.RefreshMap();
 			}
@@ -231,6 +243,13 @@ export default {
 				return;
 			}
 			return (this.metric.SelectedLevel().Dataset.HasGradient);
+		},
+		showsLabelOptions() {
+			return this.metric.SelectedLevel().HasDescriptions || !this.metric.SelectedVariable().IsSimpleCount;
+		},
+		showsPolygonOptions() {
+			var showsPerimeter = this.usePerimeter && this.metric.SelectedVariable().Perimeter;
+			return !!showsPerimeter || this.showOpacityOptions() || this.metric.SelectedLevel().Dataset.AreSegments;
 		},
 		showOpacityOptions() {
 			if (this.anyHasArea()) {

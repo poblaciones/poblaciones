@@ -31,9 +31,9 @@ it('las proporciones muy bajas conservan resolución: un décimo de por mil se d
 	expect(DensityTexture.CoverageOfLevel(style, permille) < 0.0025).toBe(true);
 });
 
-it('el zoom elige el estilo: 1 a 6 puntos de 2 px, 7 a 11 de 3 px y desde 12 de 5 px', () => {
+it('el zoom elige el estilo: 1 a 6 puntos de 2 px, 7 a 11 de 3 px y desde 12 de 4 px', () => {
 	const dots = [1, 6, 7, 11, 12, 21].map(zoom => DensityTexture.StyleOf(zoom).Dot);
-	expect(dots).toEqual([2, 2, 3, 3, 5, 5]);
+	expect(dots).toEqual([2, 2, 3, 3, 4, 4]);
 });
 
 it('con zoom bajo el 100 % cubre poco y con los demás cubre la mitad', () => {
@@ -104,7 +104,23 @@ it('la cantidad de puntos da la cobertura pedida y es al menos uno si hay cobert
 	expect(DensityTexture.DotCount(0, 2)).toBe(0);
 	expect(DensityTexture.DotCount(0.0000001, 3)).toBe(1);
 	expect(DensityTexture.DotCount(0.5, 1)).toBe(Math.round(-Math.log(0.5) * 256 * 256));
-	expect(DensityTexture.DotCount(0.2, 2)).toBe(Math.round(-Math.log(0.8) * 256 * 256 / 4));
+	expect(DensityTexture.DotCount(0.2, 4)).toBe(Math.round(-Math.log(0.8) * 256 * 256 / 4));
+});
+
+it('desde el zoom 12 el punto es circular y antes es cuadrado', () => {
+	const shapes = [1, 6, 7, 11, 12, 21].map(zoom => DensityTexture.StyleOf(zoom).Shape);
+	const square = DensityTexture.SQUARE;
+	const circle = DensityTexture.CIRCLE;
+	expect(shapes).toEqual([square, square, square, square, circle, circle]);
+});
+
+it('el punto cuadrado ocupa todo su lado y el circular de 5 px deja libres las cuatro esquinas', () => {
+	expect(DensityTexture.DotOffsets(DensityTexture.SQUARE, 3).length).toBe(9);
+	const circle = DensityTexture.DotOffsets(DensityTexture.CIRCLE, 5);
+	const has = (dx, dy) => circle.some(o => o.dx === dx && o.dy === dy);
+	expect(circle.length).toBe(21);
+	expect([has(0, 0), has(4, 0), has(0, 4), has(4, 4)]).toEqual([false, false, false, false]);
+	expect([has(2, 0), has(0, 2), has(2, 2), has(4, 2), has(2, 4)]).toEqual([true, true, true, true, true]);
 });
 
 // mulberry32: un congruencial simple repite posiciones en pares (x, y) consecutivos y falsea la cobertura.
@@ -121,16 +137,25 @@ function seededRandom() {
 
 it('Fill pinta puntos cuadrados del lado pedido', () => {
 	const pixels = new Uint32Array(64 * 64);
-	DensityTexture.Fill(pixels, 64, 3, 1, 7, () => 0.5);
+	DensityTexture.Fill(pixels, 64, DensityTexture.DotOffsets(DensityTexture.SQUARE, 3), 1, 7, () => 0.5);
 	const painted = [];
 	pixels.forEach((value, index) => { if (value === 7) { painted.push(index); } });
 	expect(painted.length).toBe(9);
 	expect(painted[0]).toBe(32 * 64 + 32);
 });
 
+it('Fill pinta puntos circulares con la forma pedida', () => {
+	const pixels = new Uint32Array(16 * 16);
+	DensityTexture.Fill(pixels, 16, DensityTexture.DotOffsets(DensityTexture.CIRCLE, 5), 1, 7, () => 0.25);
+	expect(pixels.filter(p => p === 7).length).toBe(21);
+	expect(pixels[4 * 16 + 4]).toBe(0);
+	expect(pixels[4 * 16 + 6]).toBe(7);
+	expect(pixels[6 * 16 + 6]).toBe(7);
+});
+
 it('Fill hace reaparecer del otro lado los puntos que pasan el borde', () => {
 	const pixels = new Uint32Array(8 * 8);
-	DensityTexture.Fill(pixels, 8, 3, 1, 7, () => 0.99);
+	DensityTexture.Fill(pixels, 8, DensityTexture.DotOffsets(DensityTexture.SQUARE, 3), 1, 7, () => 0.99);
 	expect(pixels.filter(p => p === 7).length).toBe(9);
 	expect(pixels[7 * 8 + 7]).toBe(7);
 	expect(pixels[0]).toBe(7);
@@ -142,7 +167,8 @@ it('Fill con la cantidad de puntos de una cobertura la alcanza, incluso con supe
 		const size = DensityTexture.SIZE;
 		const pixels = new Uint32Array(size * size);
 		const coverage = DensityTexture.CoverageOfLevel(style, 50);
-		DensityTexture.Fill(pixels, size, style.Dot, DensityTexture.DotCount(coverage, style.Dot), 7, seededRandom());
+		const offsets = DensityTexture.DotOffsets(style.Shape, style.Dot);
+		DensityTexture.Fill(pixels, size, offsets, DensityTexture.DotCount(coverage, offsets.length), 7, seededRandom());
 		const painted = pixels.filter(p => p === 7).length / pixels.length;
 		expect(Math.abs(painted - coverage) < coverage * 0.05).toBe(true);
 	});
@@ -150,7 +176,7 @@ it('Fill con la cantidad de puntos de una cobertura la alcanza, incluso con supe
 
 it('Fill sin puntos no pinta nada', () => {
 	const pixels = new Uint32Array(1000);
-	DensityTexture.Fill(pixels, 10, 2, 0, 7, Math.random);
+	DensityTexture.Fill(pixels, 10, DensityTexture.DotOffsets(DensityTexture.SQUARE, 2), 0, 7, Math.random);
 	expect(pixels.filter(p => p === 7).length).toBe(0);
 });
 
@@ -361,28 +387,29 @@ it('el estilo de la textura sigue el zoom de la tesela y se cachea por estilo', 
 		const labels = [{ cs: 'cs1', fillColor: '#ff0000' }];
 		const o2 = fakeO2();
 		[3, 9, 14, 3].forEach(zoom => composer.appendPatterns(o2, labels, 13, zoom, 1, ['cs1_d3']));
-		expect(calls).toEqual([2, 3, 5]);
-		expect(o2.made.map(p => p.images[0].url)).toEqual(['data:2', 'data:3', 'data:5', 'data:2']);
+		expect(calls).toEqual([2, 3, 4]);
+		expect(o2.made.map(p => p.images[0].url)).toEqual(['data:2', 'data:3', 'data:4', 'data:2']);
 	} finally {
 		DensityTexture.CreateDataUrl = original;
 	}
 });
 
-describe('Botonera de tramas: Semáforo y Densidad al final');
+describe('Tramas simples y múltiples');
 
-it('Semáforo y Densidad son las últimas tramas y Semáforo abre la última fila', () => {
-	const patterns = metricWithVariables([makeVariable({ HasTotals: true, NormalizationScale: 100 })]).getValidPatterns();
-	const captions = patterns.map(p => p.Caption);
-	expect(captions.slice(-2)).toEqual(['Semáforo', 'Densidad']);
-	expect(patterns[patterns.length - 2].LineBreak).toBe(true);
-	expect(patterns.filter(p => p.LineBreak).length).toBe(1);
-	expect(captions.slice(0, 4)).toEqual(['Pleno', 'Contorno', 'Cañería', 'Diagonal']);
+it('semáforo y densidad son las tramas múltiples; las demás, las simples', () => {
+	const metric = metricWithVariables([makeVariable({ HasTotals: true, NormalizationScale: 100 })]);
+	expect(metric.getValidMultiplePatterns().map(p => p.Caption)).toEqual(['Semáforo', 'Densidad']);
+	const simple = metric.getValidSimplePatterns().map(p => p.Caption);
+	expect(simple.slice(0, 4)).toEqual(['Pleno', 'Contorno', 'Cañería', 'Diagonal']);
+	expect(simple.indexOf('Semáforo')).toBe(-1);
+	expect(metric.getValidPatterns().map(p => p.Caption).slice(-2)).toEqual(['Semáforo', 'Densidad']);
 });
 
-it('sin densidad Semáforo queda solo en la última fila', () => {
-	const patterns = metricWithVariables([makeVariable({ HasTotals: false })]).getValidPatterns();
-	expect(patterns.map(p => p.Caption).slice(-1)).toEqual(['Semáforo']);
-	expect(patterns[patterns.length - 1].LineBreak).toBe(true);
+it('las variables que no admiten densidad tampoco ofrecen semáforo: conteos simples y ubicaciones', () => {
+	expect(metricWithVariables([makeVariable({ HasTotals: false, IsSimpleCount: true })]).getValidMultiplePatterns()).toEqual([]);
+	const locations = metricWithVariables([makeVariable({ HasTotals: true, NormalizationScale: 100 })]);
+	locations.properties.Versions[0].Levels[0].Dataset.Type = 'L';
+	expect(locations.getValidMultiplePatterns()).toEqual([]);
 });
 
 describe('Trama de densidad preconfigurada en el servidor');

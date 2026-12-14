@@ -285,8 +285,12 @@ ActiveSelectedMetric.prototype.getHiddenValueLabels = function (variable) {
 	return ret;
 };
 
+// Quitar el principal de un grupo quita también sus miembros; quitar un miembro quita solo esa variable.
 ActiveSelectedMetric.prototype.Remove = function () {
-	window.SegMap.Session.Content.RemoveMetric(this.properties.Metric.Id);
+	if (!this.IsGroupMember) {
+		window.SegMap.Session.Content.RemoveMetric(this.properties.Metric.Id);
+		window.SegMap.Metrics.RemoveGroupMembers(this, true);
+	}
 	window.SegMap.Metrics.Remove(this);
 };
 

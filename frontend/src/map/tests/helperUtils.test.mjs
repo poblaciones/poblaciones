@@ -231,6 +231,18 @@ it('getFrameParams serializa zoom y envelope, y ante clipping anula el envelope'
         expect(h.getFrameParams(frame)).toEqual({ e: null, z: 12, c: '-34.6,-58.4;0.5,0.5' });
 });
 
+it('getFrameWithoutClipping quita la zona y el círculo sin modificar el encuadre original', () => {
+        const frame = {
+                Zoom: '12',
+                Envelope: { Min: { Lat: 1, Lon: 2 }, Max: { Lat: 3, Lon: 4 } },
+                ClippingRegionIds: [5],
+                ClippingCircle: { Center: { Lat: -34.6, Lon: -58.4 }, Radius: { Lat: 0.5, Lon: 0.5 } },
+        };
+        const sinRecorte = h.getFrameWithoutClipping(frame);
+        expect(h.getFrameParams(sinRecorte)).toEqual({ e: '1,2;3,4', z: 12 });
+        expect(frame.ClippingRegionIds).toEqual([5]);
+});
+
 describe('helper: lookups por Id');
 
 it('getMetric / getVariable / getValueLabel / getLevel encuentran por Id y devuelven null si no está', () => {

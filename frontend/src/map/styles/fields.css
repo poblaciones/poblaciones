@@ -60,6 +60,12 @@
 	flex-wrap: wrap;
 	gap: 7px;
 }
+/* Etiqueta de un campo cuyo valor es una botonera: baja 7 px para quedar a la altura del texto de los botones. */
+@media (min-width: 769px) {
+	.fld-label--buttons {
+		padding-top: 7px;
+	}
+}
 /* En escritorio los campos agrupados siguen apilados; solo en mobile comparten renglón */
 .fld-pair {
 	display: contents;

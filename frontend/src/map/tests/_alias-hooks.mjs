@@ -33,7 +33,7 @@ const packageStubs = {
         '@deck.gl/layers': 'deckgl-layers.mjs',
 };
 
-const uiComponentStubs = ['vue-switches', 'vue-slider-component'];
+const uiComponentStubs = ['vue-switches', 'vue-slider-component', 'vuedraggable'];
 
 // Módulos de common sin dependencias que se prueban con su código real.
 const realCommonModules = {

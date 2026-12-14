@@ -170,9 +170,16 @@
 							<md-field v-show="hasArea">
 								<label>Estilo</label>
 								<md-select :disabled="!canEdit" v-model="Variable.Symbology.Pattern">
-									<md-option v-for='i in patterns' :key='i.key' :value='i.key'>
-										{{ i.value }}
-									</md-option>
+									<md-optgroup label="Tramas simples">
+										<md-option v-for='i in simplePatterns' :key='i.key' :value='i.key'>
+											{{ i.value }}
+										</md-option>
+									</md-optgroup>
+									<md-optgroup v-if="multiplePatterns.length > 0" label="Tramas múltiples (varias variables a la vez)">
+										<md-option v-for='i in multiplePatterns' :key='i.key' :value='i.key'>
+											{{ i.value }}
+										</md-option>
+									</md-optgroup>
 								</md-select>
 							</md-field>
 						</div>
@@ -294,14 +301,10 @@ const colorbrewer = require('colorbrewer');
 export default {
   name: 'variableGroups',
   methods: {
-		// La densidad pinta la proporción de cada entidad atenuada por su superficie, así que solo se ofrece a
-		// variables en porcentaje (no brechas ni por superficie) de datasets de geografías (tipo D). Si ya está
-		// elegida se conserva, para no dejar el selector en blanco.
-		isOfferedPattern(pattern) {
-			if (pattern.key !== 13) {
-				return true;
-			}
-			if (this.Variable.Symbology.Pattern === 13) {
+		// Semáforo y densidad (tramas múltiples) solo se ofrecen a porcentajes que no son brechas de datasets de
+		// geografías, como en el visor. Si ya está elegida se conserva, para no dejar el selector en blanco.
+		isOfferedMultiplePattern(pattern) {
+			if (this.Variable.Symbology.Pattern === pattern.key) {
 				return true;
 			}
 			var isGeography = this.Dataset.properties.Type === 'D' && !this.Dataset.properties.AreSegments;
@@ -644,7 +647,7 @@ export default {
 		palettes() {
 			return this.Dataset.ScaleGenerator.Palettes;
 		},
-		patterns() {
+		simplePatterns() {
 			return [{ value: 'Pleno', key: 0 },
 							{ value: 'Contorno', key: 1 },
 							{ value: 'Cañería de agua', key: 3  },
@@ -655,9 +658,11 @@ export default {
 							{ value: 'Horizontal', key: 8 },
 							{ value: 'Diagonal invertida', key: 9 },
 							{ value: 'Vertical', key: 10 },
-							{ value: 'Puntos', key: 11 },
-							{ value: 'Semáforo', key: 2 },
-							{ value: 'Densidad', key: 13 }].filter(this.isOfferedPattern);
+							{ value: 'Puntos', key: 11 }];
+		},
+		multiplePatterns() {
+			return [{ value: 'Semáforo', key: 2 },
+							{ value: 'Densidad', key: 13 }].filter(this.isOfferedMultiplePattern);
 		}
 	},
 	components: {

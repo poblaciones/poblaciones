@@ -680,6 +680,10 @@ module.exports = {
 			h: suffix
 		}, this.getFrameParams(frame));
 	},
+	// Las capas del mapa base (rutas, ríos, límites) se dibujan completas, sea cual sea la zona seleccionada.
+	getFrameWithoutClipping(frame) {
+		return Object.assign({}, frame, { ClippingRegionIds: null, ClippingCircle: null });
+	},
 	getFrameParams(frame) {
 		var ret = {
 			e: this.getEnvelopeParam(frame.Envelope),

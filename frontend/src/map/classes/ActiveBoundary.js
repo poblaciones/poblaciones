@@ -363,7 +363,11 @@ ActiveBoundary.prototype.GetDataService = function (seed) {
 ActiveBoundary.prototype.GetDataServiceParams = function (coord) {
 	var rev = window.SegMap.Signatures.Boundary;
 	var preffix = window.SegMap.Signatures.Preffix;
-	return h.getBoundaryParams(this, window.SegMap.frame, coord.x, coord.y, rev, preffix);
+	var frame = window.SegMap.frame;
+	if (this.isBaseMetric) {
+		frame = h.getFrameWithoutClipping(frame);
+	}
+	return h.getBoundaryParams(this, frame, coord.x, coord.y, rev, preffix);
 };
 
 ActiveBoundary.prototype.Show = function () {

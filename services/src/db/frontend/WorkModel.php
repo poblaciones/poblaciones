@@ -85,7 +85,11 @@ class WorkModel extends BaseModel
 		Profiling::BeginTimer();
 		$userId = (Session::IsAuthenticated() ? Session::GetCurrentUser()->GetUserId() : null);
 		$currentShard = App::Settings()->Shard()->CurrentShard;
-		$params = array($workId, $workId, $workId, $currentShard, $userId);
+		// Quien administra el sitio ve las cartografías privadas aunque no tenga un permiso propio sobre ellas.
+		$isSiteReader = 0;
+		if (Session::IsSiteReader())
+			$isSiteReader = 1;
+		$params = array($workId, $workId, $workId, $isSiteReader, $currentShard, $userId);
 
 		$sql = "SELECT mtr_id Id, mtr_caption Name,
 								GROUP_CONCAT(DISTINCT mvr_caption ORDER BY mvr_caption ASC SEPARATOR '\t')
@@ -106,7 +110,7 @@ class WorkModel extends BaseModel
 				JOIN dataset
 								ON mvl_dataset_id = dat_id
 				JOIN work		ON dat_work_id = wrk_id AND
-								(wrk_is_private = 0 OR EXISTS (SELECT * FROM draft_work_permission WHERE wkp_work_id * 100 + ? = wrk_id AND wkp_user_id = ?))
+								(wrk_is_private = 0 OR ? = 1 OR EXISTS (SELECT * FROM draft_work_permission WHERE wkp_work_id * 100 + ? = wrk_id AND wkp_user_id = ?))
 				JOIN metric
 								ON mtr_id = metricId
 				GROUP BY mtr_id, mtr_caption ORDER BY mtr_caption";

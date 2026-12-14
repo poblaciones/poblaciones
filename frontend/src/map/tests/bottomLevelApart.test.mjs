@@ -304,7 +304,7 @@ it('un nivel fijado en las ubicaciones no se aplica', () => {
 	expect(metric.AutomaticLevel() !== metric.BottomLevel()).toBeTruthy();
 });
 
-describe('panel de variables: ranking dentro de variableDetail');
+describe('panel de variables: ranking dentro del detalle de la variable');
 
 const SUMMARY_DIR = new URL('../components/widgets/summary/', import.meta.url);
 
@@ -312,13 +312,18 @@ function readSummaryFile(name) {
 	return fs.readFileSync(new URL(name, SUMMARY_DIR), 'utf8');
 }
 
-it('variableDetail tiene 10px de relleno a cada lado y recibe el ranking por su ranura', () => {
-	const source = readSummaryFile('metricVariables.vue');
+// El detalle pasó de metricVariables.vue a variable.vue, que comparten la variable activa y las agregadas con una
+// trama múltiple.
+it('el detalle de la variable tiene 10px de relleno a cada lado y recibe el ranking por su ranura', () => {
+	const source = readSummaryFile('variable.vue');
 	const css = source.substring(source.indexOf('.variableDetail'));
 	expect(css.indexOf('padding-left: 10px') !== -1).toBeTruthy();
 	expect(css.indexOf('padding-right: 10px') !== -1).toBeTruthy();
-	const detail = source.substring(source.indexOf('class="variableDetail"'), source.indexOf('</mp-collapse>', source.indexOf('<slot')));
-	expect(detail.indexOf('<div v-if="isActive(index)" class="detailSlot"') !== -1).toBeTruthy();
+	expect(source.indexOf('<div v-if="slotVisible" class="detailSlot"') !== -1).toBeTruthy();
+	expect(source.indexOf('<slot></slot>') !== -1).toBeTruthy();
+	const variables = readSummaryFile('metricVariables.vue');
+	const detail = variables.substring(variables.indexOf('<variable v-show="isActive(index)"'), variables.indexOf('</variable>'));
+	expect(detail.indexOf(':slotVisible="isActive(index)"') !== -1).toBeTruthy();
 	expect(detail.indexOf('<slot></slot>') !== -1).toBeTruthy();
 });
 

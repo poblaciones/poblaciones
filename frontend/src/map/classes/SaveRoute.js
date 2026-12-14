@@ -17,7 +17,7 @@ export default SaveRoute;
 // donde:
 // - clippingCircle: <centerLat>,<centerLong>,<radiusLat>,<radiusLong>
 // - metricsInfo: <metric>;<metric>;...<metricN>
-// - metric: <metricId>!v<versionIndex>!a<levelIndex>!i<variableIndex>!c<labelsCollapsed>!m<summaryMetric>!u<urbanity>!d<showDescriptions>!s<showValues>!t<showTotals>!r<variablesStates>
+// - metric: <metricId>!v<versionIndex>!a<levelIndex>!i<variableIndex>!c<labelsCollapsed>!m<summaryMetric>!u<urbanity>!d<showDescriptions>!s<showValues>!t<showTotals>!r<variablesStates>!j<groupMember>
 //          Defaults para ausentes: c: false, m: N, u: N, d:0, s:0, t: 1
 // - variablesStates: <varState>,<varState>,...<varState>
 // - varState: <varVisible><valueVisible><valueVisible>...<valueVisibleN> (todos en 0 o 1)

@@ -23,10 +23,15 @@
 			<ul ref="menu" class="mp-menu dropFilter" :class="menuClass" :style="menuStyle" aria-labelledby="filterDropId">
 				<template v-for="(item, index) in items">
 					<li v-if="!item.items" style="position: relative" :class="(item.separator ? 'mp-menu__item--divided' : '') + ' ' + (item.liClass ? item.liClass : '')" :key="index">
-						<a v-if="!item.items && !item.separator" :href="item.href" :target="item.target" :style="'padding-right: 28px; padding-left: '+ (15 + (item.level ? item.level : 0) * 14) +'px' "
+						<a v-if="!item.items && !item.separator" :href="item.href" :target="item.target" :title="item.title"
+							 :style="'padding-right: ' + (item.toggle === undefined ? 28 : 62) + 'px; padding-left: '+ (15 + (item.level ? item.level : 0) * 14) +'px' "
 							 @click="itemClicked(item, $event)" :class="(item.aClass ? item.aClass : '')">
 							{{ item.label }}
-
+							<label v-if="item.toggle !== undefined" class="mp-switch mp-menu__switch" @click.stop>
+								<input type="checkbox" :checked="item.toggle" :aria-label="'Mostrar también ' + item.label"
+											 @change="itemToggled(item, $event)" />
+								<span class="mp-switch-track"><span class="mp-switch-thumb"></span></span>
+							</label>
 
 							<i v-if="item.icon && item.icon != 'X'"
 								 style="position: absolute;"
@@ -39,6 +44,9 @@
 					<mp-dropdown-menu v-else :items="item.items" :child="true" :key="index" :level="item.level" :separator="item.separator"
 									:label="item.label" icon="fas fa-chevron-right" @itemClick="itemClicked" />
 				</template>
+				<li v-if="$slots.footer" class="mp-menu__footer">
+					<slot name="footer"></slot>
+				</li>
 			</ul>
 		</div>
 	</v-popover>
@@ -56,6 +64,8 @@
 		name: 'dropdown',
 		props: {
 			floatRight: { type: Boolean, default: true },
+			// Los rótulos largos se parten en líneas, en un menú de hasta 340 px de ancho, en lugar de ensanchar el menú.
+			wrapItems: { type: Boolean, default: false },
 			// Borde del disparador con el que se alinea el menú: 'end' (derecho) o 'start' (izquierdo).
 			// Si no entra en la pantalla, se usa el otro.
 			align: { type: String, default: 'end' },
@@ -96,6 +106,11 @@
 				this.isDropDownOpen = false;
 			},
 			itemClicked(item, event) {
+				// Un ítem con interruptor se comporta como su interruptor y deja el menú abierto.
+				if (item.toggle !== undefined) {
+					this.$emit('itemToggle', item, event);
+					return;
+				}
 				this.dropDownClosed();
 				// Con href, ctrl/cmd/shift + clic los resuelve el navegador (pestaña o ventana nueva)
 				if (item.href && this.isModifiedClick(event)) {
@@ -103,6 +118,10 @@
 				}
 				// pasa el click
 				this.$emit('itemClick', item, event);
+			},
+			// Un ítem con `toggle` (booleano) lleva un interruptor: al cambiarlo avisa y deja el menú abierto.
+			itemToggled(item, event) {
+				this.$emit('itemToggle', item, event);
 			},
 			isModifiedClick(event) {
 				return event.ctrlKey || event.metaKey || event.shiftKey;
@@ -191,7 +210,7 @@
 					return 'bottom-' + this.effectiveAlign;
 				},
 				menuClass() {
-					return { 'mp-menu--start': !this.child && this.effectiveAlign === 'start' };
+					return { 'mp-menu--start': !this.child && this.effectiveAlign === 'start', 'mp-menu--wrap': this.wrapItems };
 				},
 				menuStyle() {
 					var offsetX = '0px';

@@ -62,3 +62,19 @@ it('con texto visible no pisa el nombre con el tooltip', () => {
 it('sin tooltip ni texto no define aria-label', () => {
 	expect(mount({ icon: 'x' }).triggerAriaLabel).toBe(null);
 });
+
+describe('mpDropdownMenu: ítems con interruptor y rótulos largos');
+
+it('un ítem con interruptor avisa su cambio con itemToggle', () => {
+	const drop = mount({ icon: 'x', items: [{ key: 1, label: 'Una', toggle: true }] });
+	const item = drop.items[0];
+	drop.itemToggled(item, {});
+	expect(drop.$emitted).toHaveLength(1);
+	expect(drop.$emitted[0].event).toBe('itemToggle');
+	expect(drop.$emitted[0].args[0]).toBe(item);
+});
+
+it('con wrapItems el menú parte los rótulos largos en líneas', () => {
+	expect(mount({ icon: 'x', wrapItems: true }).menuClass['mp-menu--wrap']).toBe(true);
+	expect(mount({ icon: 'x' }).menuClass['mp-menu--wrap']).toBe(false);
+});

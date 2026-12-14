@@ -33,7 +33,10 @@
 			<h4 class="title">
 				{{ metric.properties.Metric.Name }}
 			</h4>
-			<mp-partition-badge :metric="metric" />
+			<div class="filterRow">
+				<mp-partition-badge :metric="metric" />
+				<variableSelector :metric="metric" :members="groupMembers" @variableChanged="variableChanged" />
+			</div>
 
 			<mp-filter-badge style="margin-top: 0.9rem;" v-if="hasUrbanityFilter && urbanity != 'N'"
 											 :title="getUrbanityTextActive" :tooltip="getUrbanityTextTooltip"
@@ -46,7 +49,7 @@
 					</div>
 				</mp-collapse>
 			</MetricVariables>
-			<MetricVariables :metric="metric" @variableChanged="variableChanged">
+			<MetricVariables :metric="metric" :members="groupMembers" :clipping="clipping" @variableChanged="variableChanged">
 				<mp-collapse>
 					<div ref="rankings" v-if="rankingVisible" class="rankingBox">
 						<Ranking :metric="metric" :clipping="clipping" />
@@ -92,6 +95,8 @@
 <script>
 
 import MetricVariables from './metricVariables';
+import VariableSelector from './variableSelector';
+import MetricGroups from '@/map/classes/MetricGroups';
 //https://github.com/drewjbartlett/vue-switches
 import MetricTopButtons from './metricTopButtons';
 	import Source from './source';
@@ -112,12 +117,15 @@ export default {
 		Source,
 		DragHorizontal,
 		MetricVariables,
+		VariableSelector,
 		Ranking,
 		MpCollapse
 	},
 	props: [
 		'metric',
 		'clipping',
+		// Capas de las otras variables del indicador mostradas con una trama múltiple (ver MetricGroups).
+		'members',
 		],
 	data() {
 		return {
@@ -176,9 +184,9 @@ export default {
 			label.Visible = !label.Visible;
 			this.metric.RefreshMap();
 		},
-		// Muestra como tabla solo este indicador, con la selección del mapa.
+		// Muestra como tabla solo este indicador, con la selección del mapa: una vez por cada variable mostrada.
 		openTable() {
-			window.Popups.TableView.show([this.metric]);
+			window.Popups.TableView.show([this.metric].concat(this.groupMembers));
 		},
 		clickDescargar() {
 			window.Popups.MetricDownload.show(this.metric);
@@ -404,6 +412,15 @@ export default {
 		}
 	},
 	computed: {
+		groupMembers() {
+			if (this.members) {
+				return this.members;
+			}
+			return [];
+		},
+		groupSignature() {
+			return MetricGroups.SharedSignature(this.metric);
+		},
 		rankingVisible() {
 			return this.metric.ShowRanking && this.metric.useRankings();
 		},
@@ -475,6 +492,13 @@ export default {
 			}
 		},
 		watch: {
+			// Lo que cambie en el indicador (serie, nivel, trama, opciones, filtros) se lleva a las otras variables
+			// mostradas, venga del panel, de la personalización o de la ruta.
+			groupSignature() {
+				if (this.groupMembers.length > 0) {
+					window.SegMap.Metrics.SyncGroup(this.metric);
+				}
+			},
 			'metric'() {
 				this.compare = this.metric.Compare.Active;
 			},
@@ -534,6 +558,12 @@ export default {
 
 </style>
 <style scoped >
+	.filterRow {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 8px;
+	}
+
 	.metricBlock {
 		padding-top: 1px;
 		cursor: default;

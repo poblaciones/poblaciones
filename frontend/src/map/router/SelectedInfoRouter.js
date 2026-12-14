@@ -121,6 +121,17 @@ SelectedInfoRouter.prototype.SelectedMetricToRoute = function (activeSelectedMet
 	// bloque de estado de variables. las variables van separadas por @, e indican visible y luego lista de visible de valores.
 	var variablesInfo = this.VariablesToRoute(activeSelectedMetric);
 	ret.push(['w', variablesInfo, '']);
+	// Se agrupa con la capa anterior, del mismo indicador (ver MetricGroups). La letra «g» ya es la opacidad de
+	// los gradientes.
+	// Un miembro apagado (ver ActiveMetric.IsOff) se guarda con «2».
+	var groupCode = '0';
+	if (activeSelectedMetric.IsGroupMember) {
+		groupCode = '1';
+		if (activeSelectedMetric.IsOff) {
+			groupCode = '2';
+		}
+	}
+	ret.push(['j', groupCode, '0']);
 
 	//$levelId = Params::Get('a');
 	//$excludedValues = Params::Get('x');
@@ -257,20 +268,37 @@ SelectedInfoRouter.prototype.LoadInfos= function (infos, updateRoute, skipRestor
 	// Si cambiaron, recarga todos
 	// Una vez cargadas (o si no cambiaron) les setea los estados
 	if (this.infosChanged(infos, currentMetrics)) {
+		if (this.reorderLoadedMetrics(infos)) {
+			return Promise.resolve();
+		}
 		var loc = this;
-		var infoIds = '';
+		// Una misma capa puede repetirse (las variables de un grupo comparten indicador): se pide una vez y
+		// cada repetición recibe su propia copia.
+		var requestedKeys = [];
+		var requestedPositions = [];
 		for (var l = 0; l < infos.length; l++) {
-			infoIds += (infos[l].IsBoundary ? 'b' : '') + infos[l].Id +
-												(l < infos.length - 1 ? ',' : '');
+			var key = '' + infos[l].Id;
+			if (infos[l].IsBoundary) {
+				key = 'b' + key;
+			}
+			if (requestedKeys.indexOf(key) === -1) {
+				requestedKeys.push(key);
+			}
+			requestedPositions.push(requestedKeys.indexOf(key));
 		}
 		return window.SegMap.Get(window.host + '/services/metrics/GetSelectedInfos', {
-			params: { l: infoIds },
+			params: { l: requestedKeys.join(',') },
 		}).then(function (res) {
 			segmentedMap.SaveRoute.Disabled = true;
 			segmentedMap.Metrics.ClearUserMetrics();
 			var locked = window.Embedded.Active;
+			var used = [];
 			for (var n = 0; n < infos.length; n++) {
-				var selectedInfo = res.data[n];
+				var selectedInfo = res.data[requestedPositions[n]];
+				if (selectedInfo != null && used.indexOf(requestedPositions[n]) !== -1) {
+					selectedInfo = JSON.parse(JSON.stringify(selectedInfo));
+				}
+				used.push(requestedPositions[n]);
 				if (selectedInfo != null) {
 					if (selectedInfo.IsBoundary) {
 						// Es una delimitación
@@ -284,6 +312,8 @@ SelectedInfoRouter.prototype.LoadInfos= function (infos, updateRoute, skipRestor
 						// Es un indicador
 						var activeMetric = new ActiveSelectedMetric(selectedInfo, false);
 						activeMetric.IsLocked = locked;
+						activeMetric.IsGroupMember = !!infos[n].IsGroupMember;
+						activeMetric.IsOff = !!infos[n].IsGroupMemberOff;
 						if (!skipRestore) {
 							loc.RestoreMetricState(activeMetric, infos[n]);
 						}
@@ -293,6 +323,7 @@ SelectedInfoRouter.prototype.LoadInfos= function (infos, updateRoute, skipRestor
 					}
 				}
 			}
+			loc.syncGroups();
 			segmentedMap.Labels.UpdateMap();
 			segmentedMap.SaveRoute.Disabled = false;
 			segmentedMap.InfoWindow.CheckUpdateNavigation();
@@ -308,6 +339,67 @@ SelectedInfoRouter.prototype.LoadInfos= function (infos, updateRoute, skipRestor
 		this.restoreInfoStates(infos);
 		return Promise.resolve();
 	}
+};
+
+// Si las capas son las mismas y solo cambió su orden (p. ej. al deshacer un reordenamiento), las reacomoda sin
+// volver a pedirlas al servidor, lo que conserva el estado de cada una. Devuelve false si no es el caso.
+SelectedInfoRouter.prototype.reorderLoadedMetrics = function (infos) {
+	var list = window.SegMap.Metrics;
+	var pool = list.metrics.slice();
+	if (pool.length !== infos.length) {
+		return false;
+	}
+	var order = [];
+	for (var n = 0; n < infos.length; n++) {
+		var found = this.takeMatchingMetric(pool, infos[n]);
+		if (found === null) {
+			return false;
+		}
+		order.push(found);
+	}
+	for (var i = 0; i < order.length; i++) {
+		list.Move(order[i], i);
+	}
+	this.restoreInfoStates(infos);
+	return true;
+};
+
+// Entre las capas aún sin asignar, la del mismo indicador que mejor coincide con el estado: primero por ser o
+// no miembro de un grupo y por la versión, luego solo por el indicador.
+SelectedInfoRouter.prototype.takeMatchingMetric = function (pool, info) {
+	var sameId = [];
+	for (var n = 0; n < pool.length; n++) {
+		var metric = pool[n];
+		if (!!metric.isBoundary === !!info.IsBoundary && this.metricId(metric) + '' === info.Id + '') {
+			sameId.push(metric);
+		}
+	}
+	if (sameId.length === 0) {
+		return null;
+	}
+	var chosen = sameId[0];
+	for (var i = 0; i < sameId.length; i++) {
+		if (this.matchesState(sameId[i], info)) {
+			chosen = sameId[i];
+			break;
+		}
+	}
+	pool.splice(pool.indexOf(chosen), 1);
+	return chosen;
+};
+
+SelectedInfoRouter.prototype.metricId = function (metric) {
+	if (metric.isBoundary) {
+		return metric.properties.Id;
+	}
+	return metric.properties.Metric.Id;
+};
+
+SelectedInfoRouter.prototype.matchesState = function (metric, info) {
+	if (metric.isBoundary) {
+		return true;
+	}
+	return !!metric.IsGroupMember === !!info.IsGroupMember && this.GetVersions(metric) + '' === info.VersionInfo + '';
 };
 
 SelectedInfoRouter.prototype.infosChanged = function (metrics, currentMetrics) {
@@ -389,6 +481,7 @@ SelectedInfoRouter.prototype.parseMetric = function (values) {
 	var opacity = h.getSafeValue(values, 't', 'M');
 	var gradientOpacity = h.getSafeValue(values, 'g', 'M');
 	var variableStates = h.getSafeValue(values, 'w', null);
+	var groupMember = h.getSafeValue(values, 'j', '0');
 
 	return {
 		Id: parseInt(id),
@@ -412,6 +505,8 @@ SelectedInfoRouter.prototype.parseMetric = function (values) {
 		GradientOpacity: gradientOpacity,
 		PinnedLevel: pinnedLevel,
 		CustomPattern: (customPattern === '' ? '' : parseInt(customPattern)),
+		IsGroupMember: (groupMember + '' === '1' || groupMember + '' === '2'),
+		IsGroupMemberOff: (groupMember + '' === '2'),
 		VariableStates: (variableStates ? this.inflateArr(variableStates.split(',')) : [])
 	};
 };
@@ -427,9 +522,23 @@ SelectedInfoRouter.prototype.restoreInfoStates = function (states) {
 					info.UpdateMap();
 			}
 		} else {
+			info.IsGroupMember = !!state.IsGroupMember;
+			info.IsOff = !!state.IsGroupMemberOff;
 			if (this.RestoreMetricState(info, state)) {
 				info.UpdateMap();
 			}
+		}
+	}
+	this.syncGroups();
+};
+
+// Al restaurar, cada miembro trae su propio estado; la sincronización ajusta lo que depende del principal (por
+// ejemplo, que el grupo quede oculto si el principal no tiene variable) y quita los miembros inválidos.
+SelectedInfoRouter.prototype.syncGroups = function () {
+	var groups = window.SegMap.Metrics.Groups();
+	for (var n = 0; n < groups.length; n++) {
+		if (groups[n].members.length > 0) {
+			window.SegMap.Metrics.SyncGroup(groups[n].leader);
 		}
 	}
 };

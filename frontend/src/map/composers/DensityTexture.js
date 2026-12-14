@@ -4,7 +4,7 @@ export default DensityTexture;
 
 // Texturas de la trama «Densidad»: puntos al azar sobre un mosaico del tamaño de la tesela, en cantidad creciente
 // con la proporción de cada entidad (valor sobre total), hasta el 50 % de la superficie para que las capas
-// superpuestas se vean intercaladas. El tamaño del punto depende del zoom.
+// superpuestas se vean intercaladas. El tamaño y la forma del punto dependen del zoom.
 function DensityTexture() {
 }
 
@@ -18,13 +18,17 @@ DensityTexture.LEVELS = 50;
 DensityTexture.BORDER_WIDTH_FACTOR = 0.5;
 DensityTexture.BORDER_OPACITY_FACTOR = 0.5;
 
+DensityTexture.SQUARE = 'square';
+DensityTexture.CIRCLE = 'circle';
+
 // Estilos por franja de zoom. El de zoom bajo cubre poco y con curva plana (exponente menor a 1): con pocos
 // píxeles por entidad, una cobertura alta teñiría todo el mapa y una lineal haría invisibles a las proporciones
-// bajas. Los otros son lineales: el 100 % cubre la mitad y el 15 % cubre el 7,5 %.
+// bajas. Los otros son lineales: el 100 % cubre la mitad y el 15 % cubre el 7,5 %. Desde el zoom 12 el punto
+// mide 5 px y como cuadrado se lee como una grilla de bloques: allí es circular.
 DensityTexture.STYLES = [
-	{ Id: 'a', MaxZoom: 6, Dot: 2, MaxCoverage: 0.04, Exponent: 0.6 },
-	{ Id: 'b', MaxZoom: 11, Dot: 3, MaxCoverage: 0.5, Exponent: 1 },
-	{ Id: 'c', MaxZoom: Infinity, Dot: 5, MaxCoverage: 0.5, Exponent: 1 }
+	{ Id: 'a', MaxZoom: 6, Dot: 2, Shape: DensityTexture.SQUARE, MaxCoverage: 0.04, Exponent: 0.6 },
+	{ Id: 'b', MaxZoom: 11, Dot: 3, Shape: DensityTexture.SQUARE, MaxCoverage: 0.5, Exponent: 1 },
+	{ Id: 'c', MaxZoom: Infinity, Dot: 4, Shape: DensityTexture.CIRCLE, MaxCoverage: 0.5, Exponent: 1 }
 ];
 
 DensityTexture.StyleOf = function (zoom) {
@@ -105,27 +109,48 @@ DensityTexture.PackColor = function (colorHex, opacity, littleEndian) {
 	return ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | alpha) >>> 0;
 };
 
+// Píxeles de un punto, como desplazamientos desde la esquina del cuadrado de lado dot que lo contiene. El círculo
+// toma los píxeles cuyo centro cae dentro del disco de diámetro dot.
+DensityTexture.DotOffsets = function (shape, dot) {
+	var offsets = [];
+	var radius = dot / 2;
+	for (var dy = 0; dy < dot; dy++) {
+		for (var dx = 0; dx < dot; dx++) {
+			var include = true;
+			if (shape === DensityTexture.CIRCLE) {
+				var fromCenterX = dx + 0.5 - radius;
+				var fromCenterY = dy + 0.5 - radius;
+				include = fromCenterX * fromCenterX + fromCenterY * fromCenterY <= radius * radius;
+			}
+			if (include) {
+				offsets.push({ dx: dx, dy: dy });
+			}
+		}
+	}
+	return offsets;
+};
+
 // Cantidad de puntos al azar que dan esa cobertura. Como los puntos se superponen, la cobertura real es
-// 1 - exp(-n * dot² / área); se despeja n para que el 50 % pintado sea el 50 % y no el 39 %.
-DensityTexture.DotCount = function (coverage, dot) {
+// 1 - exp(-n * píxeles del punto / área); se despeja n para que el 50 % pintado sea el 50 % y no el 39 %.
+DensityTexture.DotCount = function (coverage, dotPixels) {
 	if (!(coverage > 0)) {
 		return 0;
 	}
 	var area = DensityTexture.SIZE * DensityTexture.SIZE;
-	return Math.max(1, Math.round(-Math.log(1 - coverage) * area / (dot * dot)));
+	return Math.max(1, Math.round(-Math.log(1 - coverage) * area / dotPixels));
 };
 
-// Pinta count puntos cuadrados de lado dot en posiciones al azar de un mosaico de lado size. Los que pasan el
-// borde reaparecen del otro lado, para que el mosaico repetido no deje costuras. random devuelve números en [0, 1).
-DensityTexture.Fill = function (pixels, size, dot, count, packedColor, random) {
+// Pinta count puntos con la forma de dotOffsets en posiciones al azar de un mosaico de lado size. Los que pasan
+// el borde reaparecen del otro lado, para que el mosaico repetido no deje costuras. random devuelve números en
+// [0, 1).
+DensityTexture.Fill = function (pixels, size, dotOffsets, count, packedColor, random) {
 	for (var n = 0; n < count; n++) {
 		var x0 = Math.floor(random() * size);
 		var y0 = Math.floor(random() * size);
-		for (var dy = 0; dy < dot; dy++) {
-			var row = ((y0 + dy) % size) * size;
-			for (var dx = 0; dx < dot; dx++) {
-				pixels[row + ((x0 + dx) % size)] = packedColor;
-			}
+		for (var i = 0; i < dotOffsets.length; i++) {
+			var x = (x0 + dotOffsets[i].dx) % size;
+			var y = (y0 + dotOffsets[i].dy) % size;
+			pixels[y * size + x] = packedColor;
 		}
 	}
 };
@@ -139,8 +164,9 @@ DensityTexture.CreateDataUrl = function (style, level, colorHex, opacity) {
 	var image = context.createImageData(size, size);
 	var pixels = new Uint32Array(image.data.buffer);
 	var packed = DensityTexture.PackColor(colorHex, opacity, DensityTexture.IsLittleEndian());
-	var count = DensityTexture.DotCount(DensityTexture.CoverageOfLevel(style, level), style.Dot);
-	DensityTexture.Fill(pixels, size, style.Dot, count, packed, Math.random);
+	var dotOffsets = DensityTexture.DotOffsets(style.Shape, style.Dot);
+	var count = DensityTexture.DotCount(DensityTexture.CoverageOfLevel(style, level), dotOffsets.length);
+	DensityTexture.Fill(pixels, size, dotOffsets, count, packed, Math.random);
 	context.putImageData(image, 0, 0);
 	return canvas.toDataURL('image/png');
 };

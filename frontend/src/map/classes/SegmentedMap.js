@@ -786,8 +786,9 @@ SegmentedMap.prototype.AddMetricBySelectedMetricInfo = function (selectedMetricI
 	return activeSelectedMetric;
 };
 
-SegmentedMap.prototype.ChangeMetricIndex = function (oldIndex, newIndex) {
-	this.Metrics.MoveFrom(oldIndex, newIndex);
+// Los índices son de la lista del panel, que muestra cada grupo de variables como un solo indicador.
+SegmentedMap.prototype.ChangeGroupIndex = function (oldIndex, newIndex) {
+	this.Metrics.MoveGroup(oldIndex, newIndex);
 	this.UpdateMap();
 	this.SaveRoute.UpdateRoute();
 };

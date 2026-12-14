@@ -64,6 +64,19 @@
 	border-bottom: 1px solid #f1eae0;
 }
 
+/* Línea sobre el primer ítem de un grupo distinto al anterior. */
+.mp-menu__item--ruled {
+	margin-top: 4px;
+	border-top: 1px solid #ebebeb;
+	padding-top: 4px;
+}
+
+/* Ítem elegido, con el mismo fondo que los botones seleccionados. */
+.mp-menu > li > a.mp-menu__item--active,
+.mp-menu > li > a.mp-menu__item--active:hover {
+	background-color: var(--mp-selected);
+}
+
 .mp-menu__icon {
 	position: absolute;
 	top: 9px;
@@ -81,6 +94,37 @@
 	height: 25px;
 	color: #666 !important;
 	font-size: 14px;
+}
+
+/* Rótulos largos en varias líneas: el menú no se ensancha más de 340 px. */
+.mp-menu--wrap {
+	width: max-content;
+	min-width: 220px;
+	max-width: 340px;
+}
+
+.mp-menu--wrap > li > a {
+	white-space: normal;
+}
+
+/* Pie del menú (slot footer): controles que afectan a todo el menú. */
+.mp-menu__footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	margin-top: 4px;
+	padding: 10px 15px 4px 15px;
+	border-top: 1px solid #ebebeb;
+	cursor: default;
+}
+
+/* Interruptor a la derecha de un ítem del menú. */
+.mp-menu__switch {
+	position: absolute;
+	top: 50%;
+	right: 14px;
+	transform: translateY(-50%);
 }
 
 /* Contenedor que crea v-popover alrededor del disparador; el submenú ocupa el ancho de su fila. */

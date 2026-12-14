@@ -1,4 +1,5 @@
 import arr from '@/common/framework/arr';
+import MetricGroups from './MetricGroups';
 
 export default MetricsList;
 
@@ -183,6 +184,89 @@ MetricsList.prototype.MoveFrom = function (oldIndex, newIndex) {
 	newIndex += locked;
 	var activeMetric = this.metrics[oldIndex];
 	this.Move(activeMetric, newIndex);
+};
+
+// Mueve un grupo entero (el principal y sus miembros) entre las posiciones de la lista del panel, que cuenta
+// grupos y no capas, y omite las capas bloqueadas.
+MetricsList.prototype.MoveGroup = function (fromIndex, toIndex) {
+	var locked = this.GetLockedMetricsCount();
+	var groups = MetricGroups.Build(this.metrics.slice(locked));
+	var moved = groups.splice(fromIndex, 1)[0];
+	groups.splice(toIndex, 0, moved);
+	var order = MetricGroups.Flatten(groups);
+	for (var n = 0; n < order.length; n++) {
+		this.Move(order[n], locked + n);
+	}
+};
+
+MetricsList.prototype.Groups = function () {
+	return MetricGroups.Build(this.metrics);
+};
+
+MetricsList.prototype.GroupMembersOf = function (leader) {
+	return MetricGroups.MembersOf(this.metrics, leader);
+};
+
+// Agrega como miembro del grupo la variable de ese nombre, a continuación del último miembro.
+MetricsList.prototype.AddGroupMember = function (leader, variableName) {
+	var members = this.GroupMembersOf(leader);
+	var member = MetricGroups.CreateMember(leader, variableName);
+	this.InsertStandardMetric(member, leader.index + members.length + 1);
+	window.SegMap.SaveRoute.UpdateRoute();
+	return member;
+};
+
+MetricsList.prototype.RemoveGroupMembers = function (leader, doNotUpdateRoute) {
+	var members = this.GroupMembersOf(leader);
+	for (var n = 0; n < members.length; n++) {
+		this.doRemove(members[n]);
+	}
+	if (members.length > 0 && !doNotUpdateRoute) {
+		window.SegMap.SaveRoute.UpdateRoute();
+	}
+};
+
+// Apaga o vuelve a mostrar en el mapa la variable de un miembro, sin quitarla del panel.
+MetricsList.prototype.ToggleMemberOff = function (member) {
+	var groups = MetricGroups.Build(this.metrics);
+	for (var n = 0; n < groups.length; n++) {
+		if (groups[n].members.indexOf(member) !== -1) {
+			member.IsOff = !member.IsOff;
+			member.visible = groups[n].leader.visible && !member.IsOff;
+			member.RefreshMap();
+			window.SegMap.SaveRoute.UpdateRoute();
+		}
+	}
+};
+
+// Lleva a los miembros lo que cambió en el principal y quita los que dejaron de tener sentido (ver
+// MetricGroups.IsMemberValid). Se llama después de cada cambio sobre el principal.
+MetricsList.prototype.SyncGroup = function (leader) {
+	var members = this.GroupMembersOf(leader);
+	for (var n = 0; n < members.length; n++) {
+		var member = members[n];
+		var changes = MetricGroups.SyncMember(leader, member);
+		if (MetricGroups.IsMemberValid(leader, member)) {
+			this.applyMemberChanges(member, changes);
+		} else {
+			this.doRemove(member);
+		}
+	}
+	if (members.length > 0) {
+		window.SegMap.SaveRoute.UpdateRoute();
+	}
+};
+
+MetricsList.prototype.applyMemberChanges = function (member, changes) {
+	if (changes.summaryChanged) {
+		member.UpdateSummary();
+	}
+	if (changes.rankingChanged) {
+		member.UpdateRanking();
+	}
+	if (changes.mapChanged) {
+		member.UpdateMap();
+	}
 };
 
 MetricsList.prototype.Move = function (activeMetric, newIndex) {

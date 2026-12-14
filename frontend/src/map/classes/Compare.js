@@ -23,42 +23,60 @@ Compare.prototype.GenerateComparableValueLabels = function () {
 				if (variable.Comparable) {
 					// Le genera niveles
 					var unit = ' pp.';
+					var scale = Compare.POINTS_SCALE;
 					if (this.UseProportionalDelta(variable)) {
 						unit = '%';
+						scale = 1;
 					}
 					variable.ComparableUnit = unit;
 					variable.ComparableValueLabels = [];
+					var f = function (cut) {
+						return Compare.FormatCut(cut * scale);
+					};
 					this.AddComparableLabel(variable, null, "No disponible");
-					this.AddComparableLabel(variable, -50, "Disminuyó 50" + unit + " o más");
-					this.AddComparableLabel(variable, -20, "↘ 20 a 50" + unit);
-					this.AddComparableLabel(variable, -10, "↘ 10 a 20" + unit);
-					this.AddComparableLabel(variable, -5, "↘ 5 a 10" + unit);
-					this.AddComparableLabel(variable, -1, "↘ 1 a 5" + unit);
-					this.AddComparableLabel(variable, 1, "Sin cambios");
-					this.AddComparableLabel(variable, 5, "↗ 1 a 5" + unit);
-					this.AddComparableLabel(variable, 10, "↗ 5 a 10" + unit);
-					this.AddComparableLabel(variable, 20, "↗ 10 a 20" + unit);
-					this.AddComparableLabel(variable, 50, "↗ 20 a 50" + unit);
-					this.AddComparableLabel(variable, 10000000, "Aumentó 50" + unit + " o más");
+					this.AddComparableLabel(variable, -50 * scale, "Disminuyó " + f(50) + unit + " o más", -50);
+					this.AddComparableLabel(variable, -20 * scale, "↘ " + f(20) + " a " + f(50) + unit, -20);
+					this.AddComparableLabel(variable, -10 * scale, "↘ " + f(10) + " a " + f(20) + unit, -10);
+					this.AddComparableLabel(variable, -5 * scale, "↘ " + f(5) + " a " + f(10) + unit, -5);
+					this.AddComparableLabel(variable, -1 * scale, "↘ " + f(1) + " a " + f(5) + unit, -1);
+					this.AddComparableLabel(variable, 1 * scale, "Sin cambios", 1);
+					this.AddComparableLabel(variable, 5 * scale, "↗ " + f(1) + " a " + f(5) + unit, 5);
+					this.AddComparableLabel(variable, 10 * scale, "↗ " + f(5) + " a " + f(10) + unit, 10);
+					this.AddComparableLabel(variable, 20 * scale, "↗ " + f(10) + " a " + f(20) + unit, 20);
+					this.AddComparableLabel(variable, 50 * scale, "↗ " + f(20) + " a " + f(50) + unit, 50);
+					this.AddComparableLabel(variable, 10000000, "Aumentó " + f(50) + unit + " o más", 10000000);
 				}
 			}
 		}
 	}
 };
 
-Compare.prototype.AddComparableLabel = function (variable, cut, caption) {
+// Una diferencia en puntos porcentuales se escala a la mitad: 25 pp pesan como un 50 % de variación, para que el
+// mapa no quede demasiado disperso.
+Compare.POINTS_SCALE = 0.5;
+
+// Con coma decimal (2,5), como se lee en castellano.
+Compare.FormatCut = function (cut) {
+	return String(cut).replace('.', ',');
+};
+
+// colorCut es el corte sin escalar: define el color, que no depende de la unidad.
+Compare.prototype.AddComparableLabel = function (variable, cut, caption, colorCut) {
 	var color = '';
 	if (cut !== null) {
 		var maxValue = 60;
-		var cutForColor = Math.abs(cut) + (cut > 0 ? 5 : 0);
+		var cutForColor = Math.abs(colorCut);
+		if (colorCut > 0) {
+			cutForColor += 5;
+		}
 		if (cutForColor > maxValue) {
 			cutForColor = maxValue;
 		}
 		var extraComponent = (maxValue - cutForColor) / maxValue * 220;  // 240
 		var coreComponent = 180 + (maxValue - cutForColor) / maxValue * 55; // 200
-		if (cut < 0) {
+		if (colorCut < 0) {
 			color = c.MakeColor(extraComponent, extraComponent, coreComponent);
-		} else if (cut === 1) {
+		} else if (colorCut === 1) {
 			//color = c.MakeColor(219, 219, 217); uno sucio
 			/*color = c.MakeColor(228, 227, 214);
 			color = c.MakeColor(230, 229, 216);

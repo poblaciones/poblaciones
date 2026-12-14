@@ -83,13 +83,48 @@ it('IsAutoRounding acepta true, 1 y "1", y toma modo automático si la propiedad
 	}
 });
 
-it('ofrece diez pasos de redondeo, once patrones y las paletas del generador', () => {
+it('ofrece diez pasos de redondeo, diez tramas simples y las paletas del generador', () => {
 	const { vm, generator } = setup();
 	expect(vm.roundValues).toHaveLength(10);
 	expect(vm.roundValues[5]).toEqual({ Id: '0', Caption: 'Ninguno' });
-	expect(vm.patterns).toHaveLength(11);
-	expect(vm.patterns[0]).toEqual({ value: 'Pleno', key: 0 });
+	expect(vm.simplePatterns).toHaveLength(10);
+	expect(vm.simplePatterns[0]).toEqual({ value: 'Pleno', key: 0 });
 	expect(vm.palettes === generator.Palettes).toBeTruthy();
+});
+
+describe('VariableSymbologyPopup: tramas múltiples');
+
+function withPercentage(dataset, vm) {
+	dataset.properties.Type = 'D';
+	dataset.properties.AreSegments = false;
+	vm.Variable.Normalization = 'P';
+	vm.Variable.NormalizationScale = 100;
+	vm.Variable.IsGap = false;
+}
+
+it('un porcentaje de un dataset de geografías ofrece semáforo y densidad como tramas múltiples', () => {
+	const { vm, dataset } = setup();
+	withPercentage(dataset, vm);
+	expect(vm.multiplePatterns.map(function (p) { return p.key; })).toEqual([2, 13]);
+});
+
+it('sin porcentaje o en un dataset que no es de geografías no se ofrecen tramas múltiples', () => {
+	const { vm, dataset } = setup();
+	withPercentage(dataset, vm);
+	vm.Variable.NormalizationScale = 1000;
+	expect(vm.multiplePatterns).toHaveLength(0);
+	vm.Variable.NormalizationScale = 100;
+	vm.Variable.IsGap = true;
+	expect(vm.multiplePatterns).toHaveLength(0);
+	vm.Variable.IsGap = false;
+	dataset.properties.Type = 'R';
+	expect(vm.multiplePatterns).toHaveLength(0);
+});
+
+it('una trama múltiple ya elegida se conserva aunque la variable no la admita', () => {
+	const { vm } = setup();
+	vm.Variable.Symbology.Pattern = 2;
+	expect(vm.multiplePatterns.map(function (p) { return p.key; })).toEqual([2]);
 });
 
 it('columnsForCutColumn devuelve las columnas elegibles del dataset y formatColumn las formatea', () => {

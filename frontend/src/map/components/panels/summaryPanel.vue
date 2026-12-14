@@ -6,14 +6,15 @@
 					 style="padding-bottom: 11px; margin-bottom: 0px; border-radius: unset!important ">
 				<Clipping :clipping="clipping" :frame="frame" v-show="showPopulationTotals" />
 				<div v-if="metrics.length > 0" style="height: 0.2rem;"></div>
-				<template v-for="value in metrics">
-					<MetricItem :metric="value" :metrics="metrics" :clipping="clipping"
-											:key="value.uid" v-if="value.IsLocked" />
+				<template v-for="group in groups">
+					<MetricItem :metric="group.leader" :members="group.members" :metrics="metrics" :clipping="clipping"
+											:key="group.leader.uid" v-if="group.leader.IsLocked" />
 				</template>
-				<draggable v-model="propMetrics" @end="itemMoved" handle=".dragHandle">
+				<draggable v-model="propGroups" @end="itemMoved" handle=".dragHandle">
 					<transition-group name="fade">
-						<template v-for="value in metrics">
-							<MetricItem :metric="value" :clipping="clipping" :metrics="metrics" :key="value.uid" v-if="!value.IsLocked" />
+						<template v-for="group in groups">
+							<MetricItem :metric="group.leader" :members="group.members" :clipping="clipping" :metrics="metrics"
+													:key="group.leader.uid" v-if="!group.leader.IsLocked" />
 						</template>
 					</transition-group>
 				</draggable>
@@ -27,6 +28,7 @@ import MetricItem from './metricItem';
 import Clipping from '@/map/components/widgets/summary/clipping';
 import draggable from 'vuedraggable';
 import arr from '@/common/framework/arr';
+import MetricGroups from '@/map/classes/MetricGroups';
 
 export default {
 	name: 'summaryPanel',
@@ -46,12 +48,16 @@ export default {
 	],
 	data() {
 		return {
-			propMetrics: this.metrics.slice(),
+			propGroups: MetricGroups.Build(this.metrics),
 			so: null,
 			back: null
 		};
 		},
 	computed: {
+		// Cada indicador con varias variables mostradas es un solo elemento del panel, y se arrastra entero.
+		groups() {
+			return MetricGroups.Build(this.metrics);
+		},
 		Embedded() {
 			return window.Embedded;
 		},
@@ -67,7 +73,7 @@ export default {
 	methods: {
 		itemMoved(evt) {
 			if (evt.oldIndex !== evt.newIndex) {
-				window.SegMap.ChangeMetricIndex(evt.oldIndex, evt.newIndex);
+				window.SegMap.ChangeGroupIndex(evt.oldIndex, evt.newIndex);
 			}
 		},
 		showSeparatorLine(item) {

@@ -55,6 +55,40 @@
 	}
 }
 
+/*
+ * Título de una variable elegida desde el menú de variables: sin realce de activa ni gris al pasar el mouse, con una
+ * barra lateral que lo distingue del detalle. Deseleccionada (--off) se apaga y su detalle queda colapsado.
+ */
+.variableRow.variableRow--title {
+	position: relative;
+	padding: .3rem 0rem .25rem 0rem !important;
+	padding-left: 12px !important;
+	margin-left: 6px;
+	border: none !important;
+	border-radius: 0;
+	background-color: transparent;
+}
+
+.variableRow.variableRow--title.variableRow--off {
+	color: #8c8c8c;
+}
+
+/* Barra lateral con los colores de las etiquetas apilados (ver VariableChoice.StripeStyle). */
+.variableStripe {
+	position: absolute;
+	left: 0;
+	top: 2px;
+	bottom: 4px;
+	width: 4px;
+	opacity: .75;
+}
+
+@media (hover: hover) {
+	.variableRow.variableRow--title:hover {
+		background-color: transparent;
+	}
+}
+
 /* ---------- Ícono de ítem de lista ---------- */
 .list-icon {
 	color: var(--mp-primary);

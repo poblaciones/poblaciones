@@ -250,7 +250,7 @@ export default [
 	{
 		id: 'menus',
 		title: 'Menús desplegables',
-		summary: '<mp-dropdown-menu> ya está registrado. Cada ítem acepta label, icon, separator, level, href, target e items (submenú); el evento itemClick entrega el ítem.',
+		summary: '<mp-dropdown-menu> ya está registrado. Cada ítem acepta label, icon, separator, level, href, target, title e items (submenú); un ítem con toggle (booleano) lleva un interruptor a la derecha y avisa su cambio con itemToggle sin cerrar el menú; el evento itemClick entrega el ítem. Con wrapItems los rótulos largos se parten en líneas.',
 		examples: [
 			{
 				title: 'Variantes del disparador',

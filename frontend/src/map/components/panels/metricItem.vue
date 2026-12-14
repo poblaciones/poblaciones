@@ -3,7 +3,7 @@
 		<hr class="moderateHr exp-hiddable-visiblity" v-if="showSeparatorLine(metric)" />
 		<div v-else :style="(isFirst(metric) ? 'height: 4px' : 'height: 12px')"></div>
 		<Boundary v-if="metric.isBoundary" :boundary="metric" :clipping="clipping"></Boundary>
-		<Metric v-else :metric="metric" :clipping="clipping"></Metric>
+		<Metric v-else :metric="metric" :members="members" :clipping="clipping"></Metric>
 	</div>
 </template>
 
@@ -20,7 +20,8 @@
 		props: [
 			'metric',
 			'metrics',
-			'clipping'
+			'clipping',
+			'members'
 		],
 		data() {
 			return {
