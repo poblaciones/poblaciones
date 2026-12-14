@@ -513,10 +513,9 @@ module.exports = {
 	},
 	getTileParams(metric, frame, x, y, suffix) {
 		const ver = metric.properties.Versions[metric.properties.SelectedVersionIndex];
+		var compare = null;
 		if (metric.Compare.Active && metric.SelectedLevelCanBeCompared()) {
 			compare = metric.Compare.SelectedLevel().Id;
-		} else {
-			compare = null;
 		}
 		var ret = this.mergeObject({
 			l: metric.properties.Metric.Id,
@@ -567,10 +566,9 @@ module.exports = {
 		return ret;
 	},
 	getBlockTileParams(metric, frame, x, y, suffix, size) {
+		var compare = null;
 		if (metric.Compare.Active && metric.SelectedLevelCanBeCompared()) {
 			compare = metric.Compare.SelectedLevel().Id;
-		} else {
-			compare = null;
 		}
 		const ver = metric.properties.Versions[metric.properties.SelectedVersionIndex];
 		var ret = this.mergeObject({
@@ -622,10 +620,9 @@ module.exports = {
 		const ver = metric.Versions[metric.SelectedVersionIndex];
 		const level = ver.Levels[ver.SelectedLevelIndex];
 		const variable = level.Variables[level.SelectedVariableIndex];
+		var compare = null;
 		if (activeMetric.Compare.Active && activeMetric.SelectedLevelCanBeCompared()) {
 			compare = activeMetric.Compare.SelectedLevel().Id;
-		} else {
-			compare = null;
 		}
 		return this.mergeObject({
 			l: metric.Metric.Id,
@@ -657,10 +654,9 @@ module.exports = {
 	},
 	getSummaryParams(metric, frame) {
 		const ver = metric.properties.Versions[metric.properties.SelectedVersionIndex];
+		var compare = null;
 		if (metric.Compare.Active && metric.SelectedLevelCanBeCompared()) {
 			compare = metric.Compare.SelectedLevel().Id;
-		} else {
-			compare = null;
 		}
 		return this.mergeObject({
 			l: metric.properties.Metric.Id,

@@ -40,6 +40,15 @@ function ActiveMetric(selectedMetric) {
 	}
 	this.index = -1;
 	this.IsLocked = false;
+	// Capa que muestra otra variable del indicador de la capa anterior, con trama múltiple (ver MetricGroups).
+	this.IsGroupMember = false;
+	// Última variable que se deseleccionó desde el panel, para que su fila siga mostrándose (ver VariableChoice).
+	this.LastSelectedVariableIndex = -1;
+	// Modo de selección múltiple y trama de cada variable antes de activarlo (ver MultipleSelection).
+	this.MultipleSelectionOn = false;
+	// Una variable agregada apagada sigue en el panel (en gris y colapsada) pero no se dibuja en el mapa.
+	this.IsOff = false;
+	this.PatternsBeforeMultipleSelection = null;
 	this.KillDuplicateds = true;
 	this.overlay = null;
 	// Última respuesta de GetLevelData, para no repetir el pedido al servidor
@@ -66,6 +75,10 @@ ActiveMetric.prototype.GetAllVariables = function () {
 	return ret;
 };
 
+ActiveMetric.prototype.drawsDensity = function () {
+	return parseInt(this.GetPattern()) === ActiveMetric.DENSITY_PATTERN;
+};
+
 ActiveMetric.prototype.UpdateOpacity = function (zoom) {
 	var opacity = 0.7;
 	var variable = this.SelectedVariable();
@@ -73,6 +86,9 @@ ActiveMetric.prototype.UpdateOpacity = function (zoom) {
 		return;
 	}
 	if (variable.Opacity === 'H') {
+		opacity = 0.95;
+	} else if (variable.Opacity === 'M' && this.drawsDensity()) {
+		// Los puntos de la densidad se superponen sin mezclar colores: no necesitan suavizarse.
 		opacity = 0.95;
 	} else if (variable.Opacity === 'L') {
 		opacity = 0.3;
@@ -188,20 +204,26 @@ ActiveMetric.prototype.SelectVariableInAllVersions = function (level, index, onl
 	var versions = this.properties.Versions;
 	for (var v = 0; v < versions.length; v++) {
 		var version = versions[v];
-		var lastIndex = version.Levels.length - 1;
 		if (onlyBottomLevel) {
-			this.selectVariableInLevelByName(version.Levels[lastIndex], name);
+			this.selectVariableInLevelByName(version.Levels[version.Levels.length - 1], name);
 		} else {
-			var lastLevelDontMultilevel = version.Levels.length > 1 && version.Levels[lastIndex].Dataset.Type !== 'D';
-			var levelCount = version.Levels.length;
-			if (lastLevelDontMultilevel) {
-				levelCount = lastIndex;
-			}
-			for (var l = 0; l < levelCount; l++) {
-				this.selectVariableInLevelByName(version.Levels[l], name);
+			var zoomLevels = this.ZoomLevelsOfVersion(version);
+			for (var l = 0; l < zoomLevels.length; l++) {
+				this.selectVariableInLevelByName(zoomLevels[l], name);
 			}
 		}
 	}
+};
+
+// Niveles de una serie que siguen al zoom: todos, salvo el último cuando es de ubicaciones o zonas y la serie
+// tiene además niveles agregados (ese nivel va aparte).
+ActiveMetric.prototype.ZoomLevelsOfVersion = function (version) {
+	var lastIndex = version.Levels.length - 1;
+	var lastLevelDontMultilevel = version.Levels.length > 1 && version.Levels[lastIndex].Dataset.Type !== 'D';
+	if (lastLevelDontMultilevel) {
+		return version.Levels.slice(0, lastIndex);
+	}
+	return version.Levels.slice();
 };
 
 // name === null significa ninguna variable.
@@ -280,14 +302,42 @@ ActiveMetric.prototype.SelectVersion = function (index) {
 	if (this.properties.SelectedVersionIndex + '' === index + '') {
 		return;
 	}
+	var hadVariable = this.SelectedVariable() !== null;
 	this.properties.SelectedVersionIndex = index;
 	window.SegMap.Session.Content.SelectSerie(this.SelectedVersion());
 	// Cada serie trae sus propios índices de nivel, así que hay que llevarla
 	// al nivel fijado: sin esto la bandera está puesta pero se muestra otro.
 	this.ApplyPinnedLevel();
+	if (hadVariable) {
+		this.SelectFirstVariableIfNone();
+	}
 
 	this.UpdateSummary();
 	this.UpdateMap();
+};
+
+// Si la serie no tiene la variable que estaba elegida, elige la primera que ofrece su nivel actual (en todos los
+// niveles de la serie que siguen al zoom, por nombre) para que el indicador no quede sin variable.
+ActiveMetric.prototype.SelectFirstVariableIfNone = function () {
+	if (this.SelectedVariable() !== null) {
+		return;
+	}
+	var level = this.SelectedLevel();
+	for (var n = 0; n < level.Variables.length; n++) {
+		if (this.matchesComparableFilter(level.Variables[n])) {
+			var levels = this.ZoomLevelsOfVersion(this.SelectedVersion());
+			for (var l = 0; l < levels.length; l++) {
+				this.selectVariableInLevelByName(levels[l], level.Variables[n].Name);
+			}
+			level.SelectedVariableIndex = n;
+			return;
+		}
+	}
+};
+
+// Las capas sin comparación ofrecen todas sus variables.
+ActiveMetric.prototype.matchesComparableFilter = function (variable) {
+	return true;
 };
 
 // Lleva la serie activa al nivel que está fijado, si hay alguno. Devuelve si
@@ -600,20 +650,29 @@ ActiveMetric.prototype.GetPattern = function (variable) {
 		variable = this.SelectedVariable();
 	}
 	if (variable.CustomPattern === '') {
-		if (parseInt(variable.Pattern) === ActiveMetric.DENSITY_PATTERN && !this.SupportsDensity(variable)) {
+		if (parseInt(variable.Pattern) === ActiveMetric.DENSITY_PATTERN && !this.SupportsMultiplePatterns(variable)) {
 			return this.patternWithoutDensity(variable);
 		}
 		return variable.Pattern;
 	}
-	if (variable.CustomPattern === ActiveMetric.DENSITY_PATTERN && !this.SupportsDensity(variable)) {
+	if (variable.CustomPattern === ActiveMetric.DENSITY_PATTERN && !this.SupportsMultiplePatterns(variable)) {
 		return this.patternWithoutDensity(variable);
 	}
 	return variable.CustomPattern;
 };
 
+ActiveMetric.SEMAPHORE_PATTERN = 2;
+
 // La densidad pinta la proporción de cada entidad, atenuada por sus habitantes por km²: pide una variable en
 // porcentaje (con total) de un dataset de geografías (tipo D), las únicas que traen superficie.
 ActiveMetric.DENSITY_PATTERN = 13;
+
+// Semáforo y densidad admiten mostrar varias variables a la vez (ver MetricGroups).
+ActiveMetric.MULTIPLE_PATTERNS = [ActiveMetric.SEMAPHORE_PATTERN, ActiveMetric.DENSITY_PATTERN];
+
+ActiveMetric.IsMultiplePattern = function (pattern) {
+	return ActiveMetric.MULTIPLE_PATTERNS.indexOf(parseInt(pattern)) !== -1;
+};
 
 // Una variable preconfigurada con densidad en el servidor que luego no la admite (por ejemplo, porque cambió su
 // normalización) se dibuja con trama plena.
@@ -624,8 +683,9 @@ ActiveMetric.prototype.patternWithoutDensity = function (variable) {
 	return variable.Pattern;
 };
 
-// level es el nivel al que pertenece la variable; sin él se usa el nivel seleccionado.
-ActiveMetric.prototype.SupportsDensity = function (variable, level) {
+// Criterio común a las tramas múltiples (semáforo y densidad): no tienen sentido en ubicaciones ni en conteos
+// simples. level es el nivel al que pertenece la variable; sin él se usa el nivel seleccionado.
+ActiveMetric.prototype.SupportsMultiplePatterns = function (variable, level) {
 	if (!variable) {
 		return false;
 	}
@@ -653,7 +713,7 @@ ActiveMetric.prototype.ApplyPatternToAll = function (key) {
 };
 
 ActiveMetric.prototype.applyPatternToVariable = function (variable, key, level) {
-	if (key === ActiveMetric.DENSITY_PATTERN && !this.SupportsDensity(variable, level)) {
+	if (ActiveMetric.IsMultiplePattern(key) && !this.SupportsMultiplePatterns(variable, level)) {
 		return;
 	}
 	var effective = key;
@@ -811,6 +871,11 @@ ActiveMetric.prototype.LevelValidFrom = function() {
 };
 
 ActiveMetric.prototype.getValidPatterns = function () {
+	return this.getValidSimplePatterns().concat(this.getValidMultiplePatterns());
+};
+
+// Tramas que muestran una sola variable a la vez.
+ActiveMetric.prototype.getValidSimplePatterns = function () {
 	var ret = [];
 	ret.push({ Key: 0, Caption: 'Pleno' });
 	ret.push({ Key: 1, Caption: 'Contorno' });
@@ -828,9 +893,15 @@ ActiveMetric.prototype.getValidPatterns = function () {
 	ret.push({ Key: 10, Caption: 'Vertical' });
 	ret.push({ Key: 11, Caption: 'Puntos' });
 	//ret.push({ Key: 12, Caption: 'Puntos vacíos' });
-	// Las tramas de semáforo y densidad son las adecuadas para varias variables: van juntas, en la última fila.
-	ret.push({ Key: 2, Caption: 'Semáforo', LineBreak: true });
-	if (this.SupportsDensity(this.SelectedVariable())) {
+	return ret;
+};
+
+// Tramas que admiten mostrar varias variables a la vez (ver MetricGroups); solo para las variables que cumplen
+// SupportsMultiplePatterns.
+ActiveMetric.prototype.getValidMultiplePatterns = function () {
+	var ret = [];
+	if (this.SupportsMultiplePatterns(this.SelectedVariable())) {
+		ret.push({ Key: ActiveMetric.SEMAPHORE_PATTERN, Caption: 'Semáforo' });
 		ret.push({ Key: ActiveMetric.DENSITY_PATTERN, Caption: 'Densidad' });
 	}
 	return ret;
