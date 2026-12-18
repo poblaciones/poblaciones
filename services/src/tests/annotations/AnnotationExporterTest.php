@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
  */
 class AnnotationExporterTest extends TestCase
 {
-	private const ALL = ['MARKER', 'LINE', 'POLYGON', 'COMMENT'];
-
 	private static function items() : array
 	{
 		return [

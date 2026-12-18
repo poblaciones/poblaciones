@@ -55,7 +55,7 @@ class AnnotationBlockRulesTest extends TestCase
 
 	public function testABlockCanBeRemovedWhenOthersRemain() : void
 	{
+		$this->expectNotToPerformAssertions();
 		AnnotationBlockRules::CheckCanRemove(2);
-		$this->assertTrue(true);
 	}
 }

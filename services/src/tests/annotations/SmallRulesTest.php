@@ -19,8 +19,8 @@ class SmallRulesTest extends TestCase
 
 	public function testReceivedStatusCheckAcceptsKnownValues() : void
 	{
+		$this->expectNotToPerformAssertions();
 		ReceivedStatus::Check(ReceivedStatus::SEEN);
-		$this->assertTrue(true);
 	}
 
 	public function testReceivedStatusCheckRejectsUnknownValues() : void
