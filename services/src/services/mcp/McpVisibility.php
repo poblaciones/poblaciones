@@ -4,13 +4,15 @@ namespace helena\services\mcp;
 
 use helena\classes\App;
 use helena\classes\Session;
+use helena\db\frontend\SnapshotMetricModel;
 use helena\services\frontend\BoundaryService;
 use helena\services\frontend\FabService;
+use helena\services\frontend\MetricService;
 
 /**
- * Qué se expone en el conector. Parte de los mismos catálogos cacheados que usa el visor
- * (FabService) y aplica las mismas reglas de acceso (Session): el conector muestra lo que
- * vería un visitante sin credenciales ni enlace de acceso.
+ * Qué se expone en el conector: lo que vería un visitante sin credenciales ni enlace de acceso, con
+ * las reglas de acceso del visor (Session). Sin map_id rige el catálogo público (FabService); con él,
+ * una cartografía pública, indexada o no.
  */
 class McpVisibility
 {
@@ -21,6 +23,8 @@ class McpVisibility
 	private ?array $boundaries = null;
 
 	private ?array $regionsById = null;
+
+	private array $indicatorsByMap = [];
 
 	/**
 	 * Indicadores públicos, agrupados: [{ name, providers[] { name, indicators[] { id, name,
@@ -39,6 +43,76 @@ class McpVisibility
 		if (!array_key_exists($indicatorId, $this->indicatorsById))
 			return null;
 		return $this->indicatorsById[$indicatorId];
+	}
+
+	/**
+	 * Indicador que se puede consultar. Con $mapId, solo con las series de esa cartografía.
+	 */
+	public function RequireIndicator(int $indicatorId, ?int $mapId): array
+	{
+		if ($mapId === null)
+		{
+			$indicator = $this->GetIndicator($indicatorId);
+			if ($indicator === null)
+				throw new McpToolException('El indicador ' . $indicatorId . ' no existe o no está en el catálogo público. '
+					. 'Consultar get_catalog; si es de una cartografía de usuario, consultar describe_map y pasar map_id.');
+			return $indicator;
+		}
+		foreach ($this->GetMapIndicators($mapId) as $indicator)
+		{
+			if ($indicator['id'] === $indicatorId)
+				return $indicator;
+		}
+		throw new McpToolException('El indicador ' . $indicatorId . ' no está en la cartografía indicada. Consultar describe_map.');
+	}
+
+	/**
+	 * Solo los indicadores propios de la cartografía pública (no los que toma de otras), con sus series.
+	 */
+	public function GetMapIndicators(int $mapId): array
+	{
+		if (!array_key_exists($mapId, $this->indicatorsByMap))
+		{
+			$this->RequirePublicMap($mapId);
+			$metricService = new MetricService();
+			$indicators = [];
+			foreach ((new SnapshotMetricModel())->GetWorkMetricSnapshot($mapId) as $row)
+			{
+				$indicator = $this->BuildIndicator(App::JsonClone($metricService->CreateMetric($row)));
+				if ($indicator !== null)
+					$indicators[] = $indicator;
+			}
+			$this->indicatorsByMap[$mapId] = $indicators;
+		}
+		return $this->indicatorsByMap[$mapId];
+	}
+
+	/**
+	 * Las privadas y las de acceso por enlace se informan igual que una inexistente, para no revelar que existen.
+	 */
+	private function RequirePublicMap(int $mapId): void
+	{
+		$isRestricted = false;
+		$isAccessible = Session::IsWorkPublicOrAccessible($mapId, $isRestricted);
+		if (!$isAccessible || $isRestricted)
+			throw new McpToolException('No hay una cartografía pública con esa referencia. Las privadas y las de acceso '
+				. 'por enlace no se consultan desde este conector.');
+	}
+
+	public function IsWorkInCatalog(int $workId): bool
+	{
+		foreach ($this->GetIndicatorGroups() as $group)
+		{
+			foreach ($group['providers'] as $provider)
+			{
+				foreach ($provider['indicators'] as $indicator)
+				{
+					if (in_array($workId, array_column($indicator['versions'], 'workId'), true))
+						return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private function LoadIndicators(): void
@@ -74,15 +148,22 @@ class McpVisibility
 		$indicators = [];
 		foreach ($metrics as $metric)
 		{
-			$versions = $this->BuildVersions($metric['Versions']);
-			if (count($versions) > 0)
+			$indicator = $this->BuildIndicator($metric);
+			if ($indicator !== null)
 			{
-				$indicator = ['id' => intval($metric['Id']), 'name' => $metric['Name'], 'versions' => $versions];
 				$indicators[] = $indicator;
 				$this->indicatorsById[$indicator['id']] = $indicator;
 			}
 		}
 		return $indicators;
+	}
+
+	private function BuildIndicator(array $metric): ?array
+	{
+		$versions = $this->BuildVersions($metric['Versions']);
+		if (count($versions) === 0)
+			return null;
+		return ['id' => intval($metric['Id']), 'name' => $metric['Name'], 'versions' => $versions];
 	}
 
 	private function BuildVersions(array $versions): array

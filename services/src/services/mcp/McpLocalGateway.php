@@ -27,10 +27,17 @@ class McpLocalGateway implements IMcpGateway
 		});
 	}
 
-	public function DescribeIndicator(int $indicatorId): array
+	public function DescribeMap(string $reference): array
 	{
-		return $this->Run(function () use ($indicatorId) {
-			return $this->catalog->DescribeIndicator($indicatorId);
+		return $this->Run(function () use ($reference) {
+			return $this->catalog->DescribeMap($reference);
+		});
+	}
+
+	public function DescribeIndicator(int $indicatorId, ?int $mapId): array
+	{
+		return $this->Run(function () use ($indicatorId, $mapId) {
+			return $this->catalog->DescribeIndicator($indicatorId, $mapId);
 		});
 	}
 
@@ -55,33 +62,35 @@ class McpLocalGateway implements IMcpGateway
 		});
 	}
 
-	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId): array
 	{
-		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition) {
-			return $this->data->GetIndicatorSummary($indicatorId, $versionId, $levelId, $regionIds, $partition);
+		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition, $mapId) {
+			return $this->data->GetIndicatorSummary($indicatorId, $versionId, $levelId, $regionIds, $partition, $mapId);
 		});
 	}
 
-	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId): array
 	{
-		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition) {
-			return $this->data->GetMapLink($indicatorId, $versionId, $levelId, $regionIds, $partition);
+		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition, $mapId) {
+			return $this->data->GetMapLink($indicatorId, $versionId, $levelId, $regionIds, $partition, $mapId);
 		});
 	}
 
 	public function GetIndicatorData(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		?string $sortBy, string $order, int $limit, int $offset): array
+		?string $sortBy, string $order, int $limit, int $offset, ?int $mapId): array
 	{
-		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition, $sortBy, $order, $limit, $offset) {
-			return $this->data->GetIndicatorData($indicatorId, $versionId, $levelId, $regionIds, $partition, $sortBy, $order, $limit, $offset);
+		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition, $sortBy, $order, $limit, $offset, $mapId) {
+			return $this->data->GetIndicatorData($indicatorId, $versionId, $levelId, $regionIds, $partition, $sortBy, $order, $limit, $offset, $mapId);
 		});
 	}
 
 	public function GetDatasetRecords(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		array $columns, int $limit, int $offset): array
+		array $columns, int $limit, int $offset, ?int $mapId): array
 	{
-		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition, $columns, $limit, $offset) {
-			return $this->data->GetDatasetRecords($indicatorId, $versionId, $levelId, $regionIds, $partition, $columns, $limit, $offset);
+		return $this->Run(function () use ($indicatorId, $versionId, $levelId, $regionIds, $partition, $columns, $limit, $offset, $mapId) {
+			return $this->data->GetDatasetRecords($indicatorId, $versionId, $levelId, $regionIds, $partition, $columns, $limit, $offset, $mapId);
 		});
 	}
 

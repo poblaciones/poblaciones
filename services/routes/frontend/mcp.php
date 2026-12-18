@@ -10,5 +10,5 @@ if (App::Settings()->Mcp()->Enabled) {
 	App::$app->get('/services/mcp/{operation}', function (Request $request, $operation) {
 		$endpoint = new McpEndpoint();
 		return $endpoint->HandleInternal($operation);
-	})->assert('operation', 'catalog|indicator|boundary|regions|boundaryItems|summary|map|data|records');
+	})->assert('operation', 'catalog|cartography|indicator|boundary|regions|boundaryItems|summary|map|data|records');
 }

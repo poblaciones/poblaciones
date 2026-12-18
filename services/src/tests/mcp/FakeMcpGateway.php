@@ -14,6 +14,8 @@ class FakeMcpGateway implements IMcpGateway
 
 	public ?string $FailWith = null;
 
+	public ?int $LastMapId = null;
+
 	private function Register(string $name, array $arguments): void
 	{
 		$this->LastCall = ['name' => $name, 'arguments' => $arguments];
@@ -44,11 +46,24 @@ class FakeMcpGateway implements IMcpGateway
 		];
 	}
 
-	public function DescribeIndicator(int $indicatorId): array
+	public function DescribeMap(string $reference): array
+	{
+		$this->Register('DescribeMap', [$reference]);
+		return [
+			'id' => 5501, 'title' => 'Mapeo barrial', 'authors' => 'Ana Pérez', 'institutions' => ['Universidad'],
+			'abstract' => "Primera línea\nSegunda línea", 'url' => 'https://mapa.test/@5501',
+			'metadataUrl' => 'https://mapa.test/services/metadata/GetWorkMetadataPdf?w=5501', 'outsideCatalog' => true,
+			'indicators' => [['id' => 77, 'name' => 'Comedores', 'versions' => [
+				['id' => 90, 'name' => '2024', 'workId' => 5501, 'levels' => [['name' => 'Puntos']]]]]]
+		];
+	}
+
+	public function DescribeIndicator(int $indicatorId, ?int $mapId = null): array
 	{
 		$this->Register('DescribeIndicator', [$indicatorId]);
+		$this->LastMapId = $mapId;
 		return [
-			'id' => $indicatorId, 'name' => 'Mortalidad infantil',
+			'id' => $indicatorId, 'name' => 'Mortalidad infantil', 'mapId' => $mapId, 'outsideCatalog' => $mapId !== null,
 			'versions' => [['id' => 40, 'name' => '2022', 'workId' => 55, 'work' => 'Estadísticas vitales',
 				'metadataUrl' => 'https://mapa.test/services/metadata/GetWorkMetadataPdf?w=55', 'mapUrl' => 'https://mapa.test/map/55/#/l=12',
 				'levels' => [['id' => 300, 'name' => 'Departamentos', 'type' => 'D', 'datasetName' => 'Defunciones', 'listable' => true,
@@ -85,9 +100,11 @@ class FakeMcpGateway implements IMcpGateway
 			'items' => [['id' => 900, 'code' => null, 'name' => 'Fiambalá', 'parentId' => null, 'parentName' => null]]];
 	}
 
-	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId = null): array
 	{
 		$this->Register('GetIndicatorSummary', [$indicatorId, $versionId, $levelId, $regionIds, $partition]);
+		$this->LastMapId = $mapId;
 		return [
 			'source' => $this->Source(), 'level' => ['id' => $levelId, 'name' => 'Departamentos', 'type' => 'D'],
 			'regions' => [['id' => 1012, 'name' => 'Catamarca']], 'partition' => null, 'notes' => [],
@@ -111,9 +128,11 @@ class FakeMcpGateway implements IMcpGateway
 		];
 	}
 
-	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId = null): array
 	{
 		$this->Register('GetMapLink', [$indicatorId, $versionId, $levelId, $regionIds, $partition]);
+		$this->LastMapId = $mapId;
 		return [
 			'source' => $this->Source(), 'level' => ['id' => $levelId, 'name' => 'Departamentos', 'type' => 'D'],
 			'regions' => [['id' => 1012, 'name' => 'Catamarca']], 'partition' => null
@@ -121,23 +140,25 @@ class FakeMcpGateway implements IMcpGateway
 	}
 
 	public function GetIndicatorData(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		?string $sortBy, string $order, int $limit, int $offset): array
+		?string $sortBy, string $order, int $limit, int $offset, ?int $mapId = null): array
 	{
 		$this->Register('GetIndicatorData', [$indicatorId, $versionId, $levelId, $regionIds, $partition, $sortBy, $order, $limit, $offset]);
+		$this->LastMapId = $mapId;
 		return $this->DataResult();
 	}
 
 	public function GetDatasetRecords(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		array $columns, int $limit, int $offset): array
+		array $columns, int $limit, int $offset, ?int $mapId = null): array
 	{
 		$this->Register('GetDatasetRecords', [$indicatorId, $versionId, $levelId, $regionIds, $partition, $columns, $limit, $offset]);
+		$this->LastMapId = $mapId;
 		return $this->DataResult();
 	}
 
 	private function Source(): array
 	{
 		return ['indicatorId' => 12, 'indicator' => 'Mortalidad infantil', 'versionId' => 40, 'version' => '2022', 'workId' => 55,
-			'work' => 'Estadísticas vitales', 'metadataUrl' => 'https://mapa.test/services/metadata/GetWorkMetadataPdf?w=55',
+			'work' => 'Estadísticas vitales', 'outsideCatalog' => false, 'metadataUrl' => 'https://mapa.test/services/metadata/GetWorkMetadataPdf?w=55',
 			'mapUrl' => 'https://mapa.test/map/55/#/l=12'];
 	}
 

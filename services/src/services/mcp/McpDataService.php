@@ -33,9 +33,10 @@ class McpDataService
 		$this->visibility = $visibility;
 	}
 
-	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId): array
 	{
-		$context = $this->ResolveContext($indicatorId, $versionId, $levelId);
+		$context = $this->ResolveContext($indicatorId, $versionId, $levelId, $mapId);
 		$level = $context['level'];
 		$this->visibility->RequireRegionsExposed($regionIds);
 		$partitionDescription = McpCatalogService::DescribePartition($level->Partitions);
@@ -65,9 +66,10 @@ class McpDataService
 		];
 	}
 
-	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId): array
 	{
-		$context = $this->ResolveContext($indicatorId, $versionId, $levelId);
+		$context = $this->ResolveContext($indicatorId, $versionId, $levelId, $mapId);
 		$this->visibility->RequireRegionsExposed($regionIds);
 		$partitionDescription = McpCatalogService::DescribePartition($context['level']->Partitions);
 		McpListingRules::CheckPartition($partitionDescription, $partition);
@@ -151,9 +153,9 @@ class McpDataService
 	}
 
 	public function GetIndicatorData(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		?string $sortBy, string $order, int $limit, int $offset): array
+		?string $sortBy, string $order, int $limit, int $offset, ?int $mapId): array
 	{
-		$context = $this->ResolveContext($indicatorId, $versionId, $levelId);
+		$context = $this->ResolveContext($indicatorId, $versionId, $levelId, $mapId);
 		$level = $context['level'];
 		$settings = App::Settings()->Mcp();
 		if ($level->Dataset->Type !== 'D')
@@ -220,9 +222,9 @@ class McpDataService
 	}
 
 	public function GetDatasetRecords(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		array $columns, int $limit, int $offset): array
+		array $columns, int $limit, int $offset, ?int $mapId): array
 	{
-		$context = $this->ResolveContext($indicatorId, $versionId, $levelId);
+		$context = $this->ResolveContext($indicatorId, $versionId, $levelId, $mapId);
 		$level = $context['level'];
 		$settings = App::Settings()->Mcp();
 		McpListingRules::CheckLevelListable($level->Dataset->Type, intval($level->GeographyId),
@@ -397,11 +399,9 @@ class McpDataService
 	/**
 	 * Valida que el indicador, la serie y el nivel se expongan y arma los datos de origen de la respuesta.
 	 */
-	private function ResolveContext(int $indicatorId, int $versionId, int $levelId): array
+	private function ResolveContext(int $indicatorId, int $versionId, int $levelId, ?int $mapId): array
 	{
-		$indicator = $this->visibility->GetIndicator($indicatorId);
-		if ($indicator === null)
-			throw new McpToolException('El indicador ' . $indicatorId . ' no existe o no es público. Consultar get_catalog.');
+		$indicator = $this->visibility->RequireIndicator($indicatorId, $mapId);
 		if (!in_array($versionId, array_column($indicator['versions'], 'id'), true))
 			throw new McpToolException('La serie ' . $versionId . ' no pertenece al indicador ' . $indicatorId
 				. ' o no es pública. Consultar describe_indicator.');
@@ -426,6 +426,7 @@ class McpDataService
 				'version' => $selectedVersion->Version->Name,
 				'workId' => $workId,
 				'work' => $selectedVersion->Version->Work,
+				'outsideCatalog' => $mapId !== null && !$this->visibility->IsWorkInCatalog($workId),
 				'metadataUrl' => McpLinks::WorkMetadata($workId),
 				'mapUrl' => McpLinks::WorkMap($workId, $metricRoute)
 			]

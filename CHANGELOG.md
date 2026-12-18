@@ -5,7 +5,7 @@ v5.8 ()
 - Capas base parametrizables por cartografía.
 - Comparación de atributos en mapas de puntos
 - Mejoras para capas de puntos multinivel.
-
+-
 v5.7 (2026-11-05)
 - Cálculo de columnas.
 - Se reagrega agregar variable al diccionario.

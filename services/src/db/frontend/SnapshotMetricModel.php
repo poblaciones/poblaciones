@@ -30,9 +30,15 @@ class SnapshotMetricModel extends BaseModel
 		Profiling::EndTimer();
 		return $item;
 	}
-	private function GetMetricViewQuery($getAllPublicData = false, $onlyUserWorks = false)
+	private function GetMetricViewQuery($getAllPublicData = false, $onlyUserWorks = false, $onlyOneWork = false)
 	{
-		if ($onlyUserWorks)
+		if ($onlyOneWork)
+		{
+			$where = "WHERE mvw_work_id = ? ";
+			$having = "";
+			$orderBy = "ORDER BY myv_metric_caption ";
+		}
+		else if ($onlyUserWorks)
 		{
 			// Solo versiones de cartografías del usuario, sin importar su tipo, privacidad ni indexación.
 			$where = "WHERE mvw_work_id IN (SELECT " . PublishDataTables::ShardifiedDb('wkp_work_id') . " FROM draft_work_permission WHERE wkp_user_id = ?) ";
@@ -92,6 +98,21 @@ class SnapshotMetricModel extends BaseModel
 		App::Db()->PrepareGroupConcat();
 		$sql = $this->GetMetricViewQuery(false, true);
 		$ret = App::Db()->fetchAll($sql, array($userId));
+
+		Profiling::EndTimer();
+		return $ret;
+	}
+
+	/**
+	 * Indicadores con versiones en una cartografía, limitados a esas versiones. No controla el acceso.
+	 */
+	public function GetWorkMetricSnapshot(int $workId): array
+	{
+		Profiling::BeginTimer();
+
+		App::Db()->PrepareGroupConcat();
+		$sql = $this->GetMetricViewQuery(false, false, true);
+		$ret = App::Db()->fetchAll($sql, array($workId));
 
 		Profiling::EndTimer();
 		return $ret;

@@ -313,8 +313,10 @@ class McpServer
 	{
 		if ($name === 'get_catalog')
 			return McpDescriptionFormatter::FormatCatalog($this->gateway->GetCatalog());
+		if ($name === 'describe_map')
+			return McpDescriptionFormatter::FormatMap($this->gateway->DescribeMap($args['map']));
 		if ($name === 'describe_indicator')
-			return McpDescriptionFormatter::FormatIndicator($this->gateway->DescribeIndicator($args['indicator_id']));
+			return McpDescriptionFormatter::FormatIndicator($this->gateway->DescribeIndicator($args['indicator_id'], $args['map_id']));
 		if ($name === 'describe_boundary')
 			return McpDescriptionFormatter::FormatBoundary($this->gateway->DescribeBoundary($args['boundary_id']));
 		if ($name === 'find_regions')
@@ -342,14 +344,14 @@ class McpServer
 	private function RunSummary(array $args): string
 	{
 		$result = $this->gateway->GetIndicatorSummary($args['indicator_id'], $args['version_id'], $args['level_id'],
-			$args['region_ids'], $args['partition']);
+			$args['region_ids'], $args['partition'], $args['map_id']);
 		return McpDescriptionFormatter::FormatSummary($result);
 	}
 
 	private function RunShowMap(array $args): string
 	{
 		$result = $this->gateway->GetMapLink($args['indicator_id'], $args['version_id'], $args['level_id'],
-			$args['region_ids'], $args['partition']);
+			$args['region_ids'], $args['partition'], $args['map_id']);
 		return McpDescriptionFormatter::FormatMapLink($result);
 	}
 
@@ -359,14 +361,14 @@ class McpServer
 		if ($args['sort_by'] !== null && $args['sort_by'] !== '')
 			$sortBy = $args['sort_by'];
 		$result = $this->gateway->GetIndicatorData($args['indicator_id'], $args['version_id'], $args['level_id'],
-			$args['region_ids'], $args['partition'], $sortBy, $args['order'], $args['limit'], $args['offset']);
+			$args['region_ids'], $args['partition'], $sortBy, $args['order'], $args['limit'], $args['offset'], $args['map_id']);
 		return McpDescriptionFormatter::FormatDataResult($result, $this->settings->MaxResponseChars);
 	}
 
 	private function RunDatasetRecords(array $args): string
 	{
 		$result = $this->gateway->GetDatasetRecords($args['indicator_id'], $args['version_id'], $args['level_id'],
-			$args['region_ids'], $args['partition'], $args['columns'], $args['limit'], $args['offset']);
+			$args['region_ids'], $args['partition'], $args['columns'], $args['limit'], $args['offset'], $args['map_id']);
 		return McpDescriptionFormatter::FormatDataResult($result, $this->settings->MaxResponseChars);
 	}
 

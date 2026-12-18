@@ -96,4 +96,22 @@ class McpDescriptionFormatterTest extends TestCase
 		$text = McpDescriptionFormatter::FormatSummary($this->gateway->GetIndicatorSummary(12, 40, 300, [1012], null));
 		$this->assertStringContainsString('Total de las categorías: 40', $text);
 	}
+
+	public function testSourceWarnsOnlyWhenTheCartographyIsOutsideTheCatalog()
+	{
+		$source = ['work' => 'Mapeo barrial', 'metadataUrl' => 'm', 'mapUrl' => 'u', 'outsideCatalog' => false];
+		$this->assertStringNotContainsString('fuera del catálogo', McpDescriptionFormatter::FormatSourceLines($source));
+		$source['outsideCatalog'] = true;
+		$this->assertStringContainsString('fuera del catálogo', McpDescriptionFormatter::FormatSourceLines($source));
+	}
+
+	public function testMapWithoutIndicatorsNorOptionalData()
+	{
+		$text = McpDescriptionFormatter::FormatMap(['id' => 5501, 'title' => 'Vacía', 'authors' => null, 'institutions' => [],
+			'abstract' => null, 'url' => 'u', 'metadataUrl' => 'm', 'outsideCatalog' => false, 'indicators' => []]);
+		$this->assertStringContainsString('no tiene indicadores publicados', $text);
+		$this->assertStringNotContainsString('Autores', $text);
+		$this->assertStringNotContainsString('Resumen escrito', $text);
+		$this->assertStringNotContainsString('fuera del catálogo', $text);
+	}
 }

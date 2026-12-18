@@ -65,6 +65,40 @@ class McpServerTest extends TestCase
 		return $this->Decode($response)['result']['content'][0]['text'];
 	}
 
+	public function testDescribeMapDeclaresAuthorshipIndicatorsAndNotice()
+	{
+		$response = $this->CallLegacy('tools/call', ['name' => 'describe_map', 'arguments' => ['map' => 'https://mapa.test/@5501']]);
+		$this->assertSame(['https://mapa.test/@5501'], $this->gateway->LastCall['arguments']);
+		$text = $this->ToolText($response);
+		$this->assertStringContainsString('(map_id 5501)', $text);
+		$this->assertStringContainsString('fuera del catálogo público', $text);
+		$this->assertStringContainsString('77|Comedores|2024 (serie 90)|Puntos', $text);
+		$this->assertStringContainsString("> Primera línea\n> Segunda línea", $text);
+	}
+
+	/**
+	 * @dataProvider ToolsWithMapId
+	 */
+	public function testMapIdReachesTheGatewayAndAddsTheNotice(string $tool, array $arguments)
+	{
+		$arguments['map_id'] = 5501;
+		$response = $this->CallLegacy('tools/call', ['name' => $tool, 'arguments' => $arguments]);
+		$this->assertSame(5501, $this->gateway->LastMapId);
+		$this->assertFalse($this->Decode($response)['result']['isError']);
+	}
+
+	public function ToolsWithMapId(): array
+	{
+		$level = ['indicator_id' => 12, 'version_id' => 40, 'level_id' => 300];
+		return [
+			['describe_indicator', ['indicator_id' => 12]],
+			['show_map', $level],
+			['get_indicator_summary', $level + ['region_ids' => [1012]]],
+			['get_indicator_data', $level],
+			['get_dataset_records', $level]
+		];
+	}
+
 	public function testOnlyToolsAreDeclared()
 	{
 		$initialize = $this->Decode($this->CallLegacy('initialize', ['protocolVersion' => '2025-11-25']))['result'];
@@ -171,7 +205,7 @@ class McpServerTest extends TestCase
 		foreach ([['MCP-Protocol-Version' => '2025-06-18'], []] as $headers)
 		{
 			$result = $this->Decode($this->CallLegacy('tools/list', [], $headers))['result'];
-			$this->assertCount(9, $result['tools']);
+			$this->assertCount(10, $result['tools']);
 			$this->assertArrayNotHasKey('ttlMs', $result);
 			$this->assertArrayNotHasKey('resultType', $result);
 		}
@@ -223,7 +257,7 @@ class McpServerTest extends TestCase
 	public function testModernToolsListIsCacheable()
 	{
 		$result = $this->Decode($this->CallModern('tools/list'))['result'];
-		$this->assertCount(9, $result['tools']);
+		$this->assertCount(10, $result['tools']);
 		$this->assertSame('complete', $result['resultType']);
 		$this->assertSame('public', $result['cacheScope']);
 		$this->assertGreaterThan(0, $result['ttlMs']);

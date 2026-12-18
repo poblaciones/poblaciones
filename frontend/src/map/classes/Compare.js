@@ -35,15 +35,15 @@ Compare.prototype.GenerateComparableValueLabels = function () {
 					};
 					this.AddComparableLabel(variable, null, "No disponible");
 					this.AddComparableLabel(variable, -50 * scale, "Disminuyó " + f(50) + unit + " o más", -50);
-					this.AddComparableLabel(variable, -20 * scale, "↘ " + f(20) + " a " + f(50) + unit, -20);
-					this.AddComparableLabel(variable, -10 * scale, "↘ " + f(10) + " a " + f(20) + unit, -10);
-					this.AddComparableLabel(variable, -5 * scale, "↘ " + f(5) + " a " + f(10) + unit, -5);
-					this.AddComparableLabel(variable, -1 * scale, "↘ " + f(1) + " a " + f(5) + unit, -1);
+					this.AddComparableLabel(variable, -20 * scale, "↗ " + f(20) + " a " + f(50) + unit, -20);
+					this.AddComparableLabel(variable, -10 * scale, "↗ " + f(10) + " a " + f(20) + unit, -10);
+					this.AddComparableLabel(variable, -5 * scale, "↗ " + f(5) + " a " + f(10) + unit, -5);
+					this.AddComparableLabel(variable, -1 * scale, "↗ " + f(1) + " a " + f(5) + unit, -1);
 					this.AddComparableLabel(variable, 1 * scale, "Sin cambios", 1);
-					this.AddComparableLabel(variable, 5 * scale, "↗ " + f(1) + " a " + f(5) + unit, 5);
-					this.AddComparableLabel(variable, 10 * scale, "↗ " + f(5) + " a " + f(10) + unit, 10);
-					this.AddComparableLabel(variable, 20 * scale, "↗ " + f(10) + " a " + f(20) + unit, 20);
-					this.AddComparableLabel(variable, 50 * scale, "↗ " + f(20) + " a " + f(50) + unit, 50);
+					this.AddComparableLabel(variable, 5 * scale, "↘ " + f(1) + " a " + f(5) + unit, 5);
+					this.AddComparableLabel(variable, 10 * scale, "↘ " + f(5) + " a " + f(10) + unit, 10);
+					this.AddComparableLabel(variable, 20 * scale, "↘ " + f(10) + " a " + f(20) + unit, 20);
+					this.AddComparableLabel(variable, 50 * scale, "↘ " + f(20) + " a " + f(50) + unit, 50);
 					this.AddComparableLabel(variable, 10000000, "Aumentó " + f(50) + unit + " o más", 10000000);
 				}
 			}

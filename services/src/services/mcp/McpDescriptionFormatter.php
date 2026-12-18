@@ -8,6 +8,8 @@ namespace helena\services\mcp;
  */
 class McpDescriptionFormatter
 {
+	const OUTSIDE_CATALOG_NOTICE = 'Cartografía de usuario, fuera del catálogo público de Poblaciones: advertirlo al usuario.';
+
 	public static function FormatCatalog(array $catalog): string
 	{
 		$text = McpToolCatalog::GetGuide() . "\n\n";
@@ -109,9 +111,47 @@ class McpDescriptionFormatter
 		return strval($value);
 	}
 
+	public static function FormatMap(array $map): string
+	{
+		$text = '# Cartografía «' . $map['title'] . '» (map_id ' . $map['id'] . ")\n";
+		if ($map['outsideCatalog'])
+			$text .= self::OUTSIDE_CATALOG_NOTICE . "\n";
+		if ($map['authors'] !== null && $map['authors'] !== '')
+			$text .= 'Autores: ' . $map['authors'] . "\n";
+		if (count($map['institutions']) > 0)
+			$text .= 'Instituciones: ' . implode('; ', $map['institutions']) . "\n";
+		$text .= 'Metadatos (PDF): ' . $map['metadataUrl'] . "\nRuta estable: " . $map['url'] . "\n";
+		$text .= self::FormatMapIndicators($map['id'], $map['indicators']);
+		if ($map['abstract'] !== null && trim($map['abstract']) !== '')
+			$text .= "\n## Resumen escrito por el autor\n> " . str_replace("\n", "\n> ", trim($map['abstract'])) . "\n";
+		return $text;
+	}
+
+	private static function FormatMapIndicators(int $mapId, array $indicators): string
+	{
+		if (count($indicators) === 0)
+			return "\nLa cartografía no tiene indicadores publicados.\n";
+		$text = "\n## Indicadores\nCada línea: id|nombre|series (id de la serie)|niveles.\n";
+		foreach ($indicators as $indicator)
+		{
+			$series = [];
+			foreach ($indicator['versions'] as $version)
+			{
+				$series[] = $version['name'] . ' (serie ' . $version['id'] . ')';
+			}
+			$text .= $indicator['id'] . '|' . $indicator['name'] . '|' . implode(', ', $series)
+				. '|' . self::FormatLevelNames($indicator['versions']) . "\n";
+		}
+		return $text . 'Para consultarlos, pasar map_id=' . $mapId . " junto con indicator_id.\n";
+	}
+
 	public static function FormatIndicator(array $indicator): string
 	{
 		$text = '# ' . $indicator['name'] . ' (indicador ' . $indicator['id'] . ")\n";
+		if ($indicator['outsideCatalog'])
+			$text .= self::OUTSIDE_CATALOG_NOTICE . "\n";
+		if ($indicator['mapId'] !== null)
+			$text .= 'Consultar sus datos con map_id=' . $indicator['mapId'] . ".\n";
 		if (count($indicator['versions']) === 0)
 			return $text . "Sin series públicas.\n";
 		foreach ($indicator['versions'] as $version)
@@ -289,8 +329,11 @@ class McpDescriptionFormatter
 
 	public static function FormatSourceLines(array $source): string
 	{
-		return 'Fuente: cartografía «' . $source['work'] . '» · Metadatos (PDF): '
+		$text = 'Fuente: cartografía «' . $source['work'] . '» · Metadatos (PDF): '
 			. $source['metadataUrl'] . "\nMapa: " . $source['mapUrl'] . "\n";
+		if ($source['outsideCatalog'])
+			$text .= self::OUTSIDE_CATALOG_NOTICE . "\n";
+		return $text;
 	}
 
 	public static function FormatRegionList(array $regions): string

@@ -27,6 +27,14 @@ class McpLinks
 		return Links::GetFullyQualifiedUrl(Links::GetWorkMetricUrl($workId, $metricRoute, McpMapRoute::JoinRegionIds($regionIds)));
 	}
 
+	/**
+	 * Ruta estable de la cartografía.
+	 */
+	public static function WorkPage(int $workId): string
+	{
+		return Links::GetWorkStableUrl(Links::GetWorkUrl($workId), $workId);
+	}
+
 	public static function BoundaryMetadata($metadataId): ?string
 	{
 		if ($metadataId === null)

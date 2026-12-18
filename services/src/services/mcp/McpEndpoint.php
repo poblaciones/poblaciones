@@ -63,8 +63,10 @@ class McpEndpoint
 		{
 			case 'catalog':
 				return $gateway->GetCatalog();
+			case 'cartography':
+				return $gateway->DescribeMap(strval(Params::GetMandatory('reference')));
 			case 'indicator':
-				return $gateway->DescribeIndicator(Params::GetIntMandatory('indicatorId'));
+				return $gateway->DescribeIndicator(Params::GetIntMandatory('indicatorId'), Params::GetInt('mapId'));
 			case 'boundary':
 				return $gateway->DescribeBoundary(Params::GetIntMandatory('boundaryId'));
 			case 'regions':
@@ -74,19 +76,22 @@ class McpEndpoint
 					Params::Get('query'), Params::GetIntMandatory('limit'), Params::GetIntMandatory('offset'));
 			case 'summary':
 				return $gateway->GetIndicatorSummary(Params::GetIntMandatory('indicatorId'), Params::GetIntMandatory('versionId'),
-					Params::GetIntMandatory('levelId'), Params::GetIntArray('regionIds'), Params::GetInt('partition'));
+					Params::GetIntMandatory('levelId'), Params::GetIntArray('regionIds'), Params::GetInt('partition'),
+					Params::GetInt('mapId'));
 			case 'map':
 				return $gateway->GetMapLink(Params::GetIntMandatory('indicatorId'), Params::GetIntMandatory('versionId'),
-					Params::GetIntMandatory('levelId'), Params::GetIntArray('regionIds'), Params::GetInt('partition'));
+					Params::GetIntMandatory('levelId'), Params::GetIntArray('regionIds'), Params::GetInt('partition'),
+					Params::GetInt('mapId'));
 			case 'data':
 				return $gateway->GetIndicatorData(Params::GetIntMandatory('indicatorId'), Params::GetIntMandatory('versionId'),
 					Params::GetIntMandatory('levelId'), Params::GetIntArray('regionIds'), Params::GetInt('partition'),
 					Params::Get('sortBy'), strval(Params::GetMandatory('order')), Params::GetIntMandatory('limit'),
-					Params::GetIntMandatory('offset'));
+					Params::GetIntMandatory('offset'), Params::GetInt('mapId'));
 			case 'records':
 				return $gateway->GetDatasetRecords(Params::GetIntMandatory('indicatorId'), Params::GetIntMandatory('versionId'),
 					Params::GetIntMandatory('levelId'), Params::GetIntArray('regionIds'), Params::GetInt('partition'),
-					Params::GetArray('columns'), Params::GetIntMandatory('limit'), Params::GetIntMandatory('offset'));
+					Params::GetArray('columns'), Params::GetIntMandatory('limit'), Params::GetIntMandatory('offset'),
+					Params::GetInt('mapId'));
 		}
 		throw new ErrorException('Operación desconocida del conector: ' . $operation);
 	}

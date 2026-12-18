@@ -22,9 +22,14 @@ class McpRemoteGateway implements IMcpGateway
 		return $this->Get('catalog', []);
 	}
 
-	public function DescribeIndicator(int $indicatorId): array
+	public function DescribeMap(string $reference): array
 	{
-		return $this->Get('indicator', ['indicatorId' => $indicatorId]);
+		return $this->Get('cartography', ['reference' => $reference]);
+	}
+
+	public function DescribeIndicator(int $indicatorId, ?int $mapId): array
+	{
+		return $this->Get('indicator', ['indicatorId' => $indicatorId, 'mapId' => $mapId]);
 	}
 
 	public function DescribeBoundary(int $boundaryId): array
@@ -43,32 +48,34 @@ class McpRemoteGateway implements IMcpGateway
 			'limit' => $limit, 'offset' => $offset]);
 	}
 
-	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetIndicatorSummary(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId): array
 	{
 		return $this->Get('summary', ['indicatorId' => $indicatorId, 'versionId' => $versionId, 'levelId' => $levelId,
-			'regionIds' => implode(',', $regionIds), 'partition' => $partition]);
+			'regionIds' => implode(',', $regionIds), 'partition' => $partition, 'mapId' => $mapId]);
 	}
 
-	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition): array
+	public function GetMapLink(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
+		?int $mapId): array
 	{
 		return $this->Get('map', ['indicatorId' => $indicatorId, 'versionId' => $versionId, 'levelId' => $levelId,
-			'regionIds' => implode(',', $regionIds), 'partition' => $partition]);
+			'regionIds' => implode(',', $regionIds), 'partition' => $partition, 'mapId' => $mapId]);
 	}
 
 	public function GetIndicatorData(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		?string $sortBy, string $order, int $limit, int $offset): array
+		?string $sortBy, string $order, int $limit, int $offset, ?int $mapId): array
 	{
 		return $this->Get('data', ['indicatorId' => $indicatorId, 'versionId' => $versionId, 'levelId' => $levelId,
 			'regionIds' => implode(',', $regionIds), 'partition' => $partition, 'sortBy' => $sortBy, 'order' => $order,
-			'limit' => $limit, 'offset' => $offset]);
+			'limit' => $limit, 'offset' => $offset, 'mapId' => $mapId]);
 	}
 
 	public function GetDatasetRecords(int $indicatorId, int $versionId, int $levelId, array $regionIds, ?int $partition,
-		array $columns, int $limit, int $offset): array
+		array $columns, int $limit, int $offset, ?int $mapId): array
 	{
 		return $this->Get('records', ['indicatorId' => $indicatorId, 'versionId' => $versionId, 'levelId' => $levelId,
 			'regionIds' => implode(',', $regionIds), 'partition' => $partition, 'columns' => implode(',', $columns),
-			'limit' => $limit, 'offset' => $offset]);
+			'limit' => $limit, 'offset' => $offset, 'mapId' => $mapId]);
 	}
 
 	private function Get(string $operation, array $arguments): array

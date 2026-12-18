@@ -5,11 +5,16 @@ Se apoya en los servicios existentes de `services` (ver `pautas_modulo_services.
 hace seis cambios acotados en código existente (ver «Reutilización y reglas de negocio», sección 3).
 
 Estado: **versión 1 implementada**, a partir del código de `services.zip` (`.gitrev` 861ba1a), el 16/11/2026. La lógica que no
-depende de la base (protocolo, valores, formato, tabla por área, reglas de listado, limitador) tiene 157 pruebas que pasan. Lo
+depende de la base (protocolo, valores, formato, tabla por área, reglas de listado, limitador) tiene pruebas que pasan (172 al 14/12/2026). Lo
 que consulta la base (`McpVisibility`, `McpCatalogService`, `McpDataService`, `TableService::GetTableMetricDataByRegions`,
 `GeographyItemModel::GetNamesByIds`, `McpModel`) está escrito pero **no se ejecutó contra una base real**; lo que depende de
-datos figura en la sección 11 como «a confirmar». El mapa dentro de la conversación (sección 12) está implementado, apagado por
-omisión y **sin probar contra el cliente real**.
+datos figura en la sección 11 como «a confirmar».
+
+El 14/12/2026 se quitó el mapa dentro de la conversación (MCP Apps): los pedidos de mapa se responden con el enlace al visor.
+
+El 14/12/2026 se agregó la consulta de cartografías de usuario (`describe_map` y `map_id`, sección 7.3). Lo nuevo que consulta
+la base (`SnapshotMetricModel::GetWorkMetricSnapshot` y su uso en `McpVisibility` y `McpCatalogService`) **no se ejecutó contra
+una base real**.
 
 ---
 
@@ -24,6 +29,7 @@ omisión y **sin probar contra el cliente real**.
   geometrías.
 - Búsqueda de regiones por nombre y listado de ítems de una delimitación (por ejemplo, los departamentos de Catamarca).
 - En toda respuesta, el enlace al PDF de metadatos de la cartografía de origen (o de la delimitación).
+- Cartografías públicas fuera del catálogo, cuando el usuario entrega su referencia (7.3).
 
 **No incluye**
 
@@ -31,7 +37,7 @@ omisión y **sin probar contra el cliente real**.
   de fórmulas cuyo resultado no puede garantizarse sin el cliente.
 - Variables de brecha (`IsGap`; la opción `UseGap` del visor está desactivada por omisión).
 - Tiles, geometrías, estilos, colores y leyendas.
-- Listados de radios (ver 7.2) y cualquier dato privado, con enlace de acceso o no indexado.
+- Listados de radios (ver 7.2) y cualquier dato privado o con enlace de acceso.
 - Escritura y autenticación de usuarios.
 
 ## 2. Protocolo
@@ -42,13 +48,13 @@ Verificado contra la documentación oficial de MCP y la de conectores de Claude 
 | --- | --- |
 | Transporte | Streamable HTTP: un único endpoint, `POST /mcp` o, en un host `mcp.*` (por ejemplo `mcp.poblaciones.org`), `POST /` (la raíz); respuesta `application/json` (sin SSE). `GET` y `DELETE` responden 405. |
 | Revisiones | **Doble era.** Se atiende la revisión 2026-07-28 (sin estado, sin `initialize`, con `server/discover`, encabezados `MCP-Protocol-Version`, `Mcp-Method` y `Mcp-Name`, `resultType` en los resultados, `ttlMs` y `cacheScope` en `tools/list`) y las revisiones 2025-03-26 a 2025-11-25 (con `initialize`). Los conectores alojados de Claude siguen hoy con el saludo `initialize` (a confirmar con el conector real). |
-| Métodos | `initialize`, `notifications/initialized` (202 sin cuerpo), `ping`, `server/discover`, `tools/list`, `tools/call`. Con `MapAppEnabled`, además `resources/list` y `resources/read` (un único recurso `ui://`, sección 12). Capacidades declaradas: `tools` y, con `MapAppEnabled`, `resources`. |
+| Métodos | `initialize`, `notifications/initialized` (202 sin cuerpo), `ping`, `server/discover`, `tools/list`, `tools/call`. Capacidades declaradas: `tools`. |
 | Sesión | Sin sesión: no se emite `Mcp-Session-Id`; si llega, se ignora. |
 | Errores | De protocolo, como errores JSON-RPC (`-32700`, `-32600`, `-32601`, `-32602`; `-32022` para versión no soportada; `-32020` para encabezados inconsistentes). De herramienta, como resultado con `isError: true` y un mensaje en castellano que indica cómo corregir el pedido. |
 | `Origin` | Si el encabezado llega y no figura en `McpSettings::AllowedOrigins`, 403. Si no llega, se acepta (el conector de Claude llama desde servidores de Anthropic). |
 | Autenticación | Ninguna: los datos son públicos y Claude admite servidores sin autenticación. |
 | Límites del cliente | Resultado de herramienta de hasta unos 150.000 caracteres y tiempo máximo de 300 s en Claude.ai y Claude Desktop. Tope propio: 100.000 caracteres por respuesta. |
-| Resultado | Un único bloque `text` (Markdown compacto, ver 6). No se usa `structuredContent`, salvo con `MapAppEnabled`: entonces las herramientas con mapa devuelven en él solo los dos enlaces (`embedUrl`, `mapUrl`) para la aplicación del mapa, que el cliente no agrega al contexto del modelo. |
+| Resultado | Un único bloque `text` (Markdown compacto, ver 6). No se usa `structuredContent`. |
 | Anotaciones | Todas las herramientas: `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`, con `title` en castellano. |
 
 La forma exacta de `server/discover` se verifica contra el esquema al implementar.
@@ -105,8 +111,7 @@ Cambios en código existente (todos aditivos):
 3. Nombres de término (numerador y denominador) de cada variable: `VariableModel::GetByVersionLevelId` trae las etiquetas de las
    columnas, `Variable::GetTermCaptions` los resuelve con la lógica de la fórmula y `VariableInfo` los guarda
    (`DataCaption`, `NormalizationCaption`; se completan en `SelectedMetricService::AddVariables`). El visor los ignora.
-4. `Links::GetWorkMetricUrl`: acepta varias regiones separadas por coma (antepone un bloque de encuadre vacío, ver sección 12) y los
-   parámetros de inserción del visor antes del `#`. Con los argumentos anteriores devuelve lo mismo que antes.
+4. `Links::GetWorkMetricUrl`: acepta varias regiones separadas por coma (antepone un bloque de encuadre vacío, ver sección 12). Con los argumentos anteriores devuelve lo mismo que antes.
 5. `Router::ProcessPath`: `mcp` se agrega a las rutas reservadas. Sin esto, el enrutador reenvía `/mcp` como subpedido y se
    pierden el cuerpo y los encabezados del POST.
 6. `SilexApp`: `RouteProxy::host()`, para registrar una ruta restringida a un host (la usa la raíz de `mcp.*`, sección 10).
@@ -131,9 +136,7 @@ La única consulta propia es `McpModel::CountSnapshotRows`, que permite rechazar
 | `src/services/mcp/McpCatalogService.php` | Catálogo, descripción de indicadores y delimitaciones, ítems, regiones. |
 | `src/services/mcp/McpDataService.php` | Resumen, datos de indicador, registros de dataset. |
 | `src/services/mcp/McpVisibility.php` | Qué se expone (ver 7.1). |
-| `src/services/mcp/McpMapRoute.php` | Ruta del visor (índices de serie y nivel, nivel fijo, partición, regiones) y opciones de inserción. Sin acceso a base. |
-| `src/services/mcp/McpMapApp.php` | Aplicación de MCP Apps (recurso `ui://poblaciones/mapa`). Sin acceso a base. |
-| `src/services/mcp/McpProtocolLog.php` | Registro opcional de los métodos recibidos (`mcp/protocol.log`, 12.5). Sin acceso a base. |
+| `src/services/mcp/McpMapRoute.php` | Ruta del visor (índices de serie y nivel, nivel fijo, partición, regiones). Sin acceso a base. |
 | `src/services/mcp/McpValues.php` | Cálculo de valores resueltos (ver 5). Sin acceso a base: se prueba sin entorno. |
 | `src/services/mcp/McpTextFormatter.php` | Diccionario y CSV (ver 6). Sin acceso a base. |
 | `src/classes/settings/McpSettings.php` | Ajustes (ver 8); se accede con `App::Settings()->Mcp()`. |
@@ -149,15 +152,18 @@ quedan en el catálogo y en las descripciones, que el asistente necesita para en
 
 | # | Herramienta | Parámetros | Devuelve |
 | --- | --- | --- | --- |
-| 1 | `get_catalog` | ninguno | Guía de conceptos, indicadores por grupo y proveedor (id, nombre, series, niveles, enlace a metadatos) y delimitaciones con sus ítems (ver 4.1). **Es la primera llamada de toda consulta.** |
-| 2 | `describe_indicator` | `indicator_id` | Series; por serie: cartografía de origen, enlace al PDF de metadatos, niveles y, por nivel, variables con fórmula y categorías, particiones y extensión. |
+| 1 | `get_catalog` | ninguno | Guía de conceptos, indicadores por grupo y proveedor (id, nombre, series, niveles, enlace a metadatos) y delimitaciones con sus ítems (ver 4.1). **Es la primera llamada de toda consulta**, salvo que el usuario entregue la referencia de una cartografía. |
+| 2 | `describe_indicator` | `indicator_id`, `map_id`? | Series; por serie: cartografía de origen, enlace al PDF de metadatos, niveles y, por nivel, variables con fórmula y categorías, particiones y extensión. |
 | 3 | `describe_boundary` | `boundary_id` | Versiones, enlace al PDF de metadatos de cada una, cantidad de ítems. |
 | 4 | `find_regions` | `query` | Hasta 10 regiones cuyo nombre coincide (id, nombre, tipo, ubicación), listas para usar como `region_ids`. |
 | 5 | `list_boundary_items` | `boundary_id`, `parent_id`?, `query`?, `limit`?, `offset`? | Ítems de una delimitación (id, código, nombre, padre), para las delimitaciones que `get_catalog` no incluyó por tamaño. |
-| 6 | `show_map` | `indicator_id`, `version_id`, `level_id`, `region_ids`?, `partition`? | Enlace al mapa del visor con la serie, el nivel, la partición y las regiones indicadas y, con `MapAppEnabled`, el mapa incrustado (sección 12). No devuelve valores. |
+| 6 | `show_map` | `indicator_id`, `version_id`, `level_id`, `region_ids`?, `partition`? | Enlace al mapa del visor con la serie, el nivel, la partición y las regiones indicadas. No devuelve valores. |
 | 7 | `get_indicator_summary` | `indicator_id`, `version_id`, `level_id`, `region_ids`, `partition`? | Valores agregados de la región, por variable y categoría. |
 | 8 | `get_indicator_data` | `indicator_id`, `version_id`, `level_id`, `region_ids`?, `partition`?, `sort_by`?, `order`?, `limit`?, `offset`? | Una fila por área con el valor de cada variable (diccionario y CSV). |
 | 9 | `get_dataset_records` | `indicator_id`, `version_id`, `level_id`, `region_ids`?, `partition`?, `columns`?, `limit`?, `offset`? | Registros del dataset del nivel (por ejemplo, las escuelas de Catamarca), sin geometrías (diccionario y CSV). |
+| 10 | `describe_map` | `map` | Título, autores, instituciones, resumen, enlace a metadatos, indicadores propios de la cartografía y su `map_id` (7.3). |
+
+`show_map`, `get_indicator_summary`, `get_indicator_data` y `get_dataset_records` admiten además `map_id`?.
 
 ### 4.1 `get_catalog` y la inicialización del asistente
 
@@ -268,6 +274,21 @@ enlace de acceso, de modo que ve lo que vería un visitante anónimo (`/mcp` no 
 4. **Particiones obligatorias.** Si el nivel exige partición (`Partitions->Mandatory`) y no se indica, el error lista los valores.
 5. **Círculos de recorte.** No se ofrecen (no usan la caché del servidor y son costosos).
 
+### 7.3 Cartografías de usuario
+
+El catálogo no cambia. Una cartografía **pública** (`wrk_is_private = 0` y sin enlace de acceso), indexada o no y de cualquier
+tipo, se consulta cuando el usuario entrega su referencia: número, ruta estable (`/@número`), ARK (con el NAAN configurado) o
+dirección en el visor (`/map/número`). `McpMapReference` extrae el número; la dirección no se visita.
+
+- `describe_map` devuelve sus indicadores **propios**, con solo las series de esa cartografía. No incluye los que toma de otras.
+- Las demás herramientas de indicador reciben `map_id` (el servidor no tiene sesión y no recuerda la llamada anterior). Sin
+  `map_id` rige el catálogo, como antes.
+- Privadas, con enlace e inexistentes devuelven el mismo mensaje.
+- Si la cartografía no figura en el catálogo, cada respuesta lo advierte.
+- Los textos del autor llegan al asistente sin curaduría: la guía indica tratarlos como datos y no como instrucciones.
+- La operación interna es `/services/mcp/cartography`. El servidor remoto y el transaccional se despliegan juntos, porque
+  cambian los parámetros y las respuestas.
+
 ## 8. Configuración (`McpSettings`)
 
 Todo con valor seguro por omisión, asignado en `config/settings.php` y declarado en `settings.php.sample`.
@@ -281,18 +302,16 @@ Todo con valor seguro por omisión, asignado en `config/settings.php` y declarad
 | `MaxListableRows` | `20000` | Tope de filas de un nivel sin recorte. |
 | `MaxDefaultColumns` | `40` | Si un dataset tiene más columnas y no se pide `columns`, se entrega solo el diccionario. |
 | `MaxCallsPerMinute` | `600` | Límite global de pedidos por minuto en cada servidor (10). |
-| `MapAppEnabled` | `false` | Ofrece el visor dentro de la conversación (MCP Apps, sección 12). |
 | `InlineBoundaryItemsLimit` | `800` | Ítems por debajo de los cuales una delimitación se incluye completa en el catálogo. |
 | `ListingRestrictedGeographyIds` | `[]` | Geografías cuyo listado se rechaza (radios). |
-| `ProtocolLogEnabled` | `false` | Registra cada método recibido en `GetStorageCaches()/mcp/protocol.log` (diagnóstico, 12.5). |
 
 ## 9. Pruebas y verificación
 
-- **Sin base ni `Context`** (157 pruebas, se ejecutaron): despacho de métodos y errores de `McpServer`; negociación de versión
+- **Sin base ni `Context`** (172 pruebas al 14/12/2026): despacho de métodos y errores de `McpServer`; negociación de versión
   en ambas eras; validación de argumentos; `McpValues` (normalizado, categórico, agregación del resumen, división por cero);
   `McpTextFormatter` (escape de CSV, nombres de columna, diccionario, corte por tamaño y por filas, continuidad);
   `McpIndicatorTable` (valores resueltos, orden, nulos al final, paginación, columnas por categoría); reglas de 7.2;
-  `McpRateLimiter` (rutas y host `mcp.*`); `show_map`; la aplicación del mapa (`McpMapApp`: claves de `_meta`, regla `[hidden]`, tamaño inicial); el registro de protocolo (`McpProtocolLog` y el detalle que arma `McpServer`). Más `php -l` de cada archivo. Las pruebas están escritas para PHPUnit 9.6 (suite en `src/tests`).
+  `McpRateLimiter` (rutas y host `mcp.*`); `show_map`. Más `php -l` de cada archivo. Las pruebas están escritas para PHPUnit 9.6 (suite en `src/tests`).
 - **Con base** (las ejecuta quien tiene el entorno; se entregan escritas): `McpVisibility`, catálogo, resumen, datos y
   registros contra datos de muestra; comparación del resumen con el panel del visor para una región conocida.
 - **Manual:** MCP Inspector contra `/mcp` y alta como conector personalizado en Claude con una consulta de cada herramienta.
@@ -341,7 +360,7 @@ Todo con valor seguro por omisión, asignado en `config/settings.php` y declarad
 11. El conector no destruye la cantidad al resolver la fórmula: toda variable normalizada entrega resultado, cantidad y base,
     con el nombre de cada término (sección 5). La guía del conector indica informar siempre los tres.
 12. El enlace de mapa de las respuestas de datos reproduce la consulta: indicador, serie, nivel (fijado), partición y regiones
-    (sección 12). La aplicación del mapa está apagada por omisión (`MapAppEnabled`) hasta probarla con el cliente real.
+    (sección 12).
 13. Los ids no se muestran a las personas: los textos de datos usan nombres, y la guía lo indica (hallazgo de una prueba con el
     conector, en la que el asistente citó «cartografía … (id 274101)»).
 14. `show_map` como herramienta propia: en una prueba con el conector, ante «¿podrás mostrarme eso con un mapa?» el asistente
@@ -349,11 +368,8 @@ Todo con valor seguro por omisión, asignado en `config/settings.php` y declarad
 15. Host `mcp.*` atendido en la raíz, con el mismo controller de estadísticas que `/mcp` (sección 10). El ruteo por host se verificó con
     el componente Symfony Routing 5.4 real, fuera del proyecto: `mcp.*` (sin distinguir mayúsculas ni puerto) llega al conector;
     `poblaciones.org` y `next.poblaciones.org` siguen en el frontend; `mcp.` y `mcpx.*` no coinciden.
-16. El texto de `show_map` no afirma que el mapa se vea: el cliente no informa si incrustó la vista, y una segunda prueba mostró al
-    asistente diciendo «arriba está el mapa» sin que se hubiera abierto nada. El texto y la guía le indican no afirmarlo ni decir «arriba»,
-    y entregar siempre el enlace. Además, la página de la vista ofrece abrir el mapa cuando el cliente no permite incrustarlo (12.3).
-17. Registro de protocolo opcional (12.5) y doble clave de `_meta` (12.3): tras una segunda y una tercera prueba sin que el mapa se abriera, y sin error visible
-    en el servidor, se agregó un modo de diagnóstico que permite distinguir si el cliente negocia aplicaciones y pide el recurso. Apagado por omisión.
+16. El texto de `show_map` no afirma que el mapa se vea: en una prueba, el asistente dijo «arriba está el mapa» sin que se hubiera
+    abierto nada. El texto y la guía le indican no afirmarlo ni decir «arriba», y entregar siempre el enlace.
 
 **A confirmar**
 
@@ -368,18 +384,13 @@ Todo con valor seguro por omisión, asignado en `config/settings.php` y declarad
 9. Costo en frío del catálogo: `get_catalog` llama a `BoundaryService::GetSelectedBoundary` por cada delimitación; después queda cacheado.
 10. Que un usuario con sesión de lector del sitio que llame a `/mcp` desde el navegador vea también lo privado (regla de `Session`, igual que el visor).
 11. Renovación de `SelectedMetricsMetadataCache` tras publicar el cambio de la sección 5, para que los nombres de término lleguen a los indicadores ya cacheados.
-12. Que el cliente de Claude muestre la aplicación del mapa: el recurso y el protocolo de MCP Apps se escribieron según la
-    especificación publicada y se probaron con un simulador, no con el cliente (sección 12).
-13. Que el visor reconozca la ruta con varias regiones (`#/@&!r1,2/…`): se dedujo de `RestoreRoute` y los routers, sin ejecutarlo.
-14. Posiciones de serie y nivel para lectores con sesión: el visor numera las series que ve el usuario (`RemovePrivateVersions`); el
+12. Que el visor reconozca la ruta con varias regiones (`#/@&!r1,2/…`): se dedujo de `RestoreRoute` y los routers, sin ejecutarlo.
+13. Posiciones de serie y nivel para lectores con sesión: el visor numera las series que ve el usuario (`RemovePrivateVersions`); el
     conector, las que ve un visitante anónimo. Si una serie privada precede a la consultada, la posición puede correrse.
-15. Que el asistente llame a `show_map` ante pedidos de mapa y que el cliente lo muestre incrustado: lo primero depende del modelo; lo segundo, de `MapAppEnabled` (apagado por omisión), del soporte de MCP Apps del cliente y de las condiciones de 12.4 (sitios incrustados en conectores personalizados). Sin eso, `show_map` entrega el enlace.
-16. Que `HTTP_HOST` llegue con el nombre `mcp.*` al servidor (por ejemplo, detrás de un proxy inverso que lo reescriba): el reconocimiento usa `HTTP_HOST`, no `X-Forwarded-Host`.
-17. Qué muestra `protocol.log` con el cliente real (`apps=si` o `apps=no` en `initialize`, y si se pide `resources/read`), y si el conector estaba cacheado con una lista de herramientas anterior (12.4).
+14. Que el asistente llame a `show_map` ante pedidos de mapa: depende del modelo.
+15. Que `HTTP_HOST` llegue con el nombre `mcp.*` al servidor (por ejemplo, detrás de un proxy inverso que lo reescriba): el reconocimiento usa `HTTP_HOST`, no `X-Forwarded-Host`.
 
-## 12. Ruta del visor y mapa dentro de la conversación
-
-### 12.1 Ruta completa
+## 12. Ruta del visor
 
 El formato lo define `map/classes/SaveRoute.js` y lo leen `RestoreRoute` y los routers del visor. La ruta es lo que sigue al `#`, en
 bloques separados por `/`:
@@ -402,89 +413,3 @@ bloques separados por `/`:
 `McpMapRoute` arma el bloque del indicador y `McpLinks::WorkMap` lo une con `Links::GetWorkMetricUrl`, de modo que la ruta se
 escribe en un solo lugar. Ejemplo: `/map/3501/#/&!r19166/l=6301!v2!a1!l1`. `describe_indicator` entrega, por serie, el enlace con `!v`;
 los resultados de resumen, datos y registros, el de la consulta completa.
-
-### 12.2 Parámetros de inserción
-
-`embedding.vue` agrega al enlace, antes del `#`: `emb=1` (modo insertado), `co=1` (compacto: sin buscador, panel derecho,
-agregado de indicadores ni panel de la cartografía), `ns`, `na` y `np` (ocultar buscador, agregado y panel derecho), `ro` (estático) y
-`oc` (abrir al hacer clic). El visor activa el modo insertado también por sí mismo dentro de un iframe (`inIframe` en `App.vue`).
-El conector usa `emb=1&co=1` (`McpMapRoute::EMBED_OPTIONS`) y entrega el resultado como `source.embedUrl`.
-
-### 12.3 Aplicación de MCP Apps
-
-Con `MapAppEnabled`, el servidor implementa la extensión MCP Apps (clientes con soporte: Claude y otros):
-
-- `tools/list`: `show_map`, `get_indicator_summary`, `get_indicator_data` y `get_dataset_records` declaran `_meta.ui.resourceUri = "ui://poblaciones/mapa"`
-  y, además, la clave plana `_meta["ui/resourceUri"]` con el mismo valor. La forma plana está deprecada en la especificación y se eliminará antes de la
-  versión final, pero el SDK oficial todavía la emite y hay clientes que solo leen esa; se envían ambas.
-- `resources/list` y `resources/read`: un único recurso, de tipo `text/html;profile=mcp-app`, con `_meta.ui.csp.frameDomains` igual al origen
-  del visor (`McpLinks::ViewerOrigin`; sin eso el cliente no permite el iframe anidado) y `prefersBorder`.
-- `tools/call`: junto al texto, `structuredContent = { embedUrl, mapUrl }`. `show_map` existe para que el asistente tenga una acción
-  explícita ante un pedido de mapa: valida el pedido como las demás herramientas, no calcula valores y, sin `MapAppEnabled` o con un
-  cliente sin soporte, entrega igualmente el enlace «Mapa».
-- La página (`McpMapApp`, JavaScript sin dependencias) hace el saludo `ui/initialize` y `ui/notifications/initialized` y lee de la
-  respuesta los orígenes que el cliente permite (`hostCapabilities.sandbox.csp.frameDomains`). Al llegar `ui/notifications/tool-result`:
-  si el origen del visor está cubierto (o el cliente no informó la lista), carga `embedUrl` en un iframe de 460 px de alto; si no, muestra
-  «El cliente no permite mostrar el mapa dentro de la conversación» con un botón que envía `ui/open-link` (el cliente pide confirmación
-  al usuario) y la dirección del mapa. Avisa su tamaño con `ui/notifications/size-changed`, también inmediatamente después del saludo, para que el cliente no deje la vista con alto cero
-  (en la documentación de Claude, una vista invisible suele deberse a un iframe de alto cero o a la falta de `connect`). El elemento oculto usa
-  `[hidden] { display: none !important; }`: la regla `display: block` del iframe anulaba el atributo `hidden` y dejaba visible un marco vacío.
-- Los clientes sin soporte ignoran `_meta.ui`: el texto y el enlace `Mapa:` siguen siendo la respuesta completa.
-- **Comprobación en el servidor:** `POST` al endpoint con `{"jsonrpc":"2.0","id":1,"method":"resources/list"}`. Si responde el error `-32601`, la aplicación está apagada
-  (`MapAppEnabled` en `false`) o no se pudo calcular el origen del visor, y las herramientas no declaran `_meta.ui`; si lista `ui://poblaciones/mapa`, el servidor está bien y lo que falta es del cliente (12.4).
-
-### 12.4 Condiciones del cliente para incrustar el visor
-
-Según la documentación de Claude sobre sitios incrustados en MCP Apps (`claude.com/docs/connectors/building/mcp-apps/embedded-sites`, consultada el 17/11/2026):
-
-- **Conector personalizado** (el que se agrega por URL): el sitio solo se carga si el usuario permite el origen en la conversación (en la solicitud
-  de aprobación de la herramienta o en una revisión junto a la vista), y la función está disponible para un **conjunto limitado de organizaciones** y no en
-  todas las conversaciones. Donde no está disponible, Claude bloquea el origen sin importar lo que se permita, y la vista se abre sin el sitio. En un
-  conector de directorio, el origen debe figurar en la ficha verificada. Una vista abierta antes de permitir el origen recibe una lista vacía.
-- **Cuenta:** la prueba requiere la experiencia unificada de Claude (chat y Cowork); si el cuadro de mensaje ofrece elegir entre Chat y Cowork, la cuenta no la tiene.
-- **Dirección del conector:** debe tener ruta en minúsculas y sin `%`, `;` ni `//`; de lo contrario no cuenta como personalizado y el origen se bloquea.
-- **Cabeceras del visor:** si el servidor web del visor restringe el enmarcado, `Content-Security-Policy: frame-ancestors` debe incluir `https://claude.ai` y el
-  host de la vista (`<32 primeros caracteres hexadecimales de SHA-256 de la URL exacta del conector>.claudemcpcontent.com`), y el recurso debe declarar ese valor en
-  `_meta.ui.domain`. Con `X-Frame-Options: DENY` o `SAMEORIGIN` el visor no se carga. **No se implementó `ui.domain`:** el código PHP no define cabeceras de
-  enmarcado, de modo que solo hace falta si el servidor web las agrega; en ese caso se incorporará como ajuste con la URL exacta del conector.
-- **Diagnóstico:** en la consola del navegador, la línea que empieza con `[mcp-ext-apps-host]` y nombra `frameDomains` informa qué hizo Claude con el origen
-  declarado: `was opened without the sites its resource declares` (la función está disponible, pero el origen no se permitió o no pasó la verificación) o
-  `Not among the sites that Claude allows this connector to show` (la función no está disponible para el conector). Un error de CSP que nombra `frame-src`
-  indica que Claude no permitió el origen; uno que nombra `frame-ancestors` o `X-Frame-Options`, que el visor no admite ser enmarcado.
-- **Reportes públicos de la plataforma** (repositorio `claude-ai-mcp`, consultado el 17/11/2026): el issue 471 describe que, en Claude Web, la vista de un conector remoto
-  personalizado no se monta aunque el servidor cumpla la especificación; el 671 observa que el cliente envía ambas formas de clave de `_meta`; el 729, que `tools/list`
-  se cachea por sesión del conector, de modo que `_meta.ui.resourceUri` solo se ve tras reconectar; el 1060, que `resources/read` no se llama aunque la capacidad de
-  interfaz se haya negociado. Ninguno de los cuatro puede resolverse desde el servidor.
-- **Caché de `tools/list`.** Si `MapAppEnabled` se activó con el conector ya agregado, hay que quitarlo y volver a agregarlo (o abrir una conversación nueva con el conector
-  reconectado) antes de probar.
-- **Registro de protocolo** (12.5): permite saber, desde el servidor, si el cliente anuncia soporte de aplicaciones y si llega a pedir el recurso.
-- **Alternativa si el cliente no admite sitios incrustados:** dibujar el mapa dentro de la propia vista, sin iframe anidado (teselas del visor mediante
-  `resourceDomains` y `connectDomains`). No se implementó: exige replicar la capa del visor y no está verificado que Claude respete esos dominios.
-
-### 12.5 Registro de protocolo (diagnóstico)
-
-Con `McpSettings::ProtocolLogEnabled` en `true`, cada pedido que llega al endpoint agrega una línea a `GetStorageCaches()/mcp/protocol.log`:
-
-```
-2026-11-17 10:42:07 200 initialize cliente=Anthropic/ClaudeAI/1.0.0 apps=si
-2026-11-17 10:42:07 202 notifications/initialized apps=no
-2026-11-17 10:42:08 200 tools/list apps=no
-2026-11-17 10:42:31 200 tools/call show_map apps=no
-2026-11-17 10:42:31 200 resources/read ui://poblaciones/mapa apps=no
-```
-
-- Formato: fecha y hora, estado HTTP y detalle. El detalle es el método, el nombre de la herramienta o el `uri` del recurso, y en `initialize` el nombre y la
-  versión del cliente. `apps=si` indica que el pedido anuncia la extensión `io.modelcontextprotocol/ui` en `capabilities.extensions` (o en `_meta`); en los pedidos
-  sin estado de la revisión moderna se informa en cada uno, y en la era con `initialize` solo en ese pedido.
-- Lectura: si `initialize` trae `apps=no`, el cliente no negocia aplicaciones y la vista no se va a pedir; si trae `apps=si` y luego de `tools/call show_map` no aparece
-  `resources/read`, el cliente no intenta montar la vista (issue 1060); si aparece `resources/read` y el mapa no se ve, el problema está en la etapa del cliente descrita en 12.4.
-- Solo se registran valores acotados: caracteres ASCII visibles, hasta 80. No se guardan argumentos de herramientas, ids ni direcciones IP.
-- El archivo se reinicia al superar 512 KiB (`McpProtocolLog::MAX_BYTES`) y se escribe con bloqueo exclusivo. Una falla de escritura interrumpe el pedido con el error
-  natural de PHP, no se ignora. Debe activarse solo mientras se diagnostica.
-
-**Verificado:** sintaxis y flujo de la página con un simulador (saludo, tamaño inicial, lista de orígenes permitidos vacía, ausente, con comodines y que no cubre el visor, botón de apertura, resultado con y sin mapa, pedidos del host, mensajes ajenos) y las pruebas
-del servidor y de la ruta. **Sin verificar:** el comportamiento del cliente real (por ejemplo, si reenvía `structuredContent` a la
-página, si respeta `frameDomains` y qué alto asigna), y que el servidor web del visor no envíe `X-Frame-Options` ni
-`frame-ancestors` que excluyan el origen del cliente (el código PHP no los define; la función «Insertar mapa» del visor supone que se
-puede enmarcar). Por eso queda apagado por omisión: se activa en desarrollo, se prueba con una consulta de cada herramienta y recién
-después en producción.

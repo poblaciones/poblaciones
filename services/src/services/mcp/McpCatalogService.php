@@ -3,7 +3,9 @@
 namespace helena\services\mcp;
 
 use helena\classes\App;
+use helena\db\frontend\MetadataModel;
 use helena\db\frontend\SnapshotSearchRegions;
+use helena\db\frontend\WorkModel;
 use helena\entities\frontend\metric\LevelInfo;
 use helena\entities\frontend\metric\VariableInfo;
 use helena\services\frontend\SelectedMetricService;
@@ -103,11 +105,30 @@ class McpCatalogService
 		];
 	}
 
-	public function DescribeIndicator(int $indicatorId): array
+	public function DescribeMap(string $reference): array
 	{
-		$indicator = $this->visibility->GetIndicator($indicatorId);
-		if ($indicator === null)
-			throw new McpToolException('El indicador ' . $indicatorId . ' no existe o no es público. Consultar get_catalog.');
+		$mapId = McpMapReference::Parse($reference, strval(App::Settings()->Map()->NAAN));
+		$indicators = $this->visibility->GetMapIndicators($mapId);
+		$work = (new WorkModel())->GetWork($mapId);
+		if ($work === null)
+			throw new McpToolException('La cartografía no tiene información publicada.');
+		$institutions = (new MetadataModel())->GetInstitutions($work['met_id']);
+		return [
+			'id' => $mapId,
+			'title' => $work['met_title'],
+			'authors' => $work['met_authors'],
+			'institutions' => array_column($institutions, 'ins_caption'),
+			'abstract' => $work['met_abstract'],
+			'url' => McpLinks::WorkPage($mapId),
+			'metadataUrl' => McpLinks::WorkMetadata($mapId),
+			'outsideCatalog' => !$this->visibility->IsWorkInCatalog($mapId),
+			'indicators' => $this->BuildCatalogIndicators($indicators)
+		];
+	}
+
+	public function DescribeIndicator(int $indicatorId, ?int $mapId): array
+	{
+		$indicator = $this->visibility->RequireIndicator($indicatorId, $mapId);
 		$selected = (new SelectedMetricService())->GetSelectedMetric($indicatorId, false);
 		if ($selected === null)
 			throw new McpToolException('El indicador ' . $indicatorId . ' no tiene información publicada.');
@@ -121,7 +142,9 @@ class McpCatalogService
 				$versions[] = $this->DescribeVersion($indicatorId, $selectedVersion, $versionPosition);
 			$versionPosition++;
 		}
-		return ['id' => $indicatorId, 'name' => $indicator['name'], 'versions' => $versions];
+		$outsideCatalog = $mapId !== null && !$this->visibility->IsWorkInCatalog($mapId);
+		return ['id' => $indicatorId, 'name' => $indicator['name'], 'mapId' => $mapId, 'outsideCatalog' => $outsideCatalog,
+			'versions' => $versions];
 	}
 
 	private function DescribeVersion(int $indicatorId, $selectedVersion, int $versionPosition): array
