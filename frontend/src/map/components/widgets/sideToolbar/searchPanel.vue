@@ -138,6 +138,7 @@ import CatalogTree from '@/map/classes/catalog/CatalogTree';
 import CatalogSearch from '@/map/classes/catalog/CatalogSearch';
 import SearchQuery from '@/map/classes/catalog/SearchQuery';
 import SearchResultRows from '@/map/classes/catalog/SearchResultRows';
+import { buildIndicatorInfo } from './selectorTooltips';
 import SearchResultSection from './searchResultSection.vue';
 import SearchMoreButton from './searchMoreButton.vue';
 
@@ -240,7 +241,7 @@ export default {
     },
     // El índice de palabras de cada catálogo se reconstruye solo al cambiar el catálogo.
     indicatorsSearch() {
-      return new CatalogSearch(new CatalogTree(this.indicators));
+      return new CatalogSearch(new CatalogTree(this.indicators), { RebuildInfo: buildIndicatorInfo });
     },
     boundariesSearch() {
       return new CatalogSearch(new CatalogTree(this.boundaries));

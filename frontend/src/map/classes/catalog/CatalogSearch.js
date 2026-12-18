@@ -6,9 +6,15 @@ import CatalogMatcher from './CatalogMatcher';
 
 export default CatalogSearch;
 
-function CatalogSearch(tree) {
+// options.RebuildInfo(item, container, parentName): reconstruye el Info del
+// tooltip de un indicador cuyas series se completaron al fusionar repetidos.
+function CatalogSearch(tree, options) {
 	this.tree = tree;
 	this.matcher = new CatalogMatcher();
+	this.rebuildInfo = null;
+	if (options && options.RebuildInfo) {
+		this.rebuildInfo = options.RebuildInfo;
+	}
 }
 
 // Hojas bajo `node` (o de todo el catálogo si es null) que coinciden con el
@@ -18,6 +24,11 @@ function CatalogSearch(tree) {
 // de variables del indicador (p. ej. un candidato). Un mismo
 // indicador puede figurar en varias categorías (p. ej. "más usados"), por lo
 // que se deduplica por Id conservando la primera aparición.
+//
+// En la búsqueda sobre todo el catálogo (node null), antes de deduplicar se
+// unen las series (Versions) de las apariciones de un mismo indicador: una
+// categoría como "Mis indicadores" trae solo las series de las cartografías
+// del usuario, pero al elegirlo se agregan todas las disponibles.
 //
 // Las coincidencias por keyword llevan además `keywordMatch` en el entry: el
 // resultado de CatalogMatcher.KeywordMatch, para que SearchResultRows pueda
@@ -32,7 +43,12 @@ CatalogSearch.prototype.FindItems = function (text, node) {
 	const byKeywords = [];
 	const byVariables = [];
 	const seen = Object.create(null);
-	const leaves = this.tree.Leaves(node);
+	let leaves = null;
+	if (node) {
+		leaves = this.tree.Leaves(node);
+	} else {
+		leaves = this.mergeSeriesOfRepeatedItems(this.tree.Leaves(null));
+	}
 	for (const entry of leaves) {
 		const subtitle = this.tree.ItemSubtitle(entry.item, entry.container);
 		const match = this.matcher.MatchItem(entry.item, query, subtitle);
@@ -100,3 +116,72 @@ CatalogSearch.prototype.FindBranches = function (text, node) {
 	}
 	return found.sort((a, b) => a.depth - b.depth);
 };
+
+// Devuelve las mismas hojas, pero cada indicador repetido en varias categorías
+// queda con la unión de sus series. Si la aparición más completa ya las
+// contiene todas se la devuelve tal cual; si no, una copia con las series que
+// faltan insertadas en orden creciente. No modifica los ítems del árbol.
+CatalogSearch.prototype.mergeSeriesOfRepeatedItems = function (leaves) {
+	const entriesById = Object.create(null);
+	for (const entry of leaves) {
+		const id = entry.item.Id;
+		if (id != null && Array.isArray(entry.item.Versions)) {
+			if (!entriesById[id]) {
+				entriesById[id] = [];
+			}
+			entriesById[id].push(entry);
+		}
+	}
+	const resolvedById = Object.create(null);
+	const ret = [];
+	for (const entry of leaves) {
+		const id = entry.item.Id;
+		let resolved = entry;
+		if (id != null && entriesById[id] && entriesById[id].length > 1) {
+			if (!resolvedById[id]) {
+				resolvedById[id] = this.mergeEntries(entriesById[id]);
+			}
+			resolved = resolvedById[id];
+		}
+		ret.push(resolved);
+	}
+	return ret;
+};
+
+CatalogSearch.prototype.mergeEntries = function (entries) {
+	let base = entries[0];
+	for (const entry of entries) {
+		if (entry.item.Versions.length > base.item.Versions.length) {
+			base = entry;
+		}
+	}
+	const knownVersionIds = new Set(base.item.Versions.map(v => v.Id));
+	const missingVersions = [];
+	for (const entry of entries) {
+		for (const version of entry.item.Versions) {
+			if (!knownVersionIds.has(version.Id)) {
+				knownVersionIds.add(version.Id);
+				missingVersions.push(version);
+			}
+		}
+	}
+	if (missingVersions.length === 0) {
+		return base;
+	}
+	const merged = Object.assign({}, base.item);
+	merged.Versions = base.item.Versions.concat(missingVersions).sort(compareVersionNames);
+	// Sin Subtitle propio, CatalogTree.ItemSubtitle lo recalcula desde Versions.
+	delete merged.Subtitle;
+	if (merged.Info) {
+		if (this.rebuildInfo) {
+			merged.Info = this.rebuildInfo(merged, base.container, null);
+		} else {
+			delete merged.Info;
+		}
+	}
+	return { item: merged, container: base.container };
+};
+
+function compareVersionNames(a, b) {
+	return String(a.Name).localeCompare(String(b.Name), 'es', { numeric: true });
+}

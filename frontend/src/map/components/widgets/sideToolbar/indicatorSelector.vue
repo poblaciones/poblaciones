@@ -354,6 +354,7 @@ import KeyboardAwareList from '@/map/classes/KeyboardAwareList';
 import CatalogTree from '@/map/classes/catalog/CatalogTree';
 import CatalogSearch from '@/map/classes/catalog/CatalogSearch';
 import SearchResultRows from '@/map/classes/catalog/SearchResultRows';
+import { buildIndicatorInfo } from './selectorTooltips';
 
 // Nodo virtual de la categoría "Delimitaciones" del panel Explorar. No es una
 // rama de `categories`: solo apila un nivel en el breadcrumb y conmuta el
@@ -694,7 +695,7 @@ export default {
       return new CatalogTree(this.categories);
     },
     catalogSearch() {
-      return new CatalogSearch(this.tree);
+      return new CatalogSearch(this.tree, { RebuildInfo: buildIndicatorInfo });
     },
     // Helper para armar el snippet de keyword match (compartido con el
     // searchPanel): cuando una hoja coincide por keyword y no por name,
