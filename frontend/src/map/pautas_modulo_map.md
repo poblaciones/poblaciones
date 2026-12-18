@@ -193,6 +193,14 @@ Los datos de tile traen por registro `FID`, `VID` (variable), `LID`
 para comparación, `ValueCompare`/`TotalCompare` (+ variantes Gap). El
 `DataShapeComposer` cruza datos y cartografía por `FID` (merge ordenado).
 
+**Categorías de variación (contrato con el servidor).** Con la comparación activa, el `LID` de cada área lo calcula el servidor
+(`MergeSnapshotsByDatasetModel`) y `Compare.GenerateComparableValueLabels` solo le pone nombre y color por id. Ambos lados deben
+usar los mismos cortes y el mismo signo (`actual − comparada`): si cambia `Compare.POINTS_SCALE`, hay que cambiar
+`POINTS_DELTA_SCALE` en el servidor y borrar las tablas matriz y las cachés (módulo de servicios, sección «Reglas de negocio e
+invariantes», punto 9). El orden de las categorías en el listado del panel de resumen es solo de presentación
+(`Compare.OrderForSummary`: aumentos arriba de «Sin cambios», disminuciones abajo); el gráfico del panel y la leyenda del mapa
+mantienen el orden por id.
+
 **Comparación de ubicaciones.** Los puntos siguen por deck.gl (`IsDeckGLLayer`) y no pasan al camino por tiles. Con la comparación
 activa, `ActiveMetric.GetMetricDataService` pide `GetMetricDataCompare` en lugar de `GetMetricData`, con el nivel de la otra serie en
 `p` (`CompareLevelForData()`); el servidor trae en `LID` la categoría de variación y el coloreo usa `ComparableValueLabels`

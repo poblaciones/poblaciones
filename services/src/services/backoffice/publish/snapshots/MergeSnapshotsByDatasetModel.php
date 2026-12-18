@@ -443,6 +443,29 @@ class MergeSnapshotsByDatasetModel
 			$columns[] = [$value2, 'double NULL', $t2 . '.' . $value2];
 	}
 
+	// Debe coincidir con Compare.POINTS_SCALE del visor: las etiquetas de las categorías se generan allá
+	// con estos mismos cortes, y la categoría se vincula por id.
+	const POINTS_DELTA_SCALE = 0.5;
+	const DELTA_CUTS = [-50, -20, -10, -5, -1, 1, 5, 10, 20, 50];
+	const DELTA_UPPER_LIMIT = 10000000;
+
+	private function BuildDeltaCutValues($useProportionalDelta)
+	{
+		$scale = self::POINTS_DELTA_SCALE;
+		if ($useProportionalDelta)
+			$scale = 1;
+
+		$values = [['vvl_id' => 1, 'vvl_value' => null]];
+		$id = 2;
+		foreach (self::DELTA_CUTS as $cut)
+		{
+			$values[] = ['vvl_id' => $id, 'vvl_value' => $cut * $scale];
+			$id++;
+		}
+		$values[] = ['vvl_id' => $id, 'vvl_value' => self::DELTA_UPPER_LIMIT];
+		return $values;
+	}
+
 	private function AddColumnsByVariablePair(&$columns, $variable1, $variable2, $sameDataset)
 	{
 		$t2 = ($sameDataset ? 't1' : 't2');
@@ -464,33 +487,19 @@ class MergeSnapshotsByDatasetModel
 		$value1ForSegmentation = $this->CalculateNormalizedFinalValueField($variable1, 't1.');
 		$value2ForSegmentation = $this->CalculateNormalizedFinalValueField($variable2, $t2 . '.');
 
-		if ($this->UseProportionalDelta($variable1))
+		$useProportionalDelta = $this->UseProportionalDelta($variable1);
+		if ($useProportionalDelta)
 		{
 			$value = 'CASE WHEN (' . $value2ForSegmentation . ') = 0 THEN NULL ELSE ('
 				. '((' . $value1ForSegmentation . ') / (' . $value2ForSegmentation . ')) * 100 - 100) END ';
 		}
 		else
 		{
-			$value = '(' . $value2ForSegmentation . ' - ' . $value1ForSegmentation . ')';
+			$value = '(' . $value1ForSegmentation . ' - ' . $value2ForSegmentation . ')';
 		}
-		;// Crea una variable para armar el case
 		$v = new Variable([], []);
 		$v->attributes['vsy_cut_mode'] = 'M';
-		$v->attributes['values'] = [];
-		$v->attributes['values'][] = ['vvl_id' => 1, 'vvl_value' => null];
-		$v->attributes['values'][] = ['vvl_id' => 2, 'vvl_value' => -50];
-		$v->attributes['values'][] = ['vvl_id' => 3, 'vvl_value' => -20];
-		$v->attributes['values'][] = ['vvl_id' => 4, 'vvl_value' => -10];
-		$v->attributes['values'][] = ['vvl_id' => 5, 'vvl_value' => -5];
-		$v->attributes['values'][] = ['vvl_id' => 6, 'vvl_value' => -1];
-		$v->attributes['values'][] = ['vvl_id' => 7, 'vvl_value' => 1];
-		$v->attributes['values'][] = ['vvl_id' => 8, 'vvl_value' => 5];
-		$v->attributes['values'][] = ['vvl_id' => 9, 'vvl_value' => 10];
-		$v->attributes['values'][] = ['vvl_id' => 10, 'vvl_value' => 20];
-		$v->attributes['values'][] = ['vvl_id' => 11, 'vvl_value' => 50];
-		$v->attributes['values'][] = ['vvl_id' => 12, 'vvl_value' => 10000000];
-		//echo $value;
-		//echo '<p>-----------------------------: ' . $value . '<p>';
+		$v->attributes['values'] = $this->BuildDeltaCutValues($useProportionalDelta);
 		$valueSelector = $v->CalculateVersionValueLabelId($value);
 		//echo ($valueSelector);
 		$columns[] = ['sna_' . $variable1->Id() . '_' . $variable2->Id() . '_value_label_id', 'int(11) NOT NULL', $valueSelector];

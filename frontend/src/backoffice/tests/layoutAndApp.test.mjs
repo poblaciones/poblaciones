@@ -187,6 +187,16 @@ it('CustomizePopup arranca cerrado, se abre con show y toma la cartografía actu
 	expect(vm.Work.Id).toBe(3);
 });
 
+it('CustomizePopup ofrece la solapa de recepción solo con UseAnnotations habilitado', () => {
+	const browser = setupBackoffice('P');
+	const vm = mountLite(CustomizePopup, {});
+	expect(vm.UseAnnotations).toBe(false);
+	browser.window.Context.Configuration.UseAnnotations = false;
+	expect(vm.UseAnnotations).toBe(false);
+	browser.window.Context.Configuration.UseAnnotations = true;
+	expect(vm.UseAnnotations).toBe(true);
+});
+
 it('MpDropdownButton y TitleBar definen sus propiedades por defecto', () => {
 	setupBackoffice('P');
 	const button = mountLite(MpDropdownButton, {});

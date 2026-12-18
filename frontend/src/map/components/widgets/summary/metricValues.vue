@@ -32,7 +32,7 @@
 						</div>
 					</td>
 				</tr>
-				<tr @click="clickLabel(label)" v-for="label in variableValueLabels" class="hand" :key="label.Id">
+				<tr @click="clickLabel(label)" v-for="label in displayedValueLabels" class="hand" :key="label.Id">
 					<template v-if="displayLabel(label)">
 						<template v-if="label.Visible" class="labelRow">
 							<td class="dataBox center">
@@ -151,6 +151,12 @@ export default {
 		},
 		variableValueLabels() {
 			return this.metric.getVariableValueLabels(this.variable);
+		},
+		displayedValueLabels() {
+			if (this.metric.Compare.Active) {
+				return this.metric.Compare.OrderForSummary(this.variableValueLabels);
+			}
+			return this.variableValueLabels;
 		},
 		showTotals() {
 			return this.variable.ShowSummaryTotals === 1 &&

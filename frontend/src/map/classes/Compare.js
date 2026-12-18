@@ -35,15 +35,15 @@ Compare.prototype.GenerateComparableValueLabels = function () {
 					};
 					this.AddComparableLabel(variable, null, "No disponible");
 					this.AddComparableLabel(variable, -50 * scale, "Disminuyó " + f(50) + unit + " o más", -50);
-					this.AddComparableLabel(variable, -20 * scale, "↗ " + f(20) + " a " + f(50) + unit, -20);
-					this.AddComparableLabel(variable, -10 * scale, "↗ " + f(10) + " a " + f(20) + unit, -10);
-					this.AddComparableLabel(variable, -5 * scale, "↗ " + f(5) + " a " + f(10) + unit, -5);
-					this.AddComparableLabel(variable, -1 * scale, "↗ " + f(1) + " a " + f(5) + unit, -1);
+					this.AddComparableLabel(variable, -20 * scale, "↘ " + f(20) + " a " + f(50) + unit, -20);
+					this.AddComparableLabel(variable, -10 * scale, "↘ " + f(10) + " a " + f(20) + unit, -10);
+					this.AddComparableLabel(variable, -5 * scale, "↘ " + f(5) + " a " + f(10) + unit, -5);
+					this.AddComparableLabel(variable, -1 * scale, "↘ " + f(1) + " a " + f(5) + unit, -1);
 					this.AddComparableLabel(variable, 1 * scale, "Sin cambios", 1);
-					this.AddComparableLabel(variable, 5 * scale, "↘ " + f(1) + " a " + f(5) + unit, 5);
-					this.AddComparableLabel(variable, 10 * scale, "↘ " + f(5) + " a " + f(10) + unit, 10);
-					this.AddComparableLabel(variable, 20 * scale, "↘ " + f(10) + " a " + f(20) + unit, 20);
-					this.AddComparableLabel(variable, 50 * scale, "↘ " + f(20) + " a " + f(50) + unit, 50);
+					this.AddComparableLabel(variable, 5 * scale, "↗ " + f(1) + " a " + f(5) + unit, 5);
+					this.AddComparableLabel(variable, 10 * scale, "↗ " + f(5) + " a " + f(10) + unit, 10);
+					this.AddComparableLabel(variable, 20 * scale, "↗ " + f(10) + " a " + f(20) + unit, 20);
+					this.AddComparableLabel(variable, 50 * scale, "↗ " + f(20) + " a " + f(50) + unit, 50);
 					this.AddComparableLabel(variable, 10000000, "Aumentó " + f(50) + unit + " o más", 10000000);
 				}
 			}
@@ -52,7 +52,8 @@ Compare.prototype.GenerateComparableValueLabels = function () {
 };
 
 // Una diferencia en puntos porcentuales se escala a la mitad: 25 pp pesan como un 50 % de variación, para que el
-// mapa no quede demasiado disperso.
+// mapa no quede demasiado disperso. Debe coincidir con POINTS_DELTA_SCALE de MergeSnapshotsByDatasetModel.php,
+// que es quien asigna la categoría (LID) de cada área.
 Compare.POINTS_SCALE = 0.5;
 
 // Con coma decimal (2,5), como se lee en castellano.
@@ -109,6 +110,21 @@ Compare.prototype.AddComparableLabel = function (variable, cut, caption, colorCu
 	variable.ComparableValueLabels.push(item);
 };
 
+
+// En el panel de resumen los aumentos van arriba de «Sin cambios» y las disminuciones abajo, como en el eje de un
+// gráfico. «No disponible» (sin corte) conserva su lugar al comienzo.
+Compare.prototype.OrderForSummary = function (labels) {
+	var unavailable = [];
+	var ranges = [];
+	for (var label of labels) {
+		if (label.Value === null) {
+			unavailable.push(label);
+		} else {
+			ranges.push(label);
+		}
+	}
+	return unavailable.concat(ranges.reverse());
+};
 
 Compare.prototype.SelectVersion = function (index) {
 	this.SelectedVersionIndex = index;

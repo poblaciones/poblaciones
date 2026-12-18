@@ -1,11 +1,16 @@
-v5.8 ()
-- - Servidor MCP
-- Fix conteo de usuarios únicos
+v5.9 (2026-12-18)
+- Variable en lista desplegable.
+- Coloreo para múltiples valores.
+- Expansión MCP a cartografías públicas pero no indexadas.
+
+v5.8 (2026-12-02)
+- Servidor MCP.
+- Fix conteo de usuarios únicos.
 - Capas base parametrizables desde configuración.
 - Capas base parametrizables por cartografía.
 - Comparación de atributos en mapas de puntos
 - Mejoras para capas de puntos multinivel.
--
+
 v5.7 (2026-11-05)
 - Cálculo de columnas.
 - Se reagrega agregar variable al diccionario.

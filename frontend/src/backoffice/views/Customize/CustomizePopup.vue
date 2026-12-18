@@ -16,7 +16,7 @@
 					<md-tab md-label="Indicadores adicionales">
 						<metrics section="extra" />
 					</md-tab>
-					<md-tab md-label="Recepción">
+					<md-tab v-if="UseAnnotations" md-label="Recepción">
 						<reception />
 					</md-tab>
 				</md-tabs>
@@ -40,7 +40,8 @@ export default {
 		return { open: false };
 	},
 	computed: {
-		Work() { return window.Context.CurrentWork; }
+		Work() { return window.Context.CurrentWork; },
+		UseAnnotations() { return window.Context.Configuration.UseAnnotations === true; }
 	},
 	methods: {
 		show() { this.open = true; }

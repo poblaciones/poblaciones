@@ -103,9 +103,10 @@
 	max-width: 340px;
 }
 
-.mp-menu--wrap > li > a {
-	white-space: normal;
-}
+	.mp-menu--wrap > li > a {
+		white-space: normal;
+		text-wrap: balance;
+	}
 
 /* Pie del menú (slot footer): controles que afectan a todo el menú. */
 .mp-menu__footer {

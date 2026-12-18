@@ -283,6 +283,11 @@ restringida (privada o con enlace), la respuesta no se cachea en el cliente (se 
    El código no puede repetirse dentro de un dataset (se valida al publicar). `MarkComparableVariables` agrupa los `D` por nombre
    de nivel y los `L`/`S` por tipo, sin mezclarlos. Un nivel estándar solo se marca comparable si su geografía coincide con la del
    otro o hay tuplas entre ambas (`HasGeographyRelation`): sin equivalencias, el visor no lo ofrece.
+   La categoría de variación (`sna_<v1>_<v2>_value_label_id`) la fija `MergeSnapshotsByDatasetModel::AddColumnsByVariablePair` con
+   cortes fijos; el visor les da nombre y color por id (`Compare.js`), de modo que ambos deben coincidir. El delta es `actual −
+   comparada` y, si es en puntos porcentuales, los cortes se multiplican por `POINTS_DELTA_SCALE` (igual a `Compare.POINTS_SCALE`).
+   Cambiar cortes, signo o escala exige borrar las tablas matriz (`CleanMatrixTables`) y las cachés de indicadores
+   (`CleanAllMetricCaches`), ambas desde `/logs/caches`: las tablas ya generadas conservan las categorías anteriores.
 10. **Si el tamaño de bloque de etiquetas o de datos que pide el cliente difiere de la configuración**, el servidor responde con
     un error que pide recargar el mapa.
 11. **Un recorte circular no usa caché del servidor** (datos por tile y datos de indicador).

@@ -237,7 +237,8 @@ y `Paletas.vue` (la página).
 ## 14. Recepción de comentarios
 
 Solapa «Recepción» del popup «Personalizar» (`views/Customize/Reception.vue`, la quinta junto a posición de inicio,
-indicadores y capas base). Muestra tres controles sobre la política de la cartografía: **Habilitar recepción**,
+indicadores y capas base). La solapa solo se ofrece si el servidor informa `Configuration.UseAnnotations` (ajuste `UseAnnotations`
+de `MapSettings`, publicado por `backoffice/ConfigurationService`); deshabilitado, no aparece. Muestra tres controles sobre la política de la cartografía: **Habilitar recepción**,
 **Tipos habilitados** (puntos y comentarios por defecto; líneas y polígonos opcionales) y **Aviso por correo**.
 
 - Carga con `ActiveWork.GetReception` (`GET /services/backoffice/GetWorkReception`) y guarda cada cambio con
