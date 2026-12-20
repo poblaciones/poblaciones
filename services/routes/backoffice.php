@@ -30,6 +30,7 @@ if (App::Settings()->Servers()->IsTransactionServerRequest())
 	require_once('backoffice/datasetColumns.php');
 	require_once('backoffice/metadata.php');
 	require_once('backoffice/georeference.php');
+	require_once('backoffice/summarize.php');
 	require_once('backoffice/import.php');
 	require_once('backoffice/test.php');
 

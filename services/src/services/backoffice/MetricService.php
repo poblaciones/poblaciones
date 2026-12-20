@@ -24,9 +24,14 @@ use helena\services\backoffice\publish\snapshots\Variable;
 
 class MetricService extends BaseService
 {
-	public function CreateMetricByVariable($dataset, $caption, $variable)
+	// $versionCaption: edición del indicador; si es null se usa el año actual.
+	public function CreateMetricByVariable($dataset, $caption, $variable, $versionCaption = null)
 	{
 		$level = $this->GetNewMetricVersionLevel();
+		if ($versionCaption !== null)
+		{
+			$level->getMetricVersion()->setCaption($versionCaption);
+		}
 		$level->setDataset($dataset);
 
 		$version = $level->getMetricVersion();
@@ -366,11 +371,11 @@ class MetricService extends BaseService
 		return $ret;
 	}
 
-	public function CreateDefaultMetric($dataset, $caption)
+	public function CreateDefaultMetric($dataset, $caption, $versionCaption = null)
 	{
 		// Crea la variable default
 		$variable = $this->GetNewSimpleCountVariable();
-		$this->CreateMetricByVariable($dataset, $caption, $variable);
+		$this->CreateMetricByVariable($dataset, $caption, $variable, $versionCaption);
 	}
 
 	public function UpdateMetricVersionLevel($datasetId, $level)
@@ -380,6 +385,7 @@ class MetricService extends BaseService
 		$this->ValidateUpdate($metricVersion);
 
 		$metric = $metricVersion->getMetric();
+		$this->EnsureUniqueTagForNewMetric($metric);
 		$dataset = App::Orm()->find(entities\DraftDataset::class, $datasetId);
 		$this->SaveMetricLevel($dataset, $level, $metric, $metricVersion);
 
@@ -391,6 +397,25 @@ class MetricService extends BaseService
 									'MetricVersionId' => $level->getMetricVersion()->getId(),
 									'MetricId' => $level->getMetricVersion()->getMetric()->getId(),
 									'Variables' => []);
+	}
+
+	// Un indicador nuevo (por ejemplo, al desvincular una versión) llega con el tag del original,
+	// pero el tag es único: se le agrega _1, _2, etc. hasta que no exista.
+	private function EnsureUniqueTagForNewMetric($metric)
+	{
+		$isNew = ($metric->getId() === null || $metric->getId() === 0);
+		$baseTag = $metric->getTag();
+		if ($isNew && $baseTag !== null && $baseTag !== '')
+		{
+			$tag = $baseTag;
+			$suffix = 1;
+			while (App::Db()->fetchScalarInt("SELECT COUNT(*) FROM draft_metric WHERE mtr_tag = ?", array($tag)) > 0)
+			{
+				$tag = $baseTag . '_' . $suffix;
+				$suffix++;
+			}
+			$metric->setTag($tag);
+		}
 	}
 
 	public function UpdateVariable($datasetId, $level, $variable)

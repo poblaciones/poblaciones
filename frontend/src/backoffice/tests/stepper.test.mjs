@@ -302,3 +302,28 @@ it('un fallo de red muestra el error con el mensaje del servidor', async () => {
 	expect(vm.errorDetail).toBe('Network Error');
 	expect(browser.window.Context.ErrorSignaled.value).toBe(1);
 });
+
+describe('Stepper: modo solo local');
+
+it('sin startUrl ejecuta únicamente los pasos de cliente, sin consultar al servidor, y completa', async () => {
+	const { vm } = mountStepper({});
+	let executed = 0;
+	vm.startUrl = '';
+	vm.clientSteps = [{ status: 'Local', container: {}, do() { executed++; return Promise.resolve(); } }];
+	await vm.Start();
+	expect(executed).toBe(1);
+	expect(axios.calls).toHaveLength(0);
+	expect(vm.complete).toBeTruthy();
+});
+
+it('sin startUrl, si un paso de cliente falla, muestra el error y no completa', async () => {
+	const { vm } = mountStepper({});
+	vm.startUrl = '';
+	vm.clientSteps = [{ status: 'Local', container: {}, do() { return Promise.reject(new Error('falla local')); } }];
+	await captureConsoleAsync(async function () {
+		vm.Start();
+		await flushPromises();
+	});
+	expect(vm.complete).toBeFalsy();
+	expect(vm.errorDetail).toBe('falla local');
+});

@@ -661,8 +661,8 @@ export default {
 							{ value: 'Puntos', key: 11 }];
 		},
 		multiplePatterns() {
-			return [{ value: 'Semáforo', key: 2 },
-							{ value: 'Densidad', key: 13 }].filter(this.isOfferedMultiplePattern);
+			return [{ value: 'Densidad', key: 13 },
+							{ value: 'Semáforo', key: 2 }].filter(this.isOfferedMultiplePattern);
 		}
 	},
 	components: {

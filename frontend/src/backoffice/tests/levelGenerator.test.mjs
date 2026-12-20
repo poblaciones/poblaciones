@@ -177,3 +177,119 @@ it('con variables sin homónima avisa con el detalle de cada una y completa igua
 	expect(message.includes("La variable 'region' correspondiente al criterio de corte")).toBeTruthy();
 	expect(message.endsWith('\n\nProcure revisar las definiciones de variables para este nivel.')).toBeTruthy();
 });
+
+describe('LevelGenerator: SummarizeLevels');
+
+function makeVariable(overrides) {
+	const base = {
+		Data: 'O', Normalization: null, FilterValue: null,
+		DataColumn: makeColumn('edad'), NormalizationColumn: null,
+		Symbology: { Id: 1, CutMode: 'T', CutColumn: null, SequenceColumn: null },
+		Values: [],
+	};
+	return Object.assign(base, overrides);
+}
+
+function makeLevel(caption, variables) {
+	return { MetricVersion: { Caption: '', Metric: { Caption: caption } }, Variables: variables };
+}
+
+it('FindVariableBlocker detecta conteo, filtro y columnas ausentes', () => {
+	const generator = new LevelGenerator(makeDatasetDouble(['edad']));
+	generator.RowCountIsMeaningful = false;
+	expect(generator.FindVariableBlocker(makeVariable({}))).toBeNull();
+	expect(generator.FindVariableBlocker(makeVariable({ Data: 'N' })).includes('conteo')).toBeTruthy();
+	expect(generator.FindVariableBlocker(makeVariable({ FilterValue: 3 })).includes('categoría')).toBeTruthy();
+	expect(generator.FindVariableBlocker(makeVariable({ NormalizationColumn: makeColumn('total') })).includes("'total'")).toBeTruthy();
+});
+
+it('la columna de corte solo cuenta cuando el modo de corte es por variable', () => {
+	const generator = new LevelGenerator(makeDatasetDouble(['edad']));
+	const ignored = makeVariable({ Symbology: { Id: 1, CutMode: 'T', CutColumn: makeColumn('region'), SequenceColumn: null } });
+	const used = makeVariable({ Symbology: { Id: 1, CutMode: 'V', CutColumn: makeColumn('region'), SequenceColumn: null } });
+	expect(generator.FindVariableBlocker(ignored)).toBeNull();
+	expect(generator.FindVariableBlocker(used).includes("'region'")).toBeTruthy();
+});
+
+it('traslada las variables posibles de cada nivel y omite las demás, informando los cortes fijos', async () => {
+	const browser = setupBackoffice();
+	installFactory(browser);
+	const dataset = makeDatasetDouble(['edad']);
+	const generator = new LevelGenerator(dataset);
+	const source = {
+		properties: { Type: 'L' },
+		MetricVersionLevels: [
+			makeLevel('Edad', [makeVariable({})]),
+			makeLevel('Mixto', [makeVariable({ Caption: 'Sirve', IsDefault: false }), makeVariable({ Caption: 'No sirve', Data: 'N', Normalization: 'P' })]),
+			makeLevel('Cortes fijos', [makeVariable({ Symbology: { Id: 2, CutMode: 'M', CutColumn: null, SequenceColumn: null } })]),
+			makeLevel('Imposible', [makeVariable({ FilterValue: 3 })]),
+		],
+	};
+	const result = await generator.SummarizeLevels(source, true);
+	expect(result.created).toEqual(['Edad', 'Mixto', 'Cortes fijos']);
+	expect(result.partial).toHaveLength(1);
+	expect(result.partial[0].caption).toBe('Mixto');
+	expect(result.partial[0].omitted[0].caption).toBe('No sirve');
+	expect(result.skipped.map(function (item) { return item.caption; })).toEqual(['Imposible']);
+	expect(result.fixedCuts).toEqual(['Cortes fijos']);
+	expect(dataset.calls.filter(function (call) { return call[0] === 'UpdateMetricVersionLevel'; })).toHaveLength(3);
+});
+
+it('si la variable por defecto se omite, la primera que queda pasa a ser la por defecto', async () => {
+	const browser = setupBackoffice();
+	installFactory(browser);
+	const dataset = makeDatasetDouble(['edad']);
+	const generator = new LevelGenerator(dataset);
+	const source = {
+		properties: { Type: 'L' },
+		MetricVersionLevels: [makeLevel('Mixto', [makeVariable({ IsDefault: true, FilterValue: 3 }), makeVariable({ IsDefault: false })])],
+	};
+	await generator.SummarizeLevels(source);
+	const saved = dataset.calls.filter(function (call) { return call[0] === 'RegenAndSaveAllLevelVariables'; })[0][1];
+	expect(saved.Variables).toHaveLength(1);
+	expect(saved.Variables[0].IsDefault).toBeTruthy();
+});
+
+it('con un origen de ubicaciones, un nivel de conteos simples queda incluido en Cantidad y uno con otra normalización se omite', async () => {
+	const browser = setupBackoffice();
+	installFactory(browser);
+	const generator = new LevelGenerator(makeDatasetDouble(['edad']));
+	const source = {
+		properties: { Type: 'S' },
+		MetricVersionLevels: [
+			makeLevel('Simple', [makeVariable({ Data: 'N' })]),
+			makeLevel('Normalizado', [makeVariable({ Data: 'N', Normalization: 'P' })]),
+		],
+	};
+	const result = await generator.SummarizeLevels(source, true);
+	expect(result.subsumed).toEqual(['Simple']);
+	expect(result.skipped).toHaveLength(1);
+	expect(result.skipped[0].caption).toBe('Normalizado');
+});
+
+it('con un origen por códigos los conteos se trasladan como cualquier otro indicador', async () => {
+	const browser = setupBackoffice();
+	installFactory(browser);
+	const dataset = makeDatasetDouble(['edad']);
+	const generator = new LevelGenerator(dataset);
+	const source = {
+		properties: { Type: 'D' },
+		MetricVersionLevels: [makeLevel('Conteo', [makeVariable({ Data: 'N' })])],
+	};
+	const result = await generator.SummarizeLevels(source);
+	expect(result.created).toEqual(['Conteo']);
+	expect(result.subsumed).toHaveLength(0);
+});
+
+it('sin la columna de cantidad, un conteo simple de un origen de ubicaciones se omite en lugar de quedar incluido', async () => {
+	const browser = setupBackoffice();
+	installFactory(browser);
+	const generator = new LevelGenerator(makeDatasetDouble(['edad']));
+	const source = {
+		properties: { Type: 'L' },
+		MetricVersionLevels: [makeLevel('Simple', [makeVariable({ Data: 'N' })])],
+	};
+	const result = await generator.SummarizeLevels(source, false);
+	expect(result.subsumed).toHaveLength(0);
+	expect(result.skipped.map(function (item) { return item.caption; })).toEqual(['Simple']);
+});

@@ -901,8 +901,8 @@ ActiveMetric.prototype.getValidSimplePatterns = function () {
 ActiveMetric.prototype.getValidMultiplePatterns = function () {
 	var ret = [];
 	if (this.SupportsMultiplePatterns(this.SelectedVariable())) {
-		ret.push({ Key: ActiveMetric.SEMAPHORE_PATTERN, Caption: 'Semáforo' });
 		ret.push({ Key: ActiveMetric.DENSITY_PATTERN, Caption: 'Densidad' });
+		ret.push({ Key: ActiveMetric.SEMAPHORE_PATTERN, Caption: 'Semáforo' });
 	}
 	return ret;
 };

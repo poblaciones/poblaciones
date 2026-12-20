@@ -486,6 +486,24 @@ ActiveDataset.prototype.GetMultiGeoreferenceByCodesUrl = function () {
 	return window.host + '/services/backoffice/CreateMultiGeoreferenceByCodes';
 };
 
+ActiveDataset.prototype.GetStartSummarizeUrl = function () {
+	return window.host + '/services/backoffice/StartSummarize';
+};
+
+ActiveDataset.prototype.GetStepSummarizeUrl = function () {
+	return window.host + '/services/backoffice/StepSummarize';
+};
+
+ActiveDataset.prototype.AddSummarizeIndicators = function (quantityColumnId, addDefaultCount, quantityCaption, sourceDatasetId) {
+	this.Work.WorkChanged();
+	var flag = '0';
+	if (addDefaultCount) {
+		flag = '1';
+	}
+	return axiosClient.getPromise(window.host + '/services/backoffice/AddSummarizeIndicators',
+		{ k: this.properties.Id, q: quantityColumnId, d: flag, n: quantityCaption, s: sourceDatasetId }, 'crear los indicadores del dataset sumarizado');
+};
+
 ActiveDataset.prototype.GetMultiGeoreferenceByShapesUrl = function () {
 	return window.host + '/services/backoffice/CreateMultiGeoreferenceByShapes';
 };

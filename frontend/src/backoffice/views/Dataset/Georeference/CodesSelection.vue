@@ -25,6 +25,7 @@
 import ValuesPopup from './../ValuesPopup.vue';
 import ErrorsPopup from './ErrorsPopup.vue';
 import f from '@/backoffice/classes/Formatter';
+import GeographyOrder from '@/backoffice/classes/GeographyOrder';
 
 export default {
 	name: 'CodesSelection',
@@ -44,7 +45,7 @@ export default {
 		var loc = this;
 		window.Context.Geographies.GetAll(function(data) {
 			// Los ordena para el combo
-			var sorted = loc.ResolveRootCaptions(data);
+			var sorted = GeographyOrder.SortCopies(data);
 			loc.geographies = sorted;
 			});
 	},
@@ -72,36 +73,7 @@ export default {
 			}
 		},
 		ResolveRootCaptions(list) {
-			var ret = [];
-			// Marca a los que tienen padres y etiqueta de root
-			for (var n = 0; n < list.length; n++) {
-				if (list[n].RootCaption !== null && list[n].ParentId !== null) {
-					list[n].ParentId = 0;
-				}
-			}
-			// Pone a los de nivel cero
-			for(var n = 0; n < list.length; n++) {
-				if (list[n].ParentId === null) {
-						this.classifyChildrenRecursive(ret, list[n], list, list[n]);
-				}
-			}
-			// Pone al final a los que tienen padres y etiqueta de root
-			for (var n = 0; n < list.length; n++) {
-				if (list[n].ParentId === 0) {
-					this.classifyChildrenRecursive(ret, list[n], list, list[n]);
-				}
-			}
-			return ret;
-		},
-		classifyChildrenRecursive(ret, root, list, promotedParent) {
-			ret.push(promotedParent);
-			for(var n = 0; n < list.length; n++) {
-				if (list[n].ParentId === promotedParent.Id) {
-					// Se fija si hay un grupo donde ponerse...
-					list[n].RootCaption = root.RootCaption;
-					this.classifyChildrenRecursive(ret, root, list, list[n]);
-				}
-			}
+			return GeographyOrder.ResolveRootCaptions(list);
 		},
 		valuesOnClick(geographyId) {
 			// abre popup con los valores de esa geografía

@@ -97,8 +97,12 @@ export default {
 			loc.completedPromise = null;
 			// Inicia la nevagación
 			var ret = new Promise(function (success, reject) {
-				loc.Navigate(loc.startUrl, loc.args);
 				loc.completedPromise = success;
+				if (loc.startUrl === '') {
+					loc.RunLocalSteps();
+				} else {
+					loc.Navigate(loc.startUrl, loc.args);
+				}
 			});
 			return ret;
 		},
@@ -186,13 +190,7 @@ export default {
 					loc.result = res.data.stepperResult;
 				}
 				if (res.data.done) {
-					loc.IterateLocalSteps().then(function () {
-						loc.ShowCompleted();
-					}).catch(function (error) {
-						var errorText = loc.formatError(error);
-						loc.ShowError(errorText);
-						err.err('Stepper', error);
-					});
+					loc.RunLocalSteps();
 				} else {
 					loc.totalSteps = res.data.totalSteps;
 					loc.totalSlices = res.data.totalSlices;
@@ -214,6 +212,17 @@ export default {
 						err.err('Stepper', error);
 					}
 				}
+			}).catch(function (error) {
+				var errorText = loc.formatError(error);
+				loc.ShowError(errorText);
+				err.err('Stepper', error);
+			});
+		},
+		// Ejecuta los pasos de cliente y completa el stepper. Sin startUrl, es el único tramo del proceso.
+		RunLocalSteps() {
+			let loc = this;
+			this.IterateLocalSteps().then(function () {
+				loc.ShowCompleted();
 			}).catch(function (error) {
 				var errorText = loc.formatError(error);
 				loc.ShowError(errorText);

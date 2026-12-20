@@ -27,6 +27,11 @@
 												<md-tooltip md-direction="bottom">Duplicar dataset</md-tooltip>
 											</md-button>
 
+											<md-button v-if="canSummarize" class="md-icon-button" @click="summarize">
+												<md-icon>account_tree</md-icon>
+												<md-tooltip md-direction="bottom">Sumarizar dataset</md-tooltip>
+											</md-button>
+
 											<md-button class="md-icon-button" @click="deleteDataset">
 												<md-icon>delete</md-icon>
 												<md-tooltip md-direction="bottom">Eliminar dataset</md-tooltip>
@@ -130,6 +135,7 @@
 				</div>
 			</div>
 		</div>
+		<summarize-popup ref="summarizePopup"></summarize-popup>
 		<md-dialog-prompt class="mp-dialog-lg"
 				:md-active.sync="activateSaveAs"
 				v-model="newDatasetName"
@@ -151,6 +157,8 @@ import MetricsTab from './../Metric/MetricsTab.vue';
 import MultilevelTab from './MultilevelTab.vue';
 import GeoreferenceTab from './Georeference/GeoreferenceTab.vue';
 import ImportPopup from "./ImportPopup";
+import SummarizePopup from "./SummarizePopup.vue";
+import SummarizeRules from '@/backoffice/classes/SummarizeRules';
 
 export default {
 	name: 'datasets',
@@ -158,6 +166,7 @@ export default {
 		DataTab,
 		IdentityTab,
 		ImportPopup,
+		SummarizePopup,
 		MultilevelTab,
 		MetricsTab,
 		GeoreferenceTab
@@ -165,9 +174,14 @@ export default {
 	mounted() {
 		var datasetId = this.$route.params.datasetId;
 		window.Db.BindDataset(datasetId);
+		var loc = this;
+		window.Context.Geographies.GetAll(function () {
+			loc.geographiesLoaded = true;
+		});
 	},
 	data() {
 		return {
+			geographiesLoaded: false,
 			activateSaveAs: false,
 			newDatasetName: ''
 			};
@@ -179,8 +193,17 @@ export default {
 		Work() {
 			return window.Context.CurrentWork;
 		},
+		canSummarize() {
+			if (!this.Dataset || !this.geographiesLoaded) {
+				return false;
+			}
+			return SummarizeRules.CanSummarize(this.Dataset, window.Context.Geographies.list);
+		}
 	},
 	methods: {
+		summarize() {
+			this.$refs.summarizePopup.show();
+		},
 		EnsureColumns() {
 			if (this.Dataset) {
 				this.$refs.invoker.doMessage('Obteniendo información del dataset', this.Dataset,
@@ -315,7 +338,9 @@ export default {
 		border-radius: 25px;
 		padding: 0px;
 		padding-left: 6px;
-		width: 105px;
+		width: auto;
+		white-space: nowrap;
+		padding-right: 6px;
 		float: right;
 	}
 </style>

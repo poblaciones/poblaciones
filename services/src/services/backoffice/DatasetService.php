@@ -673,6 +673,7 @@ class DatasetService extends DbSession
 			App::Db()->dropTable($tableName);
 			App::Db()->dropTable($tableName . '_errors');
 			App::Db()->dropTable($tableName . '_retry');
+			App::Db()->dropTable($tableName . '_summarize');
 		}
 		$unregister = new DatasetTable();
 		$unregister->UnregisterTable($tableName);
