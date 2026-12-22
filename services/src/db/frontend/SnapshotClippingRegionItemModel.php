@@ -43,14 +43,10 @@ class SnapshotClippingRegionItemModel extends BaseModel
 		Profiling::BeginTimer();
 		$params = array();
 		$coordinate->ToParams($params);
+		$limit = "LIMIT 1";
 		if ($sizeThreshold !== -1)
 		{
-			$sizeFilter = ' AND (SELECT GeometryAreaSphere(cli_geometry_r1) FROM clipping_region_item
-																WHERE cgv_clipping_region_item_id = cli_id) > ' . $sizeThreshold	;
-		}
-		else
-		{
-			$sizeFilter = '';
+			$limit = "";
 		}
 		$nameFields = "";
 		$nameJoins = "";
@@ -67,12 +63,33 @@ class SnapshotClippingRegionItemModel extends BaseModel
 			" FROM snapshot_geography_item JOIN snapshot_clipping_region_item_geography_item ON cgv_geography_item_id = giw_geography_item_id "
 			. $nameJoins .
 			"WHERE ST_CONTAINS(giw_geometry_r3 , POINT(?, ?)) AND giw_geography_is_tracking_level = 1 ".
-			$sizeFilter .
-			" ORDER BY cgv_clipping_region_priority DESC ".
-			"LIMIT 1";
-		$ret = App::Db()->fetchAssoc($sql, $params);
+			" ORDER BY cgv_clipping_region_priority DESC " . $limit;
+		if ($sizeThreshold === -1)
+		{
+			$ret = App::Db()->fetchAssoc($sql, $params);
+		}
+		else
+		{
+			$ret = $this->GetFirstItemLargerThan(App::Db()->fetchAll($sql, $params), $sizeThreshold);
+		}
 		Profiling::EndTimer();
 		return $ret;
+	}
+
+	// El área se mide solo en los candidatos, en orden de prioridad. Medirla dentro de la consulta
+	// obliga a calcular la geometría de todos los ítems que contienen el punto (más de 1 s en producción).
+	private function GetFirstItemLargerThan($items, $sizeThreshold)
+	{
+		foreach ($items as $item)
+		{
+			$area = App::Db()->fetchScalarNullable("SELECT GeometryAreaSphere(cli_geometry_r1) FROM clipping_region_item WHERE cli_id = ?",
+				array($item['Id']));
+			if ($area !== null && $area > $sizeThreshold)
+			{
+				return $item;
+			}
+		}
+		return null;
 	}
 
 	// Item de recorte de mayor prioridad que contiene el punto. STRAIGHT_JOIN

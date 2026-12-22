@@ -1,8 +1,5 @@
 import dom from '@/common/framework/dom';
 
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
-
 	HTMLCanvasElement.prototype.getContext = function (origFn) {
 	return function (type, attribs) {
 	attribs = attribs || {};
@@ -12,6 +9,13 @@ import jsPDF from 'jspdf';
 	}(HTMLCanvasElement.prototype.getContext);
 
 export default MapExport;
+
+// Se descargan al exportar: pesan en el arranque del visor y casi nadie exporta.
+function loadHtml2canvas() {
+	return import(/* webpackChunkName: "export-image" */ 'html2canvas').then(function (module) {
+		return module.default;
+	});
+}
 
 function MapExport(currentWork) {
 	this.imageFormat = '';
@@ -76,6 +80,13 @@ MapExport.prototype.postImage = function (canvas) {
 };
 
 MapExport.prototype.generatePdf = function (canvas) {
+	var loc = this;
+	return import(/* webpackChunkName: "export-pdf" */ 'jspdf').then(function (module) {
+		loc.savePdf(module.default, canvas);
+	});
+};
+
+MapExport.prototype.savePdf = function (jsPDF, canvas) {
 			var img = canvas.toDataURL('image/jpeg');
 			var orientation;
 			var imgHeightMax;
@@ -147,6 +158,7 @@ MapExport.prototype.ExportPreview = function () {
 
 MapExport.prototype.prepareMapAndExport = function (exportFunction, scale, previewExport = false) {
 	var loc = this;
+	var html2canvasLoaded = loadHtml2canvas();
 	if (!previewExport) {
 		window.Popups.WaitMessage.show('Completando información del mapa ...');
 	}
@@ -257,7 +269,9 @@ MapExport.prototype.prepareMapAndExport = function (exportFunction, scale, previ
 				attributesByClass = attributesByClass.concat(hideSecond);
 
 				/////
-				html2canvas(panSummary, { useCORS: true, scale: scale, ignoreElements: loc.ignoreFilter }).then(function (canvasPanRight) {
+				html2canvasLoaded.then(function (html2canvas) {
+					return html2canvas(panSummary, { useCORS: true, scale: scale, ignoreElements: loc.ignoreFilter });
+				}).then(function (canvasPanRight) {
 					var divPanel = null;
 
 					dom.setStyleAttributesByList(hideSecond3);
@@ -269,11 +283,13 @@ MapExport.prototype.prepareMapAndExport = function (exportFunction, scale, previ
 					return window.SegMap.SetTimeout(50).then(function () {
 				/////
 						var ele = (previewExport ? panMain : document.body);
-						return html2canvas(ele, {
-							useCORS: true, scale: scale,
-							ignoreElements: loc.ignoreFilter
+						return html2canvasLoaded.then(function (html2canvas) {
+							return html2canvas(ele, {
+								useCORS: true, scale: scale,
+								ignoreElements: loc.ignoreFilter
+							});
 						}).then(function (canvasBody) {
-							exportFunction.apply(loc, [canvasBody]);
+							var exported = exportFunction.apply(loc, [canvasBody]);
 
 							if (!previewExport) {
 								loc.restoreInteractiveElements(addClasses, attributesByClass);
@@ -289,6 +305,7 @@ MapExport.prototype.prepareMapAndExport = function (exportFunction, scale, previ
 							if (divPanel) {
 								divPanel.parentNode.removeChild(divPanel);
 							}
+							return exported;
 						}).finally(function () { window.Popups.WaitMessage.close(); });
 					});
 				});

@@ -6,7 +6,6 @@ import color from '@/common/framework/color';
 import FeatureSelector from './FeatureSelector';
 import err from '@/common/framework/err';
 import h from '@/map/js/helper';
-import { setTimeout } from 'core-js';
 import L from 'leaflet';
 import Ldraw from 'leaflet-draw';
 import arr from '@/common/framework/arr';

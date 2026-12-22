@@ -1,3 +1,6 @@
+mejoras a generación de documentación.
+sumarización en datasets.
+
 v5.9 (2026-12-18)
 - Variable en lista desplegable.
 - Coloreo para múltiples valores.

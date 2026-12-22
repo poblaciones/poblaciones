@@ -4,8 +4,8 @@ LATITUDE_COLUMN = "Latitud"
 LONGITUDE_COLUMN = "Longitud"
 
 
-def load_georeferenced_cartography(user, title, dataset_name, csv_path):
-    """Crea una cartografía con un dataset importado desde una planilla y lo georreferencia por Latitud y Longitud.
+def load_imported_cartography(user, title, dataset_name, csv_path):
+    """Crea una cartografía con un dataset importado desde una planilla, sin georreferenciarlo.
 
     Empieza eliminando una cartografía del mismo título que haya quedado de una corrida interrumpida.
     """
@@ -16,6 +16,14 @@ def load_georeferenced_cartography(user, title, dataset_name, csv_path):
         user.create_dataset(dataset_name)
     with user.task("Importación de la planilla"):
         user.import_file(csv_path)
+
+
+def load_georeferenced_cartography(user, title, dataset_name, csv_path):
+    """Crea una cartografía con un dataset importado desde una planilla y lo georreferencia por Latitud y Longitud.
+
+    Empieza eliminando una cartografía del mismo título que haya quedado de una corrida interrumpida.
+    """
+    load_imported_cartography(user, title, dataset_name, csv_path)
     with user.task("Georreferenciación"):
         user.georeference(LATITUDE_COLUMN, LONGITUDE_COLUMN)
 

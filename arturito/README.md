@@ -20,6 +20,10 @@ Los verbos del adaptador están repartidos por tema:
 | `adaptador/session.py` | Visor (abrir, Explorar, Filtrar, buscador, mapa) e ingreso |
 | `adaptador/consulta.py` | Zonas (elegir, sumar, quitar), indicadores, tabla (categorías, medidas, ediciones) y enlaces de la vista |
 | `adaptador/carga.py` | Lista de cartografías, alta, dataset, importación, georreferenciación, publicación y eliminación |
+| `adaptador/edicion.py` | Grilla del dataset, menú de columna, ventana «Variable», diccionario, avisos nativos (`alert`) y recarga |
+| `adaptador/etiquetas.py` | Ventana «Categorías» (agregar, modificar, ordenar, eliminar) y auto-recodificación |
+| `adaptador/georreferenciacion.py` | Georreferenciar por ubicaciones o códigos, ventana de filas con error, relocalizar y corregir código |
+| `adaptador/identificacion.py` | Solapa «Identificación»: opciones del marcador, selector de íconos e íconos personalizados |
 | `adaptador/flujos.py` | Recorridos del panel que varios escenarios comparten |
 
 ## Preparación
@@ -42,6 +46,11 @@ Administración > Usuarios (si el correo no recibe mensajes, no se registra por 
 | Contraseña | `Editor-Prueba-2026` (mínimo de seis caracteres; no puede contener «:») |
 | Estado | activa |
 | Alias en `[accounts]` | `editor` |
+
+Los escenarios de edición (`panel_columna_*`, `panel_etiquetas_*`, `panel_auto_*`, `panel_diccionario_*`,
+`panel_georreferencia_filas_*`, `panel_georreferencia_por_codigos` y `panel_icono_*`) usan una cuenta propia, alias `test`
+(`arturito.test@poblaciones.org`), que se da de alta del mismo modo. La cuenta `editor` queda para los tres escenarios
+`panel_*` anteriores; cada cuenta se usa con un solo propósito.
 
 Si el alta usa otra contraseña, se cambia en `[accounts]`. La contraseña vive solo en `arturito.ini`, que no se versiona.
 La cuenta debe ser de uso exclusivo de las pruebas: los escenarios de carga eliminan las cartografías que tengan el título
@@ -72,8 +81,20 @@ cartografía del mismo título que haya quedado de una corrida interrumpida y te
 | `panel_cartografia_importa_y_georreferencia` | `editor` | Alta de cartografía y dataset, importación de una planilla, georreferenciación por latitud y longitud; repetida con una planilla con dos filas sin coordenadas (filas omitidas) | instalación de prueba y la cuenta |
 | `panel_publicacion_y_mapa_publico` | `editor` | Publicar, revisar los niveles de «Compartir», abrir el mapa publicado, agregar su indicador desde «Explorar» y contar las filas; qué ve quien abre el enlace sin cuenta (observacional) | instalación de prueba y la cuenta |
 
-Las planillas están en `datasets/poblaciones/`: `espacios_comunitarios.csv` (14 filas) y `espacios_sin_coordenadas.csv`
-(las mismas, con las filas 5 y 9 sin latitud ni longitud).
+| `panel_columna_nueva_y_nombres_invalidos` | `test` | «Nueva columna»: formulario, cinco nombres que el sitio rechaza (vacío, con espacios, que empieza con dígito, palabra reservada, con paréntesis), una columna de texto y una numérica, y descartar una a medio crear | instalación de prueba y la cuenta |
+| `panel_columna_modifica_y_elimina` | `test` | Menú de columna, renombrar y cambiar etiqueta y alineación, medida y decimales, nombre repetido, recarga, confirmación y eliminación | ídem |
+| `panel_etiquetas_de_categorias` | `test` | «Categorías»: agregar, valor repetido, reordenar, quitar, aceptar y cancelar, valores inadmisibles en una columna numérica y qué persiste | ídem |
+| `panel_auto_recodifica_texto` | `test` | «Auto-recodificar» una columna de texto: ocurrencias por valor, nombre propuesto, variable nueva con etiquetas y nombre repetido | ídem |
+| `panel_diccionario_revisa_y_ordena` | `test` | Diccionario de variables: revisar, subir una variable, abrir su edición con doble clic, acciones según el tipo de columna y orden guardado | ídem |
+| `panel_georreferencia_filas_con_error` | `test` | Georreferenciar por ubicaciones con una fila sin coordenadas y otra con latitud imposible: ventana «Georreferenciando», relocalizar, omitir y continuar | ídem |
+| `panel_georreferencia_por_codigos` | `test` | Georreferenciar provincias por código: lista de geografías, «Consultar valores», código inexistente, «Corregir código» y continuar | ídem; delimitación «Provincias» |
+| `panel_icono_de_biblioteca_en_marcador` | `test` | «Identificación»: marco y contenido del marcador, selector de íconos (Map Icons y Fontawesome), aceptar sin elegir, quitar, letra en lugar de ícono y persistencia | ídem |
+| `panel_icono_personalizado` | `test` | Subir un PNG de 64x64 a «Personalizados», cambiar su etiqueta, aplicarlo y eliminarlo estando en uso (observacional) | ídem |
+
+Las planillas están en `datasets/poblaciones/`: `espacios_comunitarios.csv` (14 filas), `espacios_sin_coordenadas.csv`
+(las mismas, con las filas 5 y 9 sin latitud ni longitud), `espacios_con_errores.csv` (las mismas, con la fila 3 sin
+coordenadas y la 9 con latitud -458.903), `provincias_con_codigo_erroneo.csv` (cinco provincias con su código; la de
+Tierra del Fuego lleva 99 y le corresponde 94) e `icono_rombo.png` (64x64).
 
 ### Qué comprueban y qué dejan a la apreciación
 
@@ -91,6 +112,8 @@ de cada captura.
 - Las cifras se leen con las reglas del visor: enteros sin punto de miles hasta cuatro cifras, porcentajes con un decimal y punto. `decimal_of` las implementa.
 - Las zonas homónimas se distinguen entrando primero a la delimitación (`add_zone`).
 - Las maquetas de las pruebas modelan el DOM real (tags, clases, demoras); una maqueta más prolija que el sitio no prueba nada.
+- El sitio valida con `alert()` nativo: una captura no lo muestra. Los verbos que pulsan un botón capaz de dispararlo devuelven los mensajes (`_click_collecting_alerts`) y los registran como fricción; el escenario los comprueba con `expect_alert`.
+- Con ventanas superpuestas (Categorías y Etiquetas, errores y Relocalizar), un localizador `.last` guardado pasa a apuntar a la ventana de atrás cuando se cierra la de arriba: el cierre se espera por cantidad de ventanas abiertas (`_wait_dialog_closed`), y un `has=` anidado se arma desde `self.page`, no desde la ventana.
 - Los datos de prueba georreferenciados (`espacios_comunitarios.csv`) usan puntos en tierra, comprobados contra puntos reales del municipio.
 
 - Una edición puede tener menos categorías que otra en la misma zona (en Misiones, «Necesidades básicas insatisfechas» 2001 tiene una): con una sola categoría el visor no agrega «Total» y esa categoría es el total. Los escenarios no exigen un mínimo de categorías.
@@ -102,6 +125,9 @@ de cada captura.
 - En el visor, la suma de las filas de la tabla en la medida «Cantidad» iguala el renglón «Total» (comprobado en las
   tablas capturadas de «Cobertura de salud»).
 - «Filas omitidas» cuenta las filas sin coordenadas utilizables.
+- Edición (todos sin probar contra el sitio): las grillas jqxGrid llevan `role="row"` y `role="gridcell"`; el nombre de la columna es el primer `span` de su encabezado y el botón del menú, `.mpColumnMenuButton`; el importador convierte «Personas por semana» en un nombre que empieza con «Personas» (`find_variable`); en la auto-recodificación la grilla trae código, texto original y ocurrencias, en ese orden; «Fijo» e «Ícono» son las opciones iniciales del marcador.
+- Georreferenciación (sin probar): una coordenada vacía (error 9) o fuera de rango (error 1) detiene el proceso y abre la ventana «Georreferenciando» en lugar de omitirse sola; la corrección de un código y la relocalización se guardan en el dataset antes de «Continuar»; las provincias se georreferencian con códigos 26, 78, 62, 58 y 94, tomados del catálogo de Poblaciones.
+- Íconos (sin probar): las pestañas del selector son `.md-tabs-navigation .md-button` dentro de la ventana, la subida usa el único `input[type=file]` del selector, y la eliminación de un ícono se confirma con «Aceptar».
 - La cartografía recién publicada puede ser visible o no para quien no tiene cuenta: esa parte del escenario
   `panel_publicacion_y_mapa_publico` solo registra lo que se ve.
 
@@ -112,5 +138,5 @@ python -m pytest tests
 ```
 
 Cubren lo que no depende del sitio: la lectura de números y de los mensajes de georreferenciación, las comprobaciones de
-la tabla, la integridad de las planillas de ejemplo y que cada escenario llame solo verbos que existen y lleve por `id`
-el nombre de su archivo. No reemplazan correr los escenarios.
+la tabla, la integridad de las planillas de ejemplo, las cuentas que declara cada escenario y que cada escenario llame solo
+verbos que existen y lleve por `id` el nombre de su archivo. No reemplazan correr los escenarios.

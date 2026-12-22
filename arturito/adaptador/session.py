@@ -1,7 +1,8 @@
 """Verbos de Poblaciones: visor público, ingreso y panel de carga.
 
-Los de consulta (zonas, indicadores, tablas) están en consulta.py y los del panel (cartografías, datasets,
-importación, publicación), en carga.py."""
+Los de consulta (zonas, indicadores, tablas) están en consulta.py y los del panel, repartidos por tema: carga.py
+(cartografías, datasets, importación, publicación), edicion.py (columnas y diccionario), etiquetas.py (categorías),
+georreferenciacion.py (filas con error) e identificacion.py (marcador e íconos)."""
 
 from urllib.parse import urlparse
 
@@ -11,6 +12,10 @@ from arturito.guards import is_reserved_email
 
 from .carga import CargaDeCartografias
 from .consulta import ConsultasDelVisor
+from .edicion import EdicionDeColumnas
+from .etiquetas import EtiquetasDeValores
+from .georreferenciacion import GeorreferenciaConErrores
+from .identificacion import IdentificacionDelMarcador
 
 OWN_ADDRESS_PREFIX = "arturito."
 MAP_STATE_SCRIPT = "window.__arturito.mapState()"
@@ -33,7 +38,15 @@ SATELLITE_BUTTON = "Cambiar a satélite"
 SATELLITE_OPTION = "Satélite"
 
 
-class PoblacionesSession(ConsultasDelVisor, CargaDeCartografias, UserSession):
+class PoblacionesSession(
+    ConsultasDelVisor,
+    GeorreferenciaConErrores,
+    IdentificacionDelMarcador,
+    EtiquetasDeValores,
+    EdicionDeColumnas,
+    CargaDeCartografias,
+    UserSession,
+):
     error_message_selector = '.mp-input-error, [role="alert"]'
 
     def open_viewer(self):

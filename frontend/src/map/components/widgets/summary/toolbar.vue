@@ -292,7 +292,10 @@
 			dropDownOpened() {
 				var loc = this;
 				setTimeout(() => {
-					a2a.init_all();
+					// La biblioteca se descarga sin bloquear la página: si todavía no llegó, inicializa los botones por su cuenta al cargar.
+					if (typeof a2a !== 'undefined') {
+						a2a.init_all();
+					}
 				}, 100);			},
 			toggleLabels() {
 				window.SegMap.ToggleShowLabels();

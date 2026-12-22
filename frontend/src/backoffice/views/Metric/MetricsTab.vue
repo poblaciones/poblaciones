@@ -26,11 +26,11 @@
 				<md-icon>add_circle_outline</md-icon>
 				Agregar indicador
 			</md-button>
-			<md-button v-if="calculateEnabled" @click="calculateNewMetricDistance">
+			<md-button v-if="calculateEnabled()" @click="calculateNewMetricDistance">
 				<md-icon>radar</md-icon>
 				Rastreo
 			</md-button>
-			<md-button v-if="calculateEnabled" @click="calculateNewMetricAreaCount">
+			<md-button v-if="calculateEnabled()" @click="calculateNewMetricAreaCount">
 				<md-icon>functions</md-icon>
 				Conteo
 			</md-button>

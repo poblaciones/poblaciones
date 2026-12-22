@@ -8,8 +8,6 @@ import SvgMarkerMaker from '@/map/composers/SvgMarkerMaker';
 import Mercator from '@/map/js/Mercator';
 import SvgMake from './SvgMake';
 import SVG from 'svg.js';
-import html2canvas from 'html2canvas';
-import canvg from 'canvg';
 
 export default AbstractSvgComposer;
 

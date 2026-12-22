@@ -20,11 +20,20 @@
 		gtag('js', new Date());
 		gtag('config', '<%=htmlWebpackPlugin.options.metadata.google_analytics_key%>');
 	</script>
-	<script type="text/javascript" src="//static.addtoany.com/menu/page.js"></script>
+	<script async src="//static.addtoany.com/menu/page.js"></script>
+	<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<!-- Custom Fonts -->
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-	<link href='//fonts.googleapis.com/css?family=Muli:400,300' rel='stylesheet' type='text/css'>
-	<link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+	<!-- Hojas de terceros sin bloquear el primer dibujado: se aplican al terminar de bajar. -->
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" media="print" onload="this.media='all'">
+	<link rel="stylesheet" href="//fonts.googleapis.com/css?family=Muli:400,300&display=swap" media="print" onload="this.media='all'">
+	<link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons" media="print" onload="this.media='all'">
+	<noscript>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+		<link rel="stylesheet" href="//fonts.googleapis.com/css?family=Muli:400,300&display=swap">
+		<link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+	</noscript>
 	<link rel="stylesheet" type="text/css" href="/static/vendor/flaticon/flaticon.css">
 	<!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
 	<!-- WARNING: Respond.js doesn't work if you view the page via file:// -->

@@ -396,13 +396,13 @@ it('el estilo de la textura sigue el zoom de la tesela y se cachea por estilo', 
 
 describe('Tramas simples y múltiples');
 
-it('semáforo y densidad son las tramas múltiples; las demás, las simples', () => {
+it('densidad y semáforo son las tramas múltiples; las demás, las simples', () => {
 	const metric = metricWithVariables([makeVariable({ HasTotals: true, NormalizationScale: 100 })]);
-	expect(metric.getValidMultiplePatterns().map(p => p.Caption)).toEqual(['Semáforo', 'Densidad']);
+	expect(metric.getValidMultiplePatterns().map(p => p.Caption)).toEqual(['Densidad', 'Semáforo']);
 	const simple = metric.getValidSimplePatterns().map(p => p.Caption);
 	expect(simple.slice(0, 4)).toEqual(['Pleno', 'Contorno', 'Cañería', 'Diagonal']);
 	expect(simple.indexOf('Semáforo')).toBe(-1);
-	expect(metric.getValidPatterns().map(p => p.Caption).slice(-2)).toEqual(['Semáforo', 'Densidad']);
+	expect(metric.getValidPatterns().map(p => p.Caption).slice(-2)).toEqual(['Densidad', 'Semáforo']);
 });
 
 it('las variables que no admiten densidad tampoco ofrecen semáforo: conteos simples y ubicaciones', () => {
