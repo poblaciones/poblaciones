@@ -209,13 +209,13 @@
 					ret.push({ separator: true });
 				}
 				if (this.helpLinks.ReadGuideLink) {
-					ret.push(this.buildHelpLinkItem(this.helpLinks.ReadGuideLink, 'GUIA-USO', 'fas fa-file-pdf'));
+					ret.push(this.buildHelpLinkItem(this.helpLinks.ReadGuideLink, 'GUIA-USO', 'fas fa-book'));
 				}
 				if (this.helpLinks.TableGuideLink && this.Use.UsePivot) {
 					ret.push(this.buildHelpLinkItem(this.helpLinks.TableGuideLink, 'GUIA-TABLA', 'fas fa-file-pdf'));
 				}
 				if (this.helpLinks.UploadGuideLink) {
-					ret.push(this.buildHelpLinkItem(this.helpLinks.UploadGuideLink, 'GUIA-CARGA', 'fas fa-file-pdf'));
+					ret.push(this.buildHelpLinkItem(this.helpLinks.UploadGuideLink, 'GUIA-CARGA', 'fas fa-book'));
 				}
 
 				if ((this.isAdminReader && (this.helpLinks.AdminGuideLink || this.helpLinks.AdminPacksGuideLink || this.helpLinks.AdminLogsGuideLink))

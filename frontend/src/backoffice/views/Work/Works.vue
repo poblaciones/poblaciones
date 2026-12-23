@@ -98,12 +98,12 @@
 						<p style="margin-top: 25px; line-height: 2em;">
 							Para información de uso:
 						</p>
-						<md-button @click="openPdf(help.ReadGuideLink.Url)" class="md-raised">
-							<i class="far fa-file-pdf" />
+						<md-button @click="openLink(help.ReadGuideLink.Url)" class="md-raised">
+							<i class="fas fa-book" />
 							{{ help.ReadGuideLink.Caption }}
 						</md-button>
-						<md-button @click="openPdf(help.UploadGuideLink.Url)" class="md-raised">
-							<i class="far fa-file-pdf" />
+						<md-button @click="openLink(help.UploadGuideLink.Url)" class="md-raised">
+							<i class="fas fa-book" />
 							{{ help.UploadGuideLink.Caption }}
 						</md-button>
 					</div>
@@ -513,8 +513,8 @@ export default {
 		getWorkUri(element) {
 			return '/cartographies/' + element.Id;
 		},
-		openPdf(pdf) {
-			window.open(pdf, '_blank');
+		openLink(url) {
+			window.open(url, '_blank');
 		},
 		calculateList(archived, deleted, example = false) {
 			var ret = [];

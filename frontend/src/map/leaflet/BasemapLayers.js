@@ -7,6 +7,8 @@ export default BasemapLayers;
 // Agregar 'boundary' para ocultar también las líneas de límites.
 const HIDDEN_SOURCE_LAYERS = ['place'];
 
+const CARTO_HOST = 'basemaps.cartocdn.com';
+
 // SetBaseMap quita y vuelve a agregar las capas. El contenedor y el estado de zoom de la capa
 // original sobreviven a onRemove, y al reagregarla quedaban con la posición de cuando se la quitó.
 var BasemapGL = MaplibreGL.extend({
@@ -60,7 +62,11 @@ BasemapLayers.prototype.createVectorLayer = function (styleUrl, variant, attribu
 		layer.getMaplibreMap().setStyle(styleUrl, {
 			diff: false,
 			transformStyle: function (previousStyle, fetchedStyle) {
-				return loc.buildStyleVariant(fetchedStyle, variant, hiddenSourceLayers);
+				var variantStyle = loc.buildStyleVariant(fetchedStyle, variant, hiddenSourceLayers);
+				if (styleUrl.indexOf(CARTO_HOST) >= 0) {
+					return loc.matchCartoRasterScale(variantStyle);
+				}
+				return variantStyle;
 			}
 		});
 	});
@@ -84,6 +90,60 @@ BasemapLayers.prototype.buildStyleVariant = function (style, variant, hiddenSour
 		}
 	}
 	return Object.assign({}, style, { layers: keptLayers });
+};
+
+// El vectorial se dibuja un nivel de zoom por debajo del de Leaflet (teselas de 512 px), y el raster de CARTO
+// usa las medidas del nivel de Leaflet. Sin adelantar un nivel, las calles quedan más finas y tenues.
+BasemapLayers.prototype.matchCartoRasterScale = function (style) {
+	var layers = [];
+	for (var layer of style.layers) {
+		if (layer.type === 'symbol') {
+			layers.push(layer);
+		} else {
+			layers.push(this.advanceLayerOneZoom(layer));
+		}
+	}
+	return Object.assign({}, style, { layers: layers });
+};
+
+BasemapLayers.prototype.advanceLayerOneZoom = function (layer) {
+	var advanced = Object.assign({}, layer);
+	if (layer.minzoom !== undefined) {
+		advanced.minzoom = Math.max(0, layer.minzoom - 1);
+	}
+	if (layer.maxzoom !== undefined) {
+		advanced.maxzoom = Math.max(0, layer.maxzoom - 1);
+	}
+	if (layer.paint !== undefined) {
+		advanced.paint = this.advanceStopsOneZoom(layer.paint);
+	}
+	if (layer.layout !== undefined) {
+		advanced.layout = this.advanceStopsOneZoom(layer.layout);
+	}
+	return advanced;
+};
+
+BasemapLayers.prototype.advanceStopsOneZoom = function (properties) {
+	var advanced = {};
+	for (var name of Object.keys(properties)) {
+		var value = properties[name];
+		if (this.isZoomFunction(value)) {
+			var stops = [];
+			for (var [zoom, output] of value.stops) {
+				stops.push([zoom - 1, output]);
+			}
+			advanced[name] = Object.assign({}, value, { stops: stops });
+		} else {
+			advanced[name] = value;
+		}
+	}
+	return advanced;
+};
+
+// Una función con 'property' tiene en sus paradas valores del dato, no niveles de zoom.
+BasemapLayers.prototype.isZoomFunction = function (value) {
+	return value !== null && typeof value === 'object'
+		&& value.stops !== undefined && value.property === undefined;
 };
 
 BasemapLayers.prototype.isLayerKept = function (layer, variant, hiddenSourceLayers) {

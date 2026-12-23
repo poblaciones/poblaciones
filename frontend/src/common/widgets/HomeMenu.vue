@@ -13,7 +13,7 @@
 
 				<md-divider v-if="showAdminSection"></md-divider>
 				<md-menu-item v-if="helpLinks.ReadGuideLink" class="smallerMenu" @click="openLink(helpLinks.ReadGuideLink)">
-					<md-icon>picture_as_pdf</md-icon>
+					<md-icon>help_outline</md-icon>
 					<span>{{ helpLinks.ReadGuideLink.Caption }}</span>
 				</md-menu-item>
 				<md-menu-item v-if="helpLinks.TableGuideLink && usePivot" class="smallerMenu" @click="openLink(helpLinks.TableGuideLink)">
@@ -21,7 +21,7 @@
 					<span>{{ helpLinks.TableGuideLink.Caption }}</span>
 				</md-menu-item>
 				<md-menu-item v-if="helpLinks.UploadGuideLink" class="smallerMenu" @click="openLink(helpLinks.UploadGuideLink)">
-					<md-icon>picture_as_pdf</md-icon>
+					<md-icon>help_outline</md-icon>
 					<span>{{ helpLinks.UploadGuideLink.Caption }}</span>
 				</md-menu-item>
 

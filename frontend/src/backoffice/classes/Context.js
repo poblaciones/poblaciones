@@ -70,14 +70,13 @@ Context.prototype.HelpLinkSection = function (helpItem) {
 	if (helpItem) {
 		var url = this.Configuration.Help.UploadGuideLink.Url;
 		var caption = this.Configuration.Help.UploadGuideLink.Caption;
-		url += "#nameddest=" + helpItem.Url;
 		caption += " - " + helpItem.Caption;
 
 		return `
 						<p>
 							Para más información:
 						</p>
-						<p><i class='far fa-file-pdf' />&nbsp;<a href='` + url + `' target='_blank'>
+						<p><i class='fas fa-book' />&nbsp;<a href='` + url + `' target='_blank'>
 						 `	+ caption + "</a></p>";
 	} else {
 		return '';

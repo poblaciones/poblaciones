@@ -34,7 +34,8 @@ const autoOpenBrowser = !!config.dev.autoOpenBrowser;
 const phpPaths = [
 	'/services', '/sitemap', '/handle', '/logs',
 	'/oauthGoogle', '/oauthFacebook', '/authenticate',
-	'/static/css', '/static/js',
+	'/ayuda',
+	'/static/css', '/static/js', '/static/help',
 	'/ark:/'
 ];
 

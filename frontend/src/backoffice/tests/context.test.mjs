@@ -112,11 +112,11 @@ it('HelpLinkSection devuelve cadena vacía sin elemento de ayuda', () => {
 	expect(context.HelpLinkSection(undefined)).toBe('');
 });
 
-it('HelpLinkSection arma el enlace al destino con el título compuesto', () => {
+it('HelpLinkSection arma el enlace a la ayuda en línea con el título compuesto', () => {
 	const context = new Context();
-	context.Configuration = { Help: { UploadGuideLink: { Url: 'https://x.org/guia.pdf', Caption: 'Guía' } } };
+	context.Configuration = { Help: { UploadGuideLink: { Url: 'https://x.org/ayuda/crear-cartografias', Caption: 'Guía' } } };
 	const html = context.HelpLinkSection({ Url: 'cargar', Caption: 'Cargar datos' });
-	expect(html.includes("href='https://x.org/guia.pdf#nameddest=cargar'")).toBeTruthy();
+	expect(html.includes("href='https://x.org/ayuda/crear-cartografias'")).toBeTruthy();
 	expect(html.includes('Guía - Cargar datos</a>')).toBeTruthy();
 });
 

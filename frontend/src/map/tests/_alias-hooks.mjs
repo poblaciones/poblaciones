@@ -28,6 +28,7 @@ const packageStubs = {
         'split.js': 'empty.mjs',
         'vue-clickaway': 'vue-clickaway.mjs',
         'leaflet': 'leaflet.mjs',
+        '@maplibre/maplibre-gl-leaflet': 'maplibreLeaflet.mjs',
         '@tweenjs/tween.js': 'tween.mjs',
         'js-cookie': 'js-cookie.mjs',
         '@deck.gl/layers': 'deckgl-layers.mjs',

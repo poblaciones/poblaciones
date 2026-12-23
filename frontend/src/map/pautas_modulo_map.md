@@ -1068,3 +1068,7 @@ Antes de dar por buena una edición:
   por el path (`/<workId>[/<link>]/map`).
 - Los errores de servicio se reportan con `err.errDialog(código, gerundio del
   intento, error)`; los textos siguen el registro de la sección 9.
+
+## Ayuda en línea
+
+Todo cambio que afecte lo que ve o hace una persona exige revisar la ayuda en línea (`/ayuda`) en la misma entrega, según `../../../services/help/pautas_ayuda.md`: `php help/revisar.php --archivos …` (desde `services/`) lista los artículos alcanzados, y la entrega informa si hay que publicar versión de ayuda.

@@ -94,5 +94,6 @@ await import('./overlapRectangles.test.mjs');
 await import('./chartCookie.test.mjs');
 await import('./tileRequest.test.mjs');
 await import('./coordinateParser.test.mjs');
+await import('./basemapStyle.test.mjs');
 
 await report();

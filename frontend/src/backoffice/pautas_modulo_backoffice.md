@@ -248,3 +248,7 @@ de `MapSettings`, publicado por `backoffice/ConfigurationService`); deshabilitad
 - Habilitada y sin ningún tipo no se guarda: la solapa lo informa en línea, igual que lo exige el servidor.
 - Los controles se deshabilitan sin `CanAdmin()`; el servidor exige administrar la cartografía para guardar.
 - Suite: `customizeReception.test.mjs` y los casos de `GetReception` y `UpdateReception` en `activeWork.test.mjs`.
+
+## Ayuda en línea
+
+Todo cambio que afecte lo que ve o hace una persona exige revisar la ayuda en línea (`/ayuda`) en la misma entrega, según `../../../services/help/pautas_ayuda.md`: `php help/revisar.php --archivos …` (desde `services/`) lista los artículos alcanzados, y la entrega informa si hay que publicar versión de ayuda.

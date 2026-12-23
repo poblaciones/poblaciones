@@ -562,3 +562,6 @@ Antes de dar por buena una edición:
   evento** que App.vue delega en el Dashboard por ref — cadena explícita, sin
   globales mágicos.
 
+## Ayuda en línea
+
+El módulo no está en producción y no tiene artículos en la ayuda en línea. Al habilitarlo, se documenta según `../../../services/help/pautas_ayuda.md`.
