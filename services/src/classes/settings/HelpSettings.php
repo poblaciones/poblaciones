@@ -11,9 +11,9 @@ class HelpSettings
 {
 	public $ContactLink = ['Caption' => 'Contacto', 'Url' => 'https://poblaciones.org/contacto/'];
 	public $TutorialsLink = ['Caption' => 'Tutoriales', 'Url' => 'https://www.youtube.com/@poblaciones/playlists'];
-	public $ReadGuideLink = ['Caption' => 'Guía para la consulta de mapas', 'Url' => 'https://poblaciones.org/guias/guia-para-la-consulta-de-informacion.pdf'];
+	public $ReadGuideLink = ['Caption' => 'Ayuda en línea', 'Url' => ''];
 	public $TableGuideLink = ['Caption' => 'Guía para la consulta de tableros', 'Url' => 'https://poblaciones.org/guias/guia-para-la-consulta-de-tableros.pdf'];
-	public $UploadGuideLink = ['Caption' => 'Guía para la creación de mapas', 'Url' => 'https://poblaciones.org/guias/guia-para-la-creacion-de-mapas.pdf'];
+	public $UploadGuideLink = null;
 	public $AdminGuideLink = ['Caption' => 'Guía para la administración de usuarios', 'Url' => 'https://poblaciones.org/guias/guia-para-la-administracion-de-usuarios.pdf'];
 	public $AdminPacksGuideLink = ['Caption' => 'Guía para la administración geográfica', 'Url' => 'https://poblaciones.org/guias/guia-para-la-administracion-geografica.pdf'];
 	public $AdminLogsGuideLink = ['Caption' => 'Guía para la administración de registros', 'Url' => 'https://poblaciones.org/guias/guia-para-la-administracion-de-registros.pdf'];
@@ -41,5 +41,12 @@ class HelpSettings
 	public $DatasetVariablesSection = null; // ['Caption' => 'Variables', 'Url' => 'Variables'];
 	public $DatasetIdentitySection = ['Caption' => 'Identificación', 'Url' => 'Identificación'];
 	public $DatasetMultilevelSection = ['Caption' => 'Estructura Multinivel', 'Url' => 'Agregar niveles (multinivel)'];
+
+	public function __construct()
+	{
+		// La ayuda se publica en el servidor principal de cada instalación. Los menús ofrecen un solo ítem, a la portada:
+		// no se sabe de antemano qué se busca. UploadGuideLink queda sin valor para que no muestren un segundo.
+		$this->ReadGuideLink['Url'] = App::AbsoluteUrl('/ayuda');
+	}
 
 }

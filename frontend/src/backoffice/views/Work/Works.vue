@@ -91,7 +91,7 @@
 						<md-icon>add_circle_outline</md-icon>
 						{{ newLabel }}
 					</md-button>
-					<div v-if="help.UploadGuideLink || help.ReadGuideLink">
+					<div v-if="help.ReadGuideLink">
 						<p style="line-height: 1em;">
 							&nbsp;
 						</p>
@@ -101,10 +101,6 @@
 						<md-button @click="openLink(help.ReadGuideLink.Url)" class="md-raised">
 							<i class="fas fa-book" />
 							{{ help.ReadGuideLink.Caption }}
-						</md-button>
-						<md-button @click="openLink(help.UploadGuideLink.Url)" class="md-raised">
-							<i class="fas fa-book" />
-							{{ help.UploadGuideLink.Caption }}
 						</md-button>
 					</div>
 				</div>

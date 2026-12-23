@@ -1,0 +1,149 @@
+{# La ayuda del sitio: buscador, índice de temas, bloques de un artículo y navegación. Estilos en web/static/help/help.css. #}
+
+{% macro search_box(id, index_url, large = false) %}
+	<form class="ay-buscador" role="search" aria-label="Buscar en la ayuda" data-ay-help-search="{{ index_url }}">
+		<div class="ay-busqueda{% if large %} ay-busqueda--grande{% endif %}">
+			<i class="fas fa-search" aria-hidden="true"></i>
+			<label class="visually-hidden" for="{{ id }}">Buscar en la ayuda</label>
+			<input id="{{ id }}" type="search" autocomplete="off" maxlength="200"
+				placeholder="{% if large %}Por ejemplo: georreferenciar por código{% else %}Buscar en la ayuda{% endif %}"
+				role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}-resultados">
+		</div>
+		<ul class="ay-ayuda-resultados" id="{{ id }}-resultados" role="listbox" aria-label="Temas de la ayuda que coinciden" hidden></ul>
+	</form>
+{% endmacro %}
+
+{% macro topics(modules, index_url) %}
+	{% import _self as help_ui %}
+	<aside class="ay-ayuda-temas" aria-label="Temas de la ayuda">
+		{{ help_ui.search_box('buscar-temas', index_url) }}
+		<div class="ay-ayuda-temas__arbol">
+		<details class="ay-ayuda-temas__desplegable" data-ay-help-topics>
+			<summary>Temas de la ayuda</summary>
+			{% for module in modules %}
+				<details class="ay-ayuda-modulo" name="ay-ayuda-modulo"{% if module.open %} open{% endif %}>
+					<summary><i class="fas fa-fw fa-{{ module.icon }}" aria-hidden="true"></i>{{ module.title }}</summary>
+					<ul class="ay-ayuda-arbol">
+						{{ help_ui.tree_items(module.items) }}
+					</ul>
+				</details>
+			{% endfor %}
+		</details>
+		</div>
+	</aside>
+{% endmacro %}
+
+{% macro tree_items(items) %}
+	{% import _self as help_ui %}
+	{% for item in items %}
+		{% if item.kind == 'group' %}
+			<li>
+				<span class="ay-ayuda-arbol__grupo">{{ item.title }}{% if item.draft %} <span class="ay-marca">Borrador</span>{% endif %}</span>
+				<ul class="ay-ayuda-arbol">{{ help_ui.tree_items(item.items) }}</ul>
+			</li>
+		{% else %}
+			<li>
+				<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}{% if item.draft %} <span class="ay-marca">Borrador</span>{% endif %}</a>
+			</li>
+		{% endif %}
+	{% endfor %}
+{% endmacro %}
+
+{# `data-ay-block` es la posición del bloque, que usa el editor. #}
+{% macro article_blocks(blocks) %}
+	{% import _self as help_ui %}
+	{# Las capturas seguidas de hasta medio ancho se comparan lado a lado. #}
+	{% set row_open = false %}
+	{% for block in blocks %}
+		{% set in_row = block.type == 'image' and block.width <= 50 %}
+		{% if in_row and not row_open %}
+			<div class="ay-fila">
+			{% set row_open = true %}
+		{% elseif not in_row and row_open %}
+			</div>
+			{% set row_open = false %}
+		{% endif %}
+		<div class="ay-bloque" data-ay-block="{{ loop.index0 }}"{% if in_row %} style="--ay-fila-ancho: {{ block.width }}%"{% endif %}>{{ help_ui.block(block) }}</div>
+	{% endfor %}
+	{% if row_open %}
+		</div>
+	{% endif %}
+{% endmacro %}
+
+{% macro block(block) %}
+	{% import _self as help_ui %}
+	{% if block.type == 'image' %}
+		{{ help_ui.capture(block) }}
+	{% elseif block.type == 'note' %}
+		<div class="ay-aviso ay-aviso--info"><i class="fas fa-info-circle" aria-hidden="true"></i><div>{{ block.html | raw }}</div></div>
+	{% elseif block.type == 'warning' %}
+		<div class="ay-aviso"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i><div>{{ block.html | raw }}</div></div>
+	{% else %}
+		{{ block.html | raw }}
+	{% endif %}
+{% endmacro %}
+
+{% macro capture(block) %}
+	<figure class="ay-captura" style="--ay-captura-ancho: {{ block.width }}%; --ay-captura-natural: {{ block.display_width }}px">
+		{% if block.missing %}
+			<div class="ay-captura__ausente">
+				<i class="far fa-image" aria-hidden="true"></i>
+				<span>Captura no disponible: {{ block.file }}</span>
+				<span>{{ block.summary }}</span>
+			</div>
+		{% else %}
+			<button type="button" class="ay-captura__marco" style="{{ block.css_variables }}" data-ay-capture aria-label="Ampliar la captura">
+				<img src="{{ block.url }}" alt="{{ block.alt }}" width="{{ block.pixel_width }}" height="{{ block.pixel_height }}" loading="lazy"{% if block.pending %} data-ay-pending-image="{{ block.file }}"{% endif %}>
+			</button>
+		{% endif %}
+		{% if block.caption_html %}
+			<figcaption>{{ block.caption_html | raw }}</figcaption>
+		{% endif %}
+	</figure>
+{% endmacro %}
+
+{% macro section_links(sections) %}
+	{% for section in sections %}
+		<li><a href="#{{ section.id }}" data-ay-outline-link="{{ section.id }}">{{ section.title | raw }}</a></li>
+	{% endfor %}
+{% endmacro %}
+
+{% macro survey(path, key, rate_url) %}
+	<section class="ay-panel ay-encuesta" aria-labelledby="pregunta-{{ key }}" data-ay-help-survey="{{ rate_url }}" data-path="{{ path }}">
+		<div class="ay-encuesta__pregunta" data-ay-survey-question>
+			<p id="pregunta-{{ key }}">¿Le resultó útil este artículo?</p>
+			<button type="button" class="btn btn-light" data-ay-survey-answer="1" aria-pressed="false"><i class="far fa-thumbs-up" aria-hidden="true"></i> Sí</button>
+			<button type="button" class="btn btn-light" data-ay-survey-answer="0" aria-pressed="false"><i class="far fa-thumbs-down" aria-hidden="true"></i> No</button>
+		</div>
+		<form data-ay-survey-form hidden>
+			<label class="form-label" for="comentario-{{ key }}">¿Qué buscaba o qué no quedó claro?</label>
+			<textarea class="form-control" id="comentario-{{ key }}" name="comment" rows="3" maxlength="2000" required></textarea>
+			<div><button class="btn btn-primary" type="submit">Enviar</button></div>
+		</form>
+		<p class="ay-encuesta__gracias" data-ay-survey-thanks role="status" hidden><i class="fas fa-check-circle" aria-hidden="true"></i> <span></span></p>
+	</section>
+{% endmacro %}
+
+{% macro neighbors(neighbors) %}
+	{% if neighbors.previous or neighbors.next %}
+		<nav class="ay-ayuda-vecinos" aria-label="Artículos vecinos">
+			{% if neighbors.previous %}
+				<a class="ay-ayuda-vecino" href="{{ neighbors.previous.url }}"><span><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</span><b>{{ neighbors.previous.title }}</b></a>
+			{% endif %}
+			{% if neighbors.next %}
+				<a class="ay-ayuda-vecino ay-ayuda-vecino--siguiente" href="{{ neighbors.next.url }}"><span>Siguiente <i class="fas fa-arrow-right" aria-hidden="true"></i></span><b>{{ neighbors.next.title }}</b></a>
+			{% endif %}
+		</nav>
+	{% endif %}
+{% endmacro %}
+
+{% macro breadcrumb(steps, current) %}
+	<nav class="ay-ruta" aria-label="Ubicación">
+		<ol>
+			{% for step in steps %}
+				<li>{% if step.url %}<a href="{{ step.url }}">{{ step.text }}</a>{% else %}<span>{{ step.text }}</span>{% endif %}</li>
+			{% endfor %}
+			<li aria-current="page">{{ current }}</li>
+		</ol>
+	</nav>
+{% endmacro %}

@@ -28,25 +28,26 @@ const webpackConfig = require('./webpack.dev.conf');
 
 const appPORT         = parseInt(process.env.PORT) || config.dev.port;
 const phpPORT         = appPORT + 2;
+// dev-client.js elige al azar un puerto de este mismo rango.
+const firstReloadPORT = appPORT + 10;
+const RELOAD_PORTS    = 41;
 const autoOpenBrowser = !!config.dev.autoOpenBrowser;
 
 // Rutas que van al backend PHP
 const phpPaths = [
-	'/services', '/sitemap', '/handle', '/logs',
+	'/services', '/sitemap', '/handle', '/logs', '/ayuda',
 	'/oauthGoogle', '/oauthFacebook', '/authenticate',
-	'/ayuda',
 	'/static/css', '/static/js', '/static/help',
 	'/ark:/'
 ];
+
+const requestMonitor = require('./request-monitor');
 
 const app      = express();
 const compiler = webpack(webpackConfig);
 
 // ── Log de todo el tráfico entrante (incluye lo que no pasa por HPM) ────────
-app.use((req, res, next) => {
-	console.log('[REQ] ' + new Date().toISOString() + '  ' + req.method + ' ' + req.url);
-	next();
-});
+app.use(requestMonitor.logRequests);
 
 // ── URL rewrites ────────────────────────────────────────────────────────────
 app.use((req, res, next) => {
@@ -202,7 +203,6 @@ compiler.hooks.compilation.tap('html-webpack-plugin-after-emit', () => {
 
 app.use(history());
 app.use(dev);
-app.use(hot);
 
 // ── Assets estáticos ─────────────────────────────────────────────────────────
 const staticPath = path.posix.join(config.dev.assetsPublicPath, config.dev.assetsSubDirectory);
@@ -217,10 +217,21 @@ for (let i = 0; i < PHP_POOL_SIZE; i++) {
 }
 
 // ── HTTPS server directo sobre Express (sin proxy intermedio) ────────────────
-const server = https.createServer({
+const credentials = {
 	key:  fs.readFileSync('certs/valid-ssl-key.pem',  'utf8'),
 	cert: fs.readFileSync('certs/valid-ssl-cert.pem', 'utf8')
-}, app);
+};
+const server = https.createServer(credentials, app);
+
+// La recarga en caliente deja una conexión abierta por pestaña, y el navegador admite 6 por puerto.
+// Van a puertos propios para no dejar sin lugar a los pedidos de la aplicación.
+const reloadApp = express();
+reloadApp.use(requestMonitor.logReloadConnections);
+reloadApp.use(hot);
+const reloadServers = [];
+for (let i = 0; i < RELOAD_PORTS; i++) {
+	reloadServers.push(https.createServer(credentials, reloadApp));
+}
 
 // Timeout de keep-alive por encima del del cliente (60 s)
 // para evitar acumulación de sockets colgados
@@ -229,11 +240,15 @@ server.headersTimeout   = 66000;
 
 // ── Arranque ─────────────────────────────────────────────────────────────────
 dev.waitUntilValid(() => {
+	for (let i = 0; i < RELOAD_PORTS; i++) {
+		reloadServers[i].listen(firstReloadPORT + i);
+	}
 	server.listen(appPORT, () => {
 		const uri = 'https://127.0.0.1:' + appPORT;
 		console.log('> ============================================');
 		console.log('> Dev server:  ' + uri);
 		console.log('> PHP backend: ports ' + phpBasePort + '-' + (phpBasePort + PHP_POOL_SIZE - 1));
+		console.log('> Recarga en caliente: puertos ' + firstReloadPORT + '-' + (firstReloadPORT + RELOAD_PORTS - 1));
 		console.log('> ============================================');
 		if (autoOpenBrowser && process.env.NODE_ENV !== 'testing') {
 			opn(uri);
@@ -241,4 +256,11 @@ dev.waitUntilValid(() => {
 	});
 });
 
-module.exports = { close: () => server.close() };
+module.exports = {
+	close: () => {
+		server.close();
+		for (const reloadServer of reloadServers) {
+			reloadServer.close();
+		}
+	}
+};

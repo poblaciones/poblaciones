@@ -1,0 +1,46 @@
+{# Un artículo: va en su página y, pedido como fragmento, se suma a la lectura continua. #}
+{% import "helpUi.html.twig" as help_ui %}
+{% set key = article.path | replace({'/': '-'}) %}
+<article class="ay-ayuda-articulo{% if article.presentation %} ay-ayuda-presentacion{% endif %}" aria-labelledby="titulo-{{ key }}"
+	data-ay-article data-path="{{ article.path }}" data-url="{{ article.url }}" data-title="{{ article.title }} · Ayuda · Poblaciones"
+	data-previous="{% if article.neighbors.previous %}{{ article.neighbors.previous.url }}{% endif %}"
+	data-next="{% if article.neighbors.next %}{{ article.neighbors.next.url }}{% endif %}"
+	{% if editor %}data-ay-help-editor="{{ editor | json_encode }}"{% endif %}>
+	{{ help_ui.breadcrumb(article.breadcrumb, article.title) }}
+	{% if article.cover %}
+		<img class="ay-portada-articulo" src="{{ article.cover.url }}" alt="" width="{{ article.cover.width }}" height="{{ article.cover.height }}">
+	{% endif %}
+	<h1 id="titulo-{{ key }}">{{ article.title }}{% if article.draft %} <span class="ay-marca">Borrador</span>{% endif %}</h1>
+	{% if article.presentation == false and article.summary_html %}
+		<p class="ay-ayuda-bajada">{{ article.summary_html | raw }}</p>
+	{% endif %}
+	{# La fecha es un dato de mantenimiento, y una presentación no lleva a ninguna tarea. #}
+	{% set show_goto = goto and article.overview == false and article.presentation == false %}
+	{% if editor or show_goto %}
+		<div class="ay-ayuda-encabezado">
+			{% if editor %}
+				<span class="ay-ayuda-fecha"><i class="far fa-clock" aria-hidden="true"></i> Actualizado el {{ article.updated }}</span>
+			{% endif %}
+			{% if show_goto %}
+				<a class="btn btn-outline" href="{{ goto.url }}" target="_blank" rel="noopener">{{ goto.text }} <i class="fas fa-external-link-alt" aria-hidden="true"></i><span class="visually-hidden"> (se abre en una pestaña nueva)</span></a>
+			{% endif %}
+		</div>
+	{% endif %}
+	{% if article.sections | length > 1 %}
+		<details class="ay-ayuda-pagina-movil">
+			<summary>En esta página</summary>
+			<ol>{{ help_ui.section_links(article.sections) }}</ol>
+		</details>
+	{% endif %}
+	<div data-ay-help-body>{{ help_ui.article_blocks(article.blocks) }}</div>
+	{% if article.module_index | length > 0 %}
+		<h2>Todos los temas de {{ article.module_title }}</h2>
+		<ul class="ay-ayuda-indice-modulo">
+			{% for item in article.module_index %}
+				<li><a href="{{ item.url }}">{{ item.title }}</a><span>{{ item.summary }}</span></li>
+			{% endfor %}
+		</ul>
+	{% endif %}
+	<div data-ay-survey-home>{{ help_ui.survey(article.path, key, rate_url) }}</div>
+	{{ help_ui.neighbors(article.neighbors) }}
+</article>

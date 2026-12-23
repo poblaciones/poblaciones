@@ -1,0 +1,16 @@
+{% extends "helpLayout.html.twig" %}
+{% import "helpUi.html.twig" as help_ui %}
+
+{% block content %}
+	<div class="ay-contenedor ay-ayuda-marco" data-ay-reader="{{ read_url }}"{% if not editor %} data-ay-reader-continuous{% endif %}>
+		{{ help_ui.topics(help_tree, help_index_url) }}
+		<div class="ay-ayuda-flujo" data-ay-reader-column>
+			<nav class="ay-ruta ay-ruta--fija" aria-label="Ubicación" data-ay-reader-bar hidden></nav>
+			{% include "helpArticleBody.html.twig" %}
+		</div>
+		<aside class="ay-ayuda-lateral">
+			<nav class="ay-ayuda-pagina" aria-label="En esta página" data-ay-page-outline></nav>
+			<div data-ay-survey-slot></div>
+		</aside>
+	</div>
+{% endblock %}

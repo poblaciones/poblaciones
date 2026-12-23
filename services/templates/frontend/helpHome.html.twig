@@ -1,0 +1,37 @@
+{% extends "helpLayout.html.twig" %}
+{% import "helpUi.html.twig" as help_ui %}
+
+{% block content %}
+	<section class="ay-portada">
+		<div class="ay-contenedor">
+			<h1>Ayuda</h1>
+			<p>Guías para consultar información en el mapa y para crear cartografías. Busque un tema o elija un área.</p>
+			{{ help_ui.search_box('buscar-portada', help_index_url, true) }}
+		</div>
+	</section>
+	<section class="ay-contenedor ay-seccion">
+		{% if modules | length == 0 %}
+			<p>La ayuda está en preparación.</p>
+		{% else %}
+			<div class="ay-ayuda-modulos" id="ayuda-modulos" data-ay-help-cards="{{ card_url }}">
+				{% for module in modules %}
+					<section class="ay-panel ay-ayuda-tarjeta" aria-labelledby="modulo-{{ loop.index }}"{% if loop.index > visible_count %} data-ay-card-extra{% endif %}>
+						<span class="ay-ayuda-tarjeta__icono"><i class="fas fa-{{ module.icon }}" aria-hidden="true"></i></span>
+						<h2 id="modulo-{{ loop.index }}"><a class="ay-ayuda-tarjeta__enlace" href="{{ module.url }}" data-ay-card-key="{{ module.key }}">{{ module.title }}</a>{% if module.draft %} <span class="ay-marca">Borrador</span>{% endif %}</h2>
+						<p>{{ module.summary }}</p>
+						<span class="ay-ayuda-tarjeta__ver" aria-hidden="true">Ver información <i class="fas fa-arrow-right"></i></span>
+					</section>
+				{% endfor %}
+			</div>
+			{% if modules | length > visible_count %}
+				<div class="ay-ayuda-mas">
+					<button class="btn btn-light" type="button" aria-expanded="false" aria-controls="ayuda-modulos" data-ay-cards-more hidden>Ver más temas <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+				</div>
+			{% endif %}
+		{% endif %}
+		<div class="ay-aviso ay-aviso--info">
+			<i class="far fa-comment-alt" aria-hidden="true"></i>
+			<div><b>¿No encontró lo que buscaba?</b> Puede <a href="{{ maps_feedback_url }}">enviarnos una consulta</a>.</div>
+		</div>
+	</section>
+{% endblock %}

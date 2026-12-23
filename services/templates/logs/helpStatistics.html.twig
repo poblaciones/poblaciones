@@ -1,0 +1,64 @@
+{% extends "adminLayout.html.twig" %}
+{% import "macros.html.twig" as macros %}
+
+{% set menu = 'HELPSTATS' %}
+
+{% block content %}
+
+{{ macros.Title('Administración') }}
+{{ include('tabbedContentMenu.html.twig') }}
+<div class="contenedorAdmin">
+	<div class="dSeparatorNewLine">
+		<div class='dText'>Ayuda: lecturas y valoraciones del último año</div>
+	</div>
+	<table class="styled-table" style="width: 100%; border-collapse: collapse">
+		<thead>
+			<tr>
+				<th style="text-align: left">Artículo</th>
+				<th style="text-align: left">Módulo</th>
+				<th style="text-align: right">Lecturas</th>
+				<th style="text-align: right">Útil</th>
+				<th style="text-align: right">No útil</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for page in pages %}
+				<tr>
+					<td><a href="{{ help_url }}{{ page.url }}" target="_blank">{{ page.title }}</a></td>
+					<td>{{ page.module }}</td>
+					<td style="text-align: right">{{ page.reads }}</td>
+					<td style="text-align: right">{{ page.useful }}</td>
+					<td style="text-align: right">{{ page.notUseful }}</td>
+				</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	<div class="dSeparatorNewLine">
+		<div class='dText'>Comentarios de quienes no encontraron útil un artículo</div>
+	</div>
+	{% if comments | length == 0 %}
+		<p>No hay comentarios.</p>
+	{% else %}
+		<table class="styled-table" style="width: 100%; border-collapse: collapse">
+			<thead>
+				<tr>
+					<th style="text-align: left">Fecha</th>
+					<th style="text-align: left">Artículo</th>
+					<th style="text-align: left">Comentario</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for comment in comments %}
+					<tr>
+						<td style="white-space: nowrap">{{ comment.date }}</td>
+						<td><a href="{{ help_url }}{{ comment.url }}" target="_blank">{{ comment.path }}</a></td>
+						<td>{{ comment.comment }}</td>
+					</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	{% endif %}
+</div>
+
+{% endblock %}

@@ -68,9 +68,8 @@ Context.prototype.CreateStore = function () {
 
 Context.prototype.HelpLinkSection = function (helpItem) {
 	if (helpItem) {
-		var url = this.Configuration.Help.UploadGuideLink.Url;
-		var caption = this.Configuration.Help.UploadGuideLink.Caption;
-		caption += " - " + helpItem.Caption;
+		var url = this.Configuration.Help.ReadGuideLink.Url + '/crear-cartografias';
+		var caption = 'Ayuda para crear mapas - ' + helpItem.Caption;
 
 		return `
 						<p>

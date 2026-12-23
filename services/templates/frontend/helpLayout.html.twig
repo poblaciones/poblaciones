@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ page_title }} · Poblaciones</title>
+	<meta name="description" content="{{ description }}">
+	{% if noindex %}
+		<meta name="robots" content="noindex">
+	{% endif %}
+	<link rel="canonical" href="{{ canonical_url }}">
+	<link rel="shortcut icon" href="/favicon.ico">
+	<link href="https://fonts.googleapis.com/css?family=Muli:400,600,700,300&display=swap" rel="stylesheet">
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+	<link href="/static/help/help.css?v={{ asset_version }}" rel="stylesheet">
+	<script type="importmap">{"imports": {
+		{% for module in asset_modules %}"/static/help/{{ module }}": "/static/help/{{ module }}?v={{ asset_version }}"{% if not loop.last %},{% endif %}
+		{% endfor %}
+	}}</script>
+	<script type="module" src="/static/help/main.js?v={{ asset_version }}"></script>
+</head>
+<body data-ay-csrf="{{ csrf_token }}">
+	<a class="ay-saltar" href="#contenido">Ir al contenido</a>
+	<header class="ay-cabecera">
+		<a class="ay-cabecera__marca" href="{{ help_home_url }}"><img src="/static/help/logo.png?v={{ asset_version }}" width="243" height="34" alt="Poblaciones"> <span>Ayuda</span></a>
+		<nav aria-label="Sitio">
+			<a href="{{ site_maps_url }}"><i class="fas fa-map" aria-hidden="true"></i> Ir al mapa</a>
+			<a href="{{ maps_backoffice_url }}"><i class="fas fa-layer-group" aria-hidden="true"></i> Mis cartografías</a>
+		</nav>
+	</header>
+	<main id="contenido">
+		{% block content %}{% endblock %}
+	</main>
+	<footer class="ay-pie">
+		<a href="{{ maps_feedback_url }}">Contacto</a>
+		<a href="https://www.youtube.com/@poblaciones/playlists" target="_blank" rel="noopener">Tutoriales en video</a>
+		{% if can_edit %}
+			<a href="{{ export_url }}"><i class="fas fa-download" aria-hidden="true"></i> Descargar cambios</a>
+		{% else %}
+			<a href="{{ request_edit_url }}" rel="nofollow">Editar la ayuda</a>
+		{% endif %}
+	</footer>
+</body>
+</html>

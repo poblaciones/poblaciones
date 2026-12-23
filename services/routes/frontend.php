@@ -2,6 +2,7 @@
 
 use Symfony\Component\HttpFoundation\Request;
 
+use minga\framework\Str;
 use helena\controllers\frontend as controllers;
 use helena\classes\App;
 use helena\classes\Links;
@@ -10,6 +11,8 @@ use helena\services\mcp\McpRateLimiter;
 // En un host mcp.* la raíz es del conector (routes/api/mcp.php): no se la redirige al mapa.
 if (!McpRateLimiter::IsMcpHost(\minga\framework\Request::Host())) {
 	App::$app->get('/', function (Request $request) {
+		if (Str::StartsWith(\minga\framework\Request::Host(), 'ayuda.'))
+			return App::Redirect('/ayuda');
 		return App::RedirectKeepingParams(Links::GetMapUrl());
 	});
 }
@@ -79,8 +82,21 @@ if (App::Settings()->Servers()->IsTransactionServerRequest()) {
 	require_once('frontend/authentication.php');
 }
 App::$app->get('/robots.txt', function(Request $request) {
-	return 'User-agent: *
-					Disallow: /';
+	return "User-agent: *\nAllow: /ayuda\nAllow: /static/\nDisallow: /";
+});
+
+// La ayuda. El alias ayuda.* es optativo: la dirección de siempre es /ayuda.
+App::RegisterControllerGetPost('/ayuda', helena\controllers\help\cHelp::class);
+App::RegisterControllerGet('/ayuda/', helena\controllers\help\cHelp::class);
+App::$app->get('/ayuda/{path}', function (Request $request) {
+	$controller = new helena\controllers\help\cHelp();
+	return $controller->Show();
+})->assert('path', '.*');
+App::$app->get('/services/help/RequestEdit', function (Request $request) {
+	return helena\controllers\help\cHelpPass::RequestEdit();
+});
+App::$app->get('/services/help/VerifyToken', function (Request $request) {
+	return helena\controllers\help\cHelpPass::VerifyToken();
 });
 
 

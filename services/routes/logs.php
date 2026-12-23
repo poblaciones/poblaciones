@@ -13,6 +13,7 @@ foreach(controllers\cPlugins::GetPlugins() as $plugin)
 App::RegisterControllerGetPost('/logs/tests', controllers\cTests::class);
 App::RegisterControllerGetPost('/logs/performance', controllers\cPerformance::class);
 App::RegisterControllerGetPost('/logs/search', controllers\cSearchLog::class);
+App::RegisterControllerGet('/logs/help', controllers\cHelpStatistics::class);
 
 App::RegisterControllerGetPost('/logs/activity', controllers\cActivity::class);
 App::RegisterControllerGetPost('/logs/errors', controllers\cErrors::class);

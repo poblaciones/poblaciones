@@ -1,5 +1,6 @@
 mejoras a generación de documentación.
 sumarización en datasets.
+ayuda en el sitio.
 
 v5.9 (2026-12-18)
 - Variable en lista desplegable.

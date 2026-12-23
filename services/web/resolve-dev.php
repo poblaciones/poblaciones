@@ -7,7 +7,7 @@ $settings = __DIR__ . '/config/settings.php';
 $isStatic = isStatic();
 if ($isStatic)
 {
-	$uri = $_SERVER['REQUEST_URI'];
+	$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 	$file = __DIR__. $uri ;
 	if (!file_exists($file))
 		$file = __DIR__. '/../../frontend' . $uri ;

@@ -744,3 +744,7 @@ Verificados en el código el 02/11/2026. No son tareas pedidas: se registran par
 - Origen y mantenimiento de los GeoPackage y MBTiles que sirven `RasterService` y `VectorService` (`storage/rasters`).
 - Si en producción Doctrine genera los proxies automáticamente o deben regenerarse al cambiar entidades.
 - Uso efectivo del ingreso con Google y Facebook (`useOpenId*`) y del ingreso de Windows (`cWinLogin`).
+
+## Ayuda en línea
+
+Todo cambio que afecte lo que ve o hace una persona exige revisar la ayuda en línea (`/ayuda`) en la misma entrega, según `help/pautas_ayuda.md`: `php help/revisar.php --archivos …` (desde `services/`) lista los artículos alcanzados, y la entrega informa si hay que publicar versión de ayuda.

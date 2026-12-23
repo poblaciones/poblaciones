@@ -3,6 +3,7 @@
 namespace helena\services\api;
 
 use helena\classes\App;
+use helena\classes\help\HelpSite;
 use minga\framework\MessageBox;
 use helena\services\common\BaseService;
 use minga\framework\Context;
@@ -127,10 +128,17 @@ class DeploymentService extends BaseService
 			if(is_dir($source) == false)
 				throw new ErrorException('Archivo no encontrado.');
 
-			// que borre la subcarpeta web/static para que no se acumulen los compilados
-			IO::ClearFilesOlderThan(Context::Paths()->GetRoot() . "/web/static", 120);
+			$root = Context::Paths()->GetRoot();
+			// que borre la subcarpeta web/static para que no se acumulen los compilados.
+			// Un paquete parcial (solo la ayuda) no trae con qué reemplazar lo borrado.
+			if (is_dir($source . '/web/static'))
+				IO::ClearFilesOlderThan($root . '/web/static', 120);
+			$bringsHelp = is_dir($source . '/help/entries');
+			$this->RemoveReplacedHelp($source, $root);
 			// mueve el nuevo contenido
-			IO::MoveDirectoryContents($source, Context::Paths()->GetRoot());
+			IO::MoveDirectoryContents($source, $root);
+			if ($bringsHelp)
+				HelpSite::FromContext()->Publication()->Record();
 
 			# Borra el zip/tar inicial.
 			foreach(self::$validExtensions as $ext)
@@ -144,6 +152,16 @@ class DeploymentService extends BaseService
 		catch(\Exception $e)
 		{
 			return $this->ProcessError($e);
+		}
+	}
+
+	/** La ayuda se reemplaza entera: si se mezclara, seguirían publicados los artículos borrados o renombrados. */
+	private function RemoveReplacedHelp(string $source, string $root): void
+	{
+		foreach (['/help/entries', '/help/images'] as $folder)
+		{
+			if (is_dir($source . $folder))
+				IO::RemoveDirectory($root . $folder);
 		}
 	}
 

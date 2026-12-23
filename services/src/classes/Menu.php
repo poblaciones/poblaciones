@@ -32,6 +32,7 @@ class Menu
 		$activityMenu[] = self::MenuItem('PERFORMANCE', '/logs/performance', 'Rendimiento');
 		if (Context::Settings()->Db()->NoDbConnection() == false)
 			$activityMenu[] = self::MenuItem('SEARCHLOG', '/logs/search', 'Búsquedas');
+		$activityMenu[] = self::MenuItem('HELPSTATS', '/logs/help', 'Ayuda');
 		$activityMenu[] = self::MenuItem('SUGGESTIONS', '/logs/suggestions', 'Sugerencias');
 		$activityMenu[] = self::MenuItem('TRAFFIC', '/logs/traffic', 'Tráfico');
 		$activityMenu[] = self::MenuItem('ERRORS', '/logs/errors', 'Errores');
