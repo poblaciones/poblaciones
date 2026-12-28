@@ -27,11 +27,14 @@ class cContent extends cPublicController
 		{
 			$target = RedirectFinder::Find($requestPath, Params::SafeServer('QUERY_STRING'));
 			if ($target !== null)
-				return $this->PermanentRedirect($target);
+				return RedirectFinder::PermanentRedirect($target);
 		}
 
 		$this->AddMetadataValues($metadata);
-		$this->AddValue('canonical_url', App::AbsoluteUrl($requestPath));
+		$canonicalPath = $requestPath;
+		if ($page !== null)
+			$canonicalPath = $basePath . '/' . ContentRoutes::GetCanonicalPath($page, $relativePath);
+		$this->AddValue('canonical_url', App::AbsoluteUrl($canonicalPath));
 		$this->AddValue('base_path', $basePath);
 		$this->AddValue('server_url', App::Settings()->Servers()->GetTransactionServer()->publicUrl);
 
@@ -39,14 +42,6 @@ class cContent extends cPublicController
 		if ($metadata === null)
 			$response->setStatusCode(404);
 		return $response;
-	}
-
-	private function PermanentRedirect(string $target)
-	{
-		// El servidor principal sigue solo los 301: con 308 la redirección le llega para reenviarla.
-		if (Params::SafeServer('HTTP_INTERNAL') === '1')
-			return App::Redirect($target, 308);
-		return App::Redirect($target, 301);
 	}
 
 	private function AddMetadataValues(?array $metadata) : void

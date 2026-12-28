@@ -6,6 +6,7 @@ use helena\classes\App;
 use helena\classes\VersionUpdater;
 use helena\db\content\PlaceCalculationModel;
 use minga\framework\PublicException;
+use minga\framework\Profiling;
 
 /** Recálculo de lugares por pasos, para que ningún pedido supere el tiempo del servidor. */
 class PlaceCalculation
@@ -60,6 +61,7 @@ class PlaceCalculation
 				$this->StepValues($state);
 				break;
 			case self::STEP_FINISH:
+				$this->RefreshStatistics();
 				(new PlaceFinisher())->Finish();
 				if ($state->Get('mode') === self::MODE_ALL)
 					$state->NextStep('Dibujando siluetas');
@@ -81,6 +83,14 @@ class PlaceCalculation
 			$state->Set('stepperResult', ['ChangedValues' => intval($state->Get('changed', 0))]);
 		}
 		return $state->ReturnState($done);
+	}
+
+	/** Tras una carga masiva MySQL conserva estadísticas viejas y resuelve las consultas recorriendo toda la tabla. */
+	private function RefreshStatistics() : void
+	{
+		Profiling::BeginTimer();
+		App::Db()->fetchAll("ANALYZE TABLE content_place_value");
+		Profiling::EndTimer();
 	}
 
 	private function StepValues(ContentStateBag $state) : void
@@ -128,6 +138,7 @@ class PlaceCalculation
 
 	public function ValueTasks(string $mode, int $measureId) : array
 	{
+		Profiling::BeginTimer();
 		$model = new PlaceCalculationModel();
 		$sources = $model->ConfirmedSources();
 		if ($mode === self::MODE_MEASURE)
@@ -150,7 +161,9 @@ class PlaceCalculation
 			$tasks[$key]['DatasetTable'] = $group['DatasetTable'];
 			$tasks[$key]['Groups'][] = $group;
 		}
-		return array_values($tasks);
+		$result = array_values($tasks);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Devuelve cuántos valores cambiaron. */
@@ -162,6 +175,7 @@ class PlaceCalculation
 
 	public function RegisterCalculatedVersions(array $tasks) : void
 	{
+		Profiling::BeginTimer();
 		$versionIds = [];
 		foreach ($tasks as $task)
 		{
@@ -175,5 +189,6 @@ class PlaceCalculation
 				ON DUPLICATE KEY UPDATE cca_work_id = VALUES(cca_work_id), cca_status = 'V', cca_error = NULL, cca_update = NOW()",
 				[$versionId]);
 		}
+		Profiling::EndTimer();
 	}
 }

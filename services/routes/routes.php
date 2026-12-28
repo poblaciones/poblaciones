@@ -149,3 +149,6 @@ App::$app->get('/phpinfo2', function (Request $request) {
 	phpinfo();
 	exit();
 });
+
+if (App::Settings()->Content()->Enabled)
+	require_once('legacy.php');

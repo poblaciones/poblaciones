@@ -1,22 +1,17 @@
 <template>
 	<NotFoundPage v-if="isMissing" />
-	<article v-else-if="page" class="ct-wrap ct-section ct-article">
-		<p v-if="isNews" class="ct-crumbs"><router-link to="/novedades">Novedades</router-link></p>
-		<h1>{{ page.Caption }}</h1>
-		<p v-if="isNews" class="ct-soft">{{ date }}</p>
-		<p v-else class="ct-soft">Última modificación: {{ updateDate }}</p>
-		<img v-if="isNews && page.Image" class="ct-article-image" :src="imageAddress" :alt="page.ImageDescription || ''">
-		<!-- El cuerpo se sanea en el servidor al guardar. -->
-		<div class="ct-body" v-html="body"></div>
+	<ArticleView v-else-if="page" :isNews="isNews" :caption="page.Caption" :date="date" :updateDate="updateDate"
+		:imageAddress="imageAddress" :imageDescription="page.ImageDescription" :body="page.Body">
 		<p v-if="page.WorkId" class="ct-actions">
-			<router-link class="ct-button" :to="'/cartografia/' + page.WorkId">Ver la cartografía</router-link>
+			<a v-if="!bodyOpensMap" class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a>
+			<router-link class="ct-button ct-light" :to="'/cartografia/' + page.WorkId">Ver la cartografía</router-link>
 		</p>
 		<nav v-if="isNews" class="ct-adjacent">
 			<router-link v-if="page.Previous" :to="'/novedades/' + page.Previous.Slug">‹ {{ page.Previous.Caption }}</router-link>
 			<router-link v-if="page.Next" class="ct-next" :to="'/novedades/' + page.Next.Slug">{{ page.Next.Caption }} ›</router-link>
 		</nav>
-	</article>
-	<p v-else class="ct-wrap ct-section ct-message">Cargando…</p>
+	</ArticleView>
+	<DataLoading v-else class="ct-wrap ct-section" />
 </template>
 
 <script>
@@ -25,11 +20,13 @@ import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
 import { formatDate } from '../classes/formats';
 import NotFoundPage from './NotFoundPage.vue';
+import ArticleView from '../components/ArticleView.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 // Novedades y páginas de texto comparten la forma del cuerpo.
 export default {
 	name: 'ArticlePage',
-	components: { NotFoundPage },
+	components: { DataLoading, ArticleView, NotFoundPage },
 	mixins: [pageTitle],
 	props: {
 		type: { type: String, required: true },
@@ -54,11 +51,19 @@ export default {
 		updateDate() {
 			return formatDate(this.page.UpdateDate);
 		},
-		imageAddress() {
-			return site.media.url(this.page.Image);
+		mapUrl() {
+			return window.host + '/map/' + this.page.WorkId;
 		},
-		body() {
-			return site.media.rewriteBody(this.page.Body || '');
+		// Algunas novedades ya traen su propio enlace, a una vista particular de la cartografía.
+		bodyOpensMap() {
+			const link = 'poblaciones\\.org/(?:map/|@)' + this.page.WorkId + '(?!\\d)[^"]*">(?:<strong>)?\\s*ver (?:el )?mapa';
+			return new RegExp(link, 'i').test(this.page.Body);
+		},
+		imageAddress() {
+			if (this.page.Image) {
+				return site.media.url(this.page.Image);
+			}
+			return null;
 		}
 	},
 	created() {

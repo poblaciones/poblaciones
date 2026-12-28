@@ -27,20 +27,20 @@ export async function downloadFile(kind, params, onProgress) {
 }
 
 export const DATA_FORMATS = [
-	{ key: 'c', caption: 'Texto (.csv)' },
-	{ key: 'x', caption: 'Excel (.xlsx)' },
-	{ key: 's', caption: 'SPSS (.sav)' },
-	{ key: 't', caption: 'Stata (.dta)' },
-	{ key: 'r', caption: 'R (.rdata)' }
+	{ key: 'c', name: 'Texto', extension: 'CSV' },
+	{ key: 'x', name: 'Excel', extension: 'XLSX' },
+	{ key: 's', name: 'SPSS', extension: 'SAV' },
+	{ key: 't', name: 'Stata', extension: 'DTA' },
+	{ key: 'r', name: 'R', extension: 'RDATA' }
 ];
 
 export const LOCATION_FORMATS = [
-	{ key: 'h', caption: 'Shapefile (.shp)' },
-	{ key: 'g', caption: 'GeoPackage (.gpkg)' }
+	{ key: 'h', name: 'Shapefile', extension: 'SHP' },
+	{ key: 'g', name: 'GeoPackage', extension: 'GPKG' }
 ];
 
 export const GEOMETRY_FORMATS = [
-	{ key: 'cw', caption: 'Texto con WKT (.csv)' },
-	{ key: 'hw', caption: 'Shapefile (.shp)' },
-	{ key: 'gw', caption: 'GeoPackage (.gpkg)' }
+	{ key: 'cw', name: 'Texto con WKT', extension: 'CSV' },
+	{ key: 'hw', name: 'Shapefile', extension: 'SHP' },
+	{ key: 'gw', name: 'GeoPackage', extension: 'GPKG' }
 ];

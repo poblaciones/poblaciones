@@ -143,18 +143,24 @@ class StudioVideoService extends BaseService
 
 	public function GetTopics() : array
 	{
-		return App::Db()->fetchAll("SELECT lgr_id AS Id, lgr_caption AS Caption FROM metric_group ORDER BY lgr_order, lgr_caption");
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT lgr_id AS Id, lgr_caption AS Caption FROM metric_group ORDER BY lgr_order, lgr_caption");
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Cartografías públicas publicadas y delimitaciones cuyo nombre contiene el texto. */
 	public function SearchSources(string $text) : array
 	{
+		Profiling::BeginTimer();
 		$pattern = '%' . str_replace(['%', '_'], ['\\%', '\\_'], trim($text)) . '%';
 		$works = App::Db()->fetchAll("SELECT wrk_id AS WorkId, met_title AS Caption FROM work JOIN metadata ON met_id = wrk_metadata_id
 			WHERE wrk_is_private = 0 AND met_title LIKE ? ORDER BY met_title LIMIT 20", [$pattern]);
 		$boundaries = App::Db()->fetchAll("SELECT bou_id AS BoundaryId, bou_caption AS Caption FROM boundary
 			WHERE bou_is_private = 0 AND bou_caption LIKE ? ORDER BY bou_caption LIMIT 20", [$pattern]);
-		return array_merge($works, $boundaries);
+		$result = array_merge($works, $boundaries);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function GetVideoTypes() : array
@@ -164,6 +170,7 @@ class StudioVideoService extends BaseService
 
 	public function UpdateVideoType(entities\ContentVideoType $type) : string
 	{
+		Profiling::BeginTimer();
 		if (trim((string) $type->getCaption()) === '' || trim((string) $type->getCaptionPlural()) === '')
 			throw new PublicException('El tipo necesita nombre en singular y en plural.');
 		if (!in_array($type->getProfile(), ['720p', '1080p'], true))
@@ -187,11 +194,14 @@ class StudioVideoService extends BaseService
 		else
 			$this->RenameFilesOfType($type->getId());
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function DeleteVideoType(int $typeId) : string
 	{
+		Profiling::BeginTimer();
 		$uses = App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_video WHERE cvi_video_type_id = ?", [$typeId]);
 		if ($uses > 0)
 			throw new PublicException('No se puede eliminar el tipo: lo usan ' . $uses . ' videos.');
@@ -199,7 +209,9 @@ class StudioVideoService extends BaseService
 		(new ContentHistory())->Record('content_video_type', $typeId);
 		App::Orm()->delete($type);
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function RenameFilesOfType(int $typeId) : void

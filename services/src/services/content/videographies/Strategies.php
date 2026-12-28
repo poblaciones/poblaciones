@@ -530,7 +530,9 @@ class Strategies
 		$serie = [];
 		foreach ($lugar['poblacion'] as $anio => $poblacion)
 		{
-			if ($lugar['comparable'][$anio] && $poblacion > 0)
+			// Sin registro de la superficie de ese censo no hay cómo saber si es comparable.
+			$isComparable = isset($lugar['comparable'][$anio]) && $lugar['comparable'][$anio];
+			if ($isComparable && $poblacion > 0)
 				$serie[(string) $anio] = $poblacion;
 		}
 		return $serie;

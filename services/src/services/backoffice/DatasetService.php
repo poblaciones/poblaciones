@@ -10,6 +10,7 @@ use minga\framework\WebConnection;
 use minga\framework\IO;
 
 use helena\classes\App;
+use helena\services\content\ContentReferences;
 use helena\classes\ExportGrid;
 use helena\classes\CsvParser;
 use helena\caches\DatasetColumnCache;
@@ -777,6 +778,7 @@ class DatasetService extends DbSession
 		{
 			// Borra sus usos como extra metric
 			App::Db()->exec("DELETE FROM draft_work_extra_metric WHERE wmt_metric_id = ?", array($metric->getId()));
+			ContentReferences::ReleaseDraftMetric($metric->getId());
 			// Lo borra
 			App::Orm()->delete($metric);
 			App::Db()->markTableUpdate('draft_work_extra_metric');

@@ -11,7 +11,7 @@ Durante la conversación: separar lo verificado de lo supuesto, consultar con op
 
 ## 2. Propósito
 
-Sitio público en `/content`: inicio, videos, novedades, páginas de texto, fichas de cartografía, delimitación, lugar, autor e institución, listados de lugares, búsqueda y catálogo. Las rutas sin página propia muestran `UnderConstructionPage`.
+Sitio público en `/content`: inicio, videos, novedades, páginas de texto, fichas de cartografía, delimitación, lugar, autor e institución, listados de lugares, búsqueda y catálogo. «Contacto» envía un formulario al servidor; «Suscribirse» tiene texto fijo y enlaza a la página de la lista.
 
 **El sitio tiene que servir para otro país.** Ningún nombre de país, nivel, relevamiento ni año se escribe en el código: sale de la base o de `settings`. Lo controlan `tests/generality.test.mjs` y `GeneralityTest.php`.
 

@@ -94,23 +94,22 @@ function phpQueueGate(req, res, next) {
 	const item = { id, next };
 	phpQueue.push(item);
 
-	req.on('close', () => {
-		const entry = phpInFlight.get(id);
-		if (!entry || entry.state !== 'queued') return; // ya ejecutando o ya finalizado
-		const idx = phpQueue.indexOf(item);
-		if (idx !== -1) phpQueue.splice(idx, 1);
-		phpInFlight.delete(id);
-		phpHistory.unshift({
-			url: entry.url, method: entry.method,
-			status: 'CLOSED_BY_CLIENT',
-			waitMs: Date.now() - entry.queuedAt,
-			execMs: 0,
-			poolIdx: null
-		});
-		if (phpHistory.length > PHP_HISTORY_MAX) phpHistory.pop();
-	});
+	// El proxy no avisa cuando el navegador ya cortó el pedido y vence la espera: si el lugar no
+	// se liberara acá, quedaría ocupado para siempre y toda la cola detenida.
+	res.on('close', () => releaseIfAbandoned(id, item));
 
 	tryDequeue();
+}
+
+function releaseIfAbandoned(id, item) {
+	const entry = phpInFlight.get(id);
+	if (entry) {
+		if (entry.state === 'queued') {
+			phpQueue.splice(phpQueue.indexOf(item), 1);
+			entry.startedAt = Date.now();
+		}
+		recordPhpEnd(id, 'CLOSED_BY_CLIENT');
+	}
 }
 
 function tryDequeue() {
@@ -141,7 +140,9 @@ function recordPhpEnd(id, status) {
 			poolIdx:    entry.poolIdx
 		});
 		if (phpHistory.length > PHP_HISTORY_MAX) phpHistory.pop();
-		phpPoolBusy[entry.poolIdx] = false;
+		if (entry.poolIdx !== null) {
+			phpPoolBusy[entry.poolIdx] = false;
+		}
 	}
 	tryDequeue();
 }
@@ -170,9 +171,9 @@ const phpProxyOptions = {
 	router(req) {
 		return 'http://127.0.0.1:' + (phpBasePort + phpInFlight.get(req._phpReqId).poolIdx);
 	},
-	logLevel:     'debug',
-	timeout:       60000,
-	proxyTimeout:  60000,
+	logLevel:     'warn',
+	timeout:       600000,
+	proxyTimeout:  600000,
 	onProxyRes(proxyRes, req) {
 		recordPhpEnd(req._phpReqId, proxyRes.statusCode);
 	},

@@ -23,14 +23,20 @@ class StudioPlaceCheckService extends BaseService
 
 	public function SearchPlaces(string $text) : array
 	{
+		Profiling::BeginTimer();
 		$words = (new SearchQuery($text, []))->Words;
 		if (count($words) === 0)
+		{
+			Profiling::EndTimer();
 			return [];
+		}
 		$conditions = implode(' AND ', array_fill(0, count($words), 'cpc_search_text LIKE ?'));
 		$params = array_map(fn ($word) => '%' . addcslashes($word, '%_\\') . '%', $words);
-		return App::Db()->fetchAll("SELECT cpc_clipping_region_item_id AS Id, cpc_caption AS Caption, cpl_caption AS LevelCaption
+		$result = App::Db()->fetchAll("SELECT cpc_clipping_region_item_id AS Id, cpc_caption AS Caption, cpl_caption AS LevelCaption
 			FROM content_place JOIN content_place_level ON cpl_id = cpc_place_level_id
 			WHERE cpc_has_page = 1 AND $conditions ORDER BY cpc_population DESC LIMIT 20", $params);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function CheckPlace(int $itemId) : array
@@ -50,6 +56,7 @@ class StudioPlaceCheckService extends BaseService
 
 	private function CheckGroup(int $itemId, int $placeId, array $group) : array
 	{
+		Profiling::BeginTimer();
 		$labels = App::Db()->fetchAssoc("SELECT cme_caption, cmc_caption, mvr_metric_id, mvv_metric_version_level_id
 			FROM content_measure_category
 			JOIN content_measure ON cme_id = cmc_measure_id
@@ -73,11 +80,13 @@ class StudioPlaceCheckService extends BaseService
 				$computedTotal = floatval($stored['cpv_total']);
 			$differs = $this->Differs($computed, $viewerValue) || $this->Differs($computedTotal, $viewerTotal);
 		}
-		return [
+		$result = [
 			'Measure' => $labels['cme_caption'], 'Category' => $labels['cmc_caption'], 'Edition' => $group['Edition'],
 			'Computed' => $computed, 'ComputedTotal' => $computedTotal,
 			'Viewer' => $viewerValue, 'ViewerTotal' => $viewerTotal, 'Differs' => $differs,
 		];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function Differs(?float $computed, ?float $viewer) : bool

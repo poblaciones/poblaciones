@@ -1,83 +1,67 @@
 <template>
 	<div>
-		<div class="md-subheading">Cartografías y delimitaciones que presenta</div>
-		<ul v-if="sources.length > 0">
-			<li v-for="(source, index) in sources" :key="keyOf(source)">
-				{{ labelOf(source) }}
-				<md-button class="md-icon-button md-dense" title="Quitar" @click="remove(index)">
-					<md-icon>close</md-icon>
-				</md-button>
-			</li>
-		</ul>
-		<div class="searchRow">
-			<div class="searchField">
-				<mp-simple-text label="Buscar por nombre" v-model="text" @enter="search" />
-			</div>
-			<md-button @click="search">Buscar</md-button>
+		<div class="md-subheading">{{ title }}</div>
+		<div class="sourceList">
+			<p v-if="sources.length === 0" class="emptyList">Ninguna.</p>
+			<ul v-else>
+				<li v-for="(source, index) in sources" :key="sourceKey(source)">
+					<span>{{ sourceLabel(source) }}</span>
+					<md-button class="md-icon-button md-dense" title="Quitar" @click="remove(index)">
+						<md-icon>close</md-icon>
+					</md-button>
+				</li>
+			</ul>
 		</div>
-		<p v-if="results !== null && results.length === 0">No hay coincidencias.</p>
-		<ul v-if="results !== null" class="results">
-			<li v-for="result in results" :key="keyOf(result)" @click="add(result)">{{ labelOf(result) }}</li>
-		</ul>
+		<md-button class="md-raised" @click="$refs.searchPopup.show()">{{ addCaption }}</md-button>
+		<source-search-popup ref="searchPopup" @chosen="add"></source-search-popup>
 	</div>
 </template>
 
 <script>
+import SourceSearchPopup from '../../components/SourceSearchPopup';
+import { normalizeSource, sourceKey, sourceLabel } from '../../classes/sources';
+
 export default {
 	name: 'SourcePicker',
+	components: { SourceSearchPopup },
+	props: {
+		// Con un máximo de uno, lo elegido reemplaza a lo anterior.
+		maximum: { type: Number, default: null }
+	},
 	data() {
-		return {
-			sources: [],
-			text: '',
-			results: null
-		};
+		return { sources: [] };
+	},
+	computed: {
+		isSingle() {
+			return this.maximum === 1;
+		},
+		title() {
+			if (this.isSingle) {
+				return 'Cartografía o delimitación que presenta';
+			}
+			return 'Cartografías y delimitaciones que presenta';
+		},
+		addCaption() {
+			if (this.isSingle && this.sources.length > 0) {
+				return 'Cambiar';
+			}
+			return 'Agregar';
+		}
 	},
 	methods: {
+		sourceKey,
+		sourceLabel,
 		load(sources) {
-			this.sources = sources.map(this.normalize);
-			this.text = '';
-			this.results = null;
+			this.sources = sources.map(normalizeSource);
 		},
-		normalize(source) {
-			if (source.WorkId) {
-				return { WorkId: Number(source.WorkId), BoundaryId: null, Caption: source.WorkCaption || source.Caption };
+		add(source) {
+			const key = sourceKey(source);
+			const isAdded = this.sources.some((existing) => sourceKey(existing) === key);
+			if (this.isSingle) {
+				this.sources = [source];
+			} else if (!isAdded) {
+				this.sources.push(source);
 			}
-			return { WorkId: null, BoundaryId: Number(source.BoundaryId), Caption: source.BoundaryCaption || source.Caption };
-		},
-		keyOf(source) {
-			if (source.WorkId) {
-				return 'w' + source.WorkId;
-			}
-			return 'b' + source.BoundaryId;
-		},
-		labelOf(source) {
-			var kind = 'Delimitación';
-			if (source.WorkId) {
-				kind = 'Cartografía';
-			}
-			if (!source.Caption) {
-				return kind + ' que ya no está disponible';
-			}
-			return kind + ': ' + source.Caption;
-		},
-		search() {
-			var loc = this;
-			if (this.text.trim().length < 3) {
-				alert('Indique al menos tres letras.');
-				return;
-			}
-			window.Db.SearchSources(this.text).then(function (results) {
-				loc.results = results.map(loc.normalize);
-			});
-		},
-		add(result) {
-			const key = this.keyOf(result);
-			const isAdded = this.sources.some((source) => this.keyOf(source) === key);
-			if (!isAdded) {
-				this.sources.push(result);
-			}
-			this.results = null;
-			this.text = '';
 		},
 		remove(index) {
 			this.sources.splice(index, 1);
@@ -92,22 +76,33 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
-	.searchRow {
+	.sourceList {
+		border: 1px solid #c8c8c8;
+		border-radius: 4px;
+		max-height: 180px;
+		overflow-y: auto;
+		margin: 6px 0;
+	}
+
+	.sourceList ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.sourceList li {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		justify-content: space-between;
+		padding: 2px 4px 2px 10px;
 	}
 
-	.searchField {
-		flex: 1;
+	.sourceList li + li {
+		border-top: 1px solid #e8e8e8;
 	}
 
-	.results li {
-		cursor: pointer;
-		padding: 2px 4px;
-	}
-
-	.results li:hover {
-		background-color: #e8e8e8;
+	.emptyList {
+		color: #777777;
+		padding: 0 10px;
 	}
 </style>

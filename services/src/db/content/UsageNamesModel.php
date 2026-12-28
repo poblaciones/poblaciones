@@ -3,6 +3,7 @@
 namespace helena\db\content;
 
 use helena\classes\App;
+use minga\framework\Profiling;
 
 /** Nombres de lo que el registro de uso identifica solo por id. */
 class UsageNamesModel
@@ -19,9 +20,16 @@ class UsageNamesModel
 
 	private function Name(string $sql, int $id) : string
 	{
+		Profiling::BeginTimer();
 		$row = App::Db()->fetchAll($sql, [$id]);
 		if (count($row) === 0)
-			return '(' . $id . ', ya no existe)';
-		return (string) reset($row[0]);
+		{
+			$result = '(' . $id . ', ya no existe)';
+			Profiling::EndTimer();
+			return $result;
+		}
+		$result = (string) reset($row[0]);
+		Profiling::EndTimer();
+		return $result;
 	}
 }

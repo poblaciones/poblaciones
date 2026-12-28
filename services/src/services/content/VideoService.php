@@ -49,12 +49,19 @@ class VideoService extends BaseService
 	/** Cartografías y videos del primer tema del video que no estén ya en la página. */
 	private function SameTopic(array $video) : ?array
 	{
+		Profiling::BeginTimer();
 		if (count($video['TopicIds']) === 0)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		$topic = App::Db()->fetchAssoc("SELECT lgr_id AS Id, lgr_caption AS Caption, lgr_slug AS Slug FROM metric_group
 			WHERE lgr_id = ? AND lgr_slug IS NOT NULL", [$video['TopicIds'][0]]);
 		if ($topic === null)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		$works = WorkCards::Build((new PublicWorkModel())->OfTopic(intval($topic['Id']), self::SAME_TOPIC_LIMIT));
 		$shownIds = $this->AlreadyShownIds($video);
 		$videos = [];
@@ -64,8 +71,13 @@ class VideoService extends BaseService
 				$videos[] = $candidate;
 		}
 		if (count($works) === 0 && count($videos) === 0)
+		{
+			Profiling::EndTimer();
 			return null;
-		return ['Caption' => $topic['Caption'], 'Slug' => $topic['Slug'], 'Works' => $works, 'Videos' => $videos];
+		}
+		$result = ['Caption' => $topic['Caption'], 'Slug' => $topic['Slug'], 'Works' => $works, 'Videos' => $videos];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Una cartografía o delimitación que no está en esta base no se muestra. */

@@ -4,6 +4,7 @@ namespace helena\services\content\videographies;
 
 use helena\db\content\VideographyDefinitionsModel;
 use InvalidArgumentException;
+use minga\framework\Profiling;
 
 /** Lo que una persona revisa (textos, plantillas, reglas), leído de las tablas
  *  con la misma forma que los JSON de «definitions». */
@@ -27,6 +28,7 @@ class Definitions
 
 	public function __construct()
 	{
+		Profiling::BeginTimer();
 		$model = new VideographyDefinitionsModel();
 		$this->LeerTextos($model->ApprovedTexts());
 		$this->LeerTemas($model->Topics());
@@ -39,6 +41,7 @@ class Definitions
 		$this->cierres = $this->Textos('general', 'cierre');
 		$this->version = substr(md5(json_encode([$this->delimitaciones, $this->indicadores, $this->estrategias, $this->fichas,
 			$this->recursos, $this->plantillas, $this->sintesis, $this->cierres], JSON_THROW_ON_ERROR)), 0, 8);
+		Profiling::EndTimer();
 	}
 
 	/** La definición de un tipo de delimitación, con las excepciones de la provincia aplicadas (partido, comuna). */

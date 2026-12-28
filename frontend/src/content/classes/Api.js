@@ -136,6 +136,28 @@ export default {
 			return response.data;
 		});
 	},
+	getContactForm() {
+		return this.getWithSession('/services/content/GetContactForm', {});
+	},
+	sendContactMessage(fields) {
+		const url = window.host + '/services/content/SendContactMessage';
+		return axios.post(url, new URLSearchParams(fields), session.AddSession(url, {})).then(function (response) {
+			session.ReceiveSession(url, response);
+			return response.data;
+		});
+	},
+	/** El texto que el servidor destinó a la persona, o null si la falla es de otra clase. */
+	publicMessage(failure) {
+		if (!failure.response || !failure.response.headers['error-header']) {
+			return null;
+		}
+		// En desarrollo el texto llega en la cabecera; en producción, en el cuerpo.
+		const header = decodeURIComponent(failure.response.headers['error-header']);
+		if (header.startsWith('[PD-E]:')) {
+			return header.substring(7);
+		}
+		return failure.response.data;
+	},
 	syncSeen(items) {
 		const url = window.host + '/services/content/SyncSeen';
 		const body = new URLSearchParams({ items: JSON.stringify(items) });

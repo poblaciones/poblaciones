@@ -3,6 +3,7 @@
 namespace helena\services\content;
 
 use helena\classes\App;
+use minga\framework\Profiling;
 
 /** Arma las tarjetas de cartografías a partir de las filas de PublicWorkModel. */
 class WorkCards
@@ -31,11 +32,13 @@ class WorkCards
 
 	private static function TopicsById() : array
 	{
+		Profiling::BeginTimer();
 		$rows = App::Db()->fetchAll("SELECT lgr_id AS Id, lgr_caption AS Caption, lgr_palette AS Palette
 			FROM metric_group WHERE lgr_slug IS NOT NULL");
 		$topics = [];
 		foreach ($rows as $row)
 			$topics[intval($row['Id'])] = ['Caption' => $row['Caption'], 'Palette' => $row['Palette']];
+		Profiling::EndTimer();
 		return $topics;
 	}
 }

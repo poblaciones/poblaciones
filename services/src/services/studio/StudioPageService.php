@@ -33,6 +33,7 @@ class StudioPageService extends BaseService
 	/** Los campos llevan el nombre de las propiedades de la entidad: studio los devuelve al guardar. */
 	public function GetPage(int $pageId) : array
 	{
+		Profiling::BeginTimer();
 		$page = App::Db()->fetchAssoc("SELECT cpa_id AS Id, cpa_type AS Type, cpa_caption AS Caption, cpa_slug AS Slug,
 				cpa_summary AS Summary, cpa_body AS Body, cpa_image AS Image, cpa_image_description AS ImageDescription,
 				cpa_status AS Status, cpa_date AS Date, cpa_work_id AS WorkId, cpa_boundary_id AS BoundaryId,
@@ -46,6 +47,7 @@ class StudioPageService extends BaseService
 			throw new PublicException('La página ya no existe.');
 		$page['Id'] = intval($page['Id']);
 		$page['MediaUrl'] = App::Settings()->Content()->MediaUrl;
+		Profiling::EndTimer();
 		return $page;
 	}
 
@@ -119,6 +121,7 @@ class StudioPageService extends BaseService
 
 	private function ResolveSlug(entities\ContentPage $page) : string
 	{
+		Profiling::BeginTimer();
 		$slug = Slug::FromCaption((string) $page->getSlug());
 		if ($slug === '')
 			$slug = Slug::FromCaption($page->getCaption());
@@ -133,6 +136,7 @@ class StudioPageService extends BaseService
 			[$page->getType(), $slug, intval($page->getId())]);
 		if ($duplicates > 0)
 			throw new PublicException('Ya hay otra página con la dirección «' . $slug . '».');
+		Profiling::EndTimer();
 		return $slug;
 	}
 

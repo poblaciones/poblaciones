@@ -9,19 +9,22 @@
 						:is-country="data.Place.IsCountry" :edition="data.Edition" :latest-edition="latestEdition" />
 					<a class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a>
 				</div>
-				<div>
-					<h1>{{ data.Place.Caption }}</h1>
-					<p class="ct-soft">{{ data.Place.Description }}</p>
-					<div v-if="data.Summary.Population !== null" class="ct-summary">
-						<strong>{{ number(data.Summary.Population) }}</strong>
-						<p>
-							habitantes<template v-if="data.Summary.Households !== null"> en {{ number(data.Summary.Households) }} hogares</template>
-							<template v-if="data.Summary.Change !== null"><br>{{ percent(data.Summary.Change) }} de variación desde {{ data.Summary.PreviousEdition }}</template>
-							<br><span class="ct-soft">{{ data.Summary.Caption }}<template v-if="data.Summary.Note">, {{ data.Summary.Note }}</template></span>
-						</p>
+				<div class="ct-place-intro">
+					<div class="ct-place-facts">
+						<h1>{{ data.Place.Caption }}</h1>
+						<p class="ct-soft">{{ data.Place.Description }}</p>
+						<div v-if="data.Summary.Population !== null" class="ct-summary">
+							<strong>{{ number(data.Summary.Population) }}</strong>
+							<p>
+								habitantes<template v-if="data.Summary.Households !== null"> en {{ number(data.Summary.Households) }} hogares</template>
+								<template v-if="data.Summary.Change !== null"><br>{{ percent(data.Summary.Change) }} de variación desde {{ data.Summary.PreviousEdition }}</template>
+								<br><span class="ct-soft">{{ data.Summary.Caption }}<template v-if="data.Summary.Note">, {{ data.Summary.Note }}</template></span>
+							</p>
+						</div>
+						<p v-else class="ct-summary">Sin datos de {{ data.Edition }} para este lugar.</p>
+						<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
 					</div>
-					<p v-else class="ct-summary">Sin datos de {{ data.Edition }} para este lugar.</p>
-					<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
+					<PlaceGeneralVideography :place-id="data.Place.Id" />
 				</div>
 			</header>
 
@@ -30,11 +33,16 @@
 			</p>
 
 			<div class="ct-comparisons">
-				<ComparisonCard v-for="measure in data.Measures" :key="measure.Key" :measure="measure" :edition="data.Edition"
+				<ComparisonCard v-for="measure in leadingMeasures" :key="measure.Key" :measure="measure" :edition="data.Edition"
 					@choose="moveToPlace" />
 			</div>
 
-			<PlaceVideographies :place-id="data.Place.Id" :open-topic="requestedTopic" />
+			<PlaceVideographies :place-id="data.Place.Id" :open-topic="requestedTopic" without-general />
+
+			<div v-if="remainingMeasures.length > 0" class="ct-comparisons">
+				<ComparisonCard v-for="measure in remainingMeasures" :key="measure.Key" :measure="measure" :edition="data.Edition"
+					@choose="moveToPlace" />
+			</div>
 
 			<section v-if="data.Regions.length > 0">
 				<h2>Regiones</h2>
@@ -68,13 +76,14 @@
 		</div>
 		<Suggestions page="place" :id="data.Place.Id" />
 	</div>
-	<p v-else class="ct-message">Cargando…</p>
+	<DataLoading v-else />
 </template>
 
 <script>
 import { markSeen } from '../classes/seen';
 import { viewer } from '../classes/viewer';
 import PlaceVideographies from '../components/PlaceVideographies.vue';
+import PlaceGeneralVideography from '../components/PlaceGeneralVideography.vue';
 import { recordUsage } from '@/common/framework/usageEvents';
 import Vue from 'vue';
 import site from '../classes/site';
@@ -89,12 +98,13 @@ import EditionPicker from '../components/EditionPicker.vue';
 import ComparisonCard from '../components/ComparisonCard.vue';
 import SourceList from '../components/SourceList.vue';
 import NotFoundPage from './NotFoundPage.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 const PLACES_IN_LIST = 12;
 
 export default {
 	name: 'PlacePage',
-	components: { PlaceVideographies, Suggestions, PlaceBreadcrumb, PlaceSilhouette, EditionPicker, ComparisonCard, SourceList, NotFoundPage },
+	components: { DataLoading, PlaceVideographies, PlaceGeneralVideography, Suggestions, PlaceBreadcrumb, PlaceSilhouette, EditionPicker, ComparisonCard, SourceList, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		const id = this.$route.params.id;
@@ -113,6 +123,22 @@ export default {
 		},
 		mapUrl() {
 			return mapUrlOfRegion(this.data.Place.Id);
+		},
+		// Las videografías van a continuación de los gráficos de composición.
+		leadingCount() {
+			let count = this.data.Measures.length;
+			this.data.Measures.forEach((measure, position) => {
+				if (measure.Chart === 'B') {
+					count = position + 1;
+				}
+			});
+			return count;
+		},
+		leadingMeasures() {
+			return this.data.Measures.slice(0, this.leadingCount);
+		},
+		remainingMeasures() {
+			return this.data.Measures.slice(this.leadingCount);
 		},
 		interiors() {
 			// El país muestra todas sus provincias.

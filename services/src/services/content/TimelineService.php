@@ -36,6 +36,7 @@ class TimelineService extends BaseService
 
 	private function Series() : array
 	{
+		Profiling::BeginTimer();
 		$rows = App::Db()->fetchAll("SELECT mtr_id AS MetricId, mtr_caption AS Caption, lgr_caption AS Topic,
 				lgr_palette AS Palette, mvr_caption AS Edition, mvr_work_id AS WorkId
 			FROM metric_version
@@ -56,7 +57,9 @@ class TimelineService extends BaseService
 				$series[$id]['Editions'][] = ['Year' => $year, 'WorkId' => intval($row['WorkId'])];
 			}
 		}
-		return array_values($series);
+		$result = array_values($series);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** De una edición como «2001» o «2015-2020» se toma el último año. */

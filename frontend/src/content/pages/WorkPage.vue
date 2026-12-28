@@ -2,7 +2,7 @@
 	<NotFoundPage v-if="hasFailed" />
 	<div v-else-if="work">
 		<div class="ct-cover">
-			<div class="ct-wrap ct-work-header">
+			<div class="ct-wrap ct-work-header" :class="{ 'ct-with-reel': hasReel }">
 				<div>
 					<PageCrumbs :steps="[{ path: '/catalogo', caption: 'Catálogo' }]" />
 					<h1>{{ work.Caption }}</h1>
@@ -16,7 +16,10 @@
 					<div v-if="work.Abstract" class="ct-lead ct-rich" v-html="work.Abstract"></div>
 					<p class="ct-actions"><a class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a></p>
 				</div>
-				<div v-if="work.Video" class="ct-work-video">
+				<div v-if="hasReel" class="ct-work-reel">
+					<VideoCard :video="work.Video" cover-only />
+				</div>
+				<div v-else-if="work.Video" class="ct-work-video">
 					<VideoCard :video="work.Video" />
 				</div>
 				<img v-else-if="imageAddress" class="ct-work-image" :src="imageAddress" alt="">
@@ -98,7 +101,7 @@
 			<Suggestions page="work" :id="work.Id" />
 		</div>
 	</div>
-	<p v-else class="ct-message">Cargando…</p>
+	<DataLoading v-else />
 </template>
 
 <script>
@@ -145,6 +148,9 @@ export default {
 				return this.work.Caption;
 			}
 			return '';
+		},
+		hasReel() {
+			return Boolean(this.work.Video) && Number(this.work.Video.IsVertical) === 1;
 		},
 		mapUrl() {
 			return window.host + this.work.MapUrl + '/';

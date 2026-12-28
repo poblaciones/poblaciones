@@ -11,7 +11,7 @@ use minga\framework\PublicException;
 class UserViewService extends BaseService
 {
 	private const MAX_ENTRIES = 500;
-	private const CONTENT_PATTERN = '#^(video|place|work|boundary|sound)/[a-z0-9/_-]{1,50}$#D';
+	private const CONTENT_PATTERN = '#^(video|videography|place|work|boundary|sound)/[a-z0-9/_-]{1,50}$#D';
 
 	public function Sync(string $itemsJson) : array
 	{

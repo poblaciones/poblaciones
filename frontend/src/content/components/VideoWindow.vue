@@ -4,7 +4,7 @@
 			<button ref="close" type="button" class="ct-close" aria-label="Cerrar" @click="close">×</button>
 			<p v-if="errorMessage" class="ct-message">{{ errorMessage }}</p>
 			<VideoDetail v-else-if="video" :key="video.Id" :video="video" in-window />
-			<p v-else class="ct-message">Cargando…</p>
+			<DataLoading v-else />
 		</div>
 	</div>
 </template>
@@ -13,10 +13,11 @@
 import site from '../classes/site';
 import Api from '../classes/Api';
 import VideoDetail from './VideoDetail.vue';
+import DataLoading from './DataLoading.vue';
 
 export default {
 	name: 'VideoWindow',
-	components: { VideoDetail },
+	components: { DataLoading, VideoDetail },
 	props: {
 		slug: { type: String, required: true }
 	},

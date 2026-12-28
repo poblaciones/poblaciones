@@ -41,12 +41,18 @@ class VideoModel
 
 	public function Find(int $videoId) : ?array
 	{
-		return App::Db()->fetchAssoc($this->SelectSql(self::LONG_TEXTS) . " WHERE cvi_id = ?", [$videoId]);
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAssoc($this->SelectSql(self::LONG_TEXTS) . " WHERE cvi_id = ?", [$videoId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function FindPublished(string $slug) : ?array
 	{
-		return App::Db()->fetchAssoc($this->SelectSql(self::LONG_TEXTS) . " WHERE cvi_slug = ? AND cvi_status = 'P'", [$slug]);
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAssoc($this->SelectSql(self::LONG_TEXTS) . " WHERE cvi_slug = ? AND cvi_status = 'P'", [$slug]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Publicados, del más reciente al más antiguo (filtro nulo: no se aplica). Reel con largo: solo si se piden verticales. */
@@ -84,70 +90,98 @@ class VideoModel
 
 	public function PublishedShortsOf(int $longVideoId) : array
 	{
-		return App::Db()->fetchAll($this->SelectSql() . " WHERE cvi_long_video_id = ? AND cvi_status = 'P' ORDER BY cvi_date", [$longVideoId]);
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll($this->SelectSql() . " WHERE cvi_long_video_id = ? AND cvi_status = 'P' ORDER BY cvi_date", [$longVideoId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Si otro video ya usa ese nombre, con cualquier extensión. $pathWithoutExtension: «reels/nombre». */
 	public function FileNameIsTaken(string $pathWithoutExtension, int $exceptVideoId) : bool
 	{
+		Profiling::BeginTimer();
 		$pattern = str_replace('_', '\\_', $pathWithoutExtension) . '.%';
-		return App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_video WHERE cvi_id <> ? AND (cvi_file LIKE ? OR cvi_cover LIKE ?)",
+		$result = App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_video WHERE cvi_id <> ? AND (cvi_file LIKE ? OR cvi_cover LIKE ?)",
 			[$exceptVideoId, $pattern, $pattern]) > 0;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function IdsDerivedFrom(int $longVideoId) : array
 	{
+		Profiling::BeginTimer();
 		$rows = App::Db()->fetchAll("SELECT cvi_id AS Id FROM content_video WHERE cvi_long_video_id = ?", [$longVideoId]);
-		return array_map('intval', array_column($rows, 'Id'));
+		$result = array_map('intval', array_column($rows, 'Id'));
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function IdsOfType(int $typeId) : array
 	{
+		Profiling::BeginTimer();
 		$rows = App::Db()->fetchAll("SELECT cvi_id AS Id FROM content_video WHERE cvi_video_type_id = ? ORDER BY cvi_is_vertical, cvi_id", [$typeId]);
-		return array_map('intval', array_column($rows, 'Id'));
+		$result = array_map('intval', array_column($rows, 'Id'));
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function SlugExists(string $slug, int $exceptVideoId) : bool
 	{
-		return App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_video WHERE cvi_slug = ? AND cvi_id <> ?",
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_video WHERE cvi_slug = ? AND cvi_id <> ?",
 			[$slug, $exceptVideoId]) > 0;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function TopicIds(int $videoId) : array
 	{
+		Profiling::BeginTimer();
 		$rows = App::Db()->fetchAll("SELECT cvp_metric_group_id AS Id FROM content_video_topic WHERE cvp_video_id = ? ORDER BY cvp_order", [$videoId]);
-		return array_map('intval', array_column($rows, 'Id'));
+		$result = array_map('intval', array_column($rows, 'Id'));
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function Sources(int $videoId) : array
 	{
-		return App::Db()->fetchAll("SELECT cvw_work_id AS WorkId, cvw_boundary_id AS BoundaryId, met_title AS WorkCaption,
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT cvw_work_id AS WorkId, cvw_boundary_id AS BoundaryId, met_title AS WorkCaption,
 					bou_caption AS BoundaryCaption
 				FROM content_video_source
 				LEFT JOIN work ON wrk_id = cvw_work_id
 				LEFT JOIN metadata ON met_id = wrk_metadata_id
 				LEFT JOIN boundary ON bou_id = cvw_boundary_id
 				WHERE cvw_video_id = ? ORDER BY cvw_order, cvw_id", [$videoId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function Chapters(int $videoId) : array
 	{
-		return App::Db()->fetchAll("SELECT cvc_second AS Second, cvc_caption AS Caption FROM content_video_chapter
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT cvc_second AS Second, cvc_caption AS Caption FROM content_video_chapter
 				WHERE cvc_video_id = ? ORDER BY cvc_second", [$videoId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** @param array $values columna => valor. Devuelve el id. */
 	public function Insert(array $values) : int
 	{
+		Profiling::BeginTimer();
 		$this->CheckColumns($values);
 		$columns = implode(', ', array_keys($values));
 		$marks = implode(', ', array_fill(0, count($values), '?'));
 		App::Db()->exec("INSERT INTO content_video ($columns, cvi_update) VALUES ($marks, NOW())", array_values($values));
-		return App::Db()->lastInsertId();
+		$result = App::Db()->lastInsertId();
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function Update(int $videoId, array $values) : void
 	{
+		Profiling::BeginTimer();
 		$this->CheckColumns($values);
 		$assignments = [];
 		foreach (array_keys($values) as $column)
@@ -155,6 +189,7 @@ class VideoModel
 		$params = array_values($values);
 		$params[] = $videoId;
 		App::Db()->exec("UPDATE content_video SET " . implode(', ', $assignments) . ", cvi_update = NOW() WHERE cvi_id = ?", $params);
+		Profiling::EndTimer();
 	}
 
 	private function CheckColumns(array $values) : void
@@ -166,32 +201,40 @@ class VideoModel
 
 	public function ReplaceTopics(int $videoId, array $topicIds) : void
 	{
+		Profiling::BeginTimer();
 		App::Db()->exec("DELETE FROM content_video_topic WHERE cvp_video_id = ?", [$videoId]);
 		foreach (array_values($topicIds) as $order => $topicId)
 			App::Db()->exec("INSERT INTO content_video_topic (cvp_video_id, cvp_metric_group_id, cvp_order) VALUES (?, ?, ?)",
 				[$videoId, $topicId, $order]);
+		Profiling::EndTimer();
 	}
 
 	public function ReplaceSources(int $videoId, array $sources) : void
 	{
+		Profiling::BeginTimer();
 		App::Db()->exec("DELETE FROM content_video_source WHERE cvw_video_id = ?", [$videoId]);
 		foreach (array_values($sources) as $order => $source)
 			App::Db()->exec("INSERT INTO content_video_source (cvw_video_id, cvw_work_id, cvw_boundary_id, cvw_order) VALUES (?, ?, ?, ?)",
 				[$videoId, $source['WorkId'], $source['BoundaryId'], $order]);
+		Profiling::EndTimer();
 	}
 
 	public function ReplaceChapters(int $videoId, array $chapters) : void
 	{
+		Profiling::BeginTimer();
 		App::Db()->exec("DELETE FROM content_video_chapter WHERE cvc_video_id = ?", [$videoId]);
 		foreach ($chapters as $chapter)
 			App::Db()->exec("INSERT INTO content_video_chapter (cvc_video_id, cvc_second, cvc_caption) VALUES (?, ?, ?)",
 				[$videoId, $chapter['Second'], $chapter['Caption']]);
+		Profiling::EndTimer();
 	}
 
 	public function Delete(int $videoId) : void
 	{
+		Profiling::BeginTimer();
 		App::Db()->exec("UPDATE content_video SET cvi_long_video_id = NULL WHERE cvi_long_video_id = ?", [$videoId]);
 		App::Db()->exec("UPDATE content_link SET clk_video_id = NULL WHERE clk_video_id = ?", [$videoId]);
 		App::Db()->exec("DELETE FROM content_video WHERE cvi_id = ?", [$videoId]);
+		Profiling::EndTimer();
 	}
 }

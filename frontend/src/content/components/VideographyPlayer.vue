@@ -1,6 +1,7 @@
 <template>
 	<div class="ct-videography-player">
 		<div ref="stage" class="ct-videography-stage" :style="stageStyle"></div>
+		<DataLoading v-if="isLoading" class="ct-viewer-message" />
 		<p v-if="message" class="ct-viewer-message">{{ message }}</p>
 	</div>
 </template>
@@ -10,14 +11,19 @@ import Api from '../classes/Api';
 import { markSeen, isSoundMuted, saveSoundPreference } from '../classes/seen';
 import { loadPlayer, musicAddress, voiceFolder, videographyKey } from '../classes/videography';
 import { recordUsage } from '@/common/framework/usageEvents';
+import DataLoading from './DataLoading.vue';
 
 export default {
 	name: 'VideographyPlayer',
+	components: { DataLoading },
 	props: {
-		videography: { type: Object, required: true }
+		videography: { type: Object, required: true },
+		// Los navegadores no dejan empezar con sonido sin un clic previo.
+		startsMuted: { type: Boolean, default: false },
+		loop: { type: Boolean, default: true }
 	},
 	data() {
-		return { message: 'Cargando…' };
+		return { isLoading: true, message: '' };
 	},
 	computed: {
 		stageStyle() {
@@ -29,6 +35,7 @@ export default {
 		Promise.all([loadPlayer(), Api.getVideographyScript(this.videography.PlaceId, this.videography.Topic, this.videography.Hash)])
 			.then(([player, response]) => {
 				if (response.Script === null) {
+					this.isLoading = false;
 					this.message = 'No hay datos suficientes para esta videografía.';
 					return null;
 				}
@@ -39,6 +46,7 @@ export default {
 					this.play();
 				});
 			}).catch((error) => {
+				this.isLoading = false;
 				this.message = 'No fue posible cargar la videografía.';
 				throw error;
 			});
@@ -64,15 +72,16 @@ export default {
 			if (this.isClosed) {
 				return;
 			}
-			this.message = '';
+			this.isLoading = false;
 			markSeen(videographyKey(this.videography));
 			this.report('play');
 			let sceneCount = 0;
+			const isSoundOn = !this.startsMuted && !isSoundMuted();
 			this.player.montar(this.$refs.stage, this.script, {
 				musica: musicAddress(this.script.estilo.musica),
 				locucion: this.narration,
 				comenzar: true,
-				sonido: !isSoundMuted(),
+				sonido: isSoundOn,
 				alCambiarElSonido: (isOn) => saveSoundPreference(!isOn),
 				alMontar: (controls) => {
 					sceneCount = controls.escenas.length;
@@ -84,9 +93,11 @@ export default {
 				},
 				alTerminar: () => {
 					this.report('end');
-					// Se repite hasta que se pasa a otra.
-					this.stop();
-					this.play();
+					// En el visor se repite hasta que se pasa a otra.
+					if (this.loop) {
+						this.stop();
+						this.play();
+					}
 				}
 			});
 		},

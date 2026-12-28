@@ -4,6 +4,7 @@ namespace helena\services\content\videographies;
 
 use InvalidArgumentException;
 use RuntimeException;
+use minga\framework\Profiling;
 
 /** Elige la plantilla de un lugar para un tema y arma el guion completo que reproduce el cliente. */
 class Composer
@@ -30,6 +31,7 @@ class Composer
 	/** Temas que se pueden ofrecer para un lugar, con la cantidad de plantillas aplicables. */
 	public function Temas(string $tipo, string $id): array
 	{
+		Profiling::BeginTimer();
 		$temas = [];
 		foreach ($this->definiciones->delimitaciones[$tipo]['sintesis'] as $tema)
 		{
@@ -37,6 +39,7 @@ class Composer
 			if (count($aplicables) > 0)
 				$temas[$tema] = array_keys($aplicables);
 		}
+		Profiling::EndTimer();
 		return $temas;
 	}
 
@@ -236,9 +239,13 @@ class Composer
 	/** «anteriores»: elecciones ya mostradas, para conservarlas. «vuelta»: cambia el sorteo al rehacer. */
 	public function Componer(string $tipo, string $id, string $tema, ?string $plantillaPedida = null, array $anteriores = [], int $vuelta = 0): ?array
 	{
+		Profiling::BeginTimer();
 		$aplicables = $this->PlantillasAplicables($tipo, $id, $tema);
 		if (count($aplicables) === 0)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		$semilla = $tipo . '|' . $id . '|' . $tema;
 		if ($vuelta > 0)
 			$semilla .= '|vuelta ' . $vuelta;
@@ -256,6 +263,7 @@ class Composer
 		$guion = $this->Armar($tipo, $lugar, $clave, $escenas, $elecciones);
 		$guion['elecciones'] = $elecciones->Hechas();
 		$guion['vuelta'] = $vuelta;
+		Profiling::EndTimer();
 		return $guion;
 	}
 

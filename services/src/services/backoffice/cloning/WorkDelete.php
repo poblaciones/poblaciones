@@ -6,6 +6,7 @@ use helena\classes\App;
 use helena\classes\DbFile;
 use helena\entities\backoffice as entities;
 use helena\db\backoffice\WorkModel;
+use helena\services\content\ContentReferences;
 use helena\services\backoffice\DatasetService;
 use minga\framework\Profiling;
 use helena\caches\WorkPermissionsCache;
@@ -82,6 +83,7 @@ class WorkDelete
 		$delete = "DELETE FROM work_space_usage WHERE wdu_work_id = ?";
 		App::Db()->exec($delete, array($this->workId));
 		App::Db()->markTableUpdate('work_space_usage');
+		ContentReferences::ReleaseDraftWork($this->workId);
 		$delete = "DELETE FROM draft_work WHERE wrk_id = ?";
 		App::Db()->exec($delete, array($this->workId));
 		App::Db()->markTableUpdate('draft_work');

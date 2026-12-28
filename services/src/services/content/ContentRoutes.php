@@ -31,6 +31,7 @@ class ContentRoutes
 			'institutional' => 'institucional',
 			'contact' => 'contacto',
 			'subscribe' => 'suscribirse',
+			'preview' => 'vista-previa',
 			// Va última: toma cualquier segmento que no haya coincidido antes.
 			'textPage' => $slug
 		];
@@ -46,6 +47,25 @@ class ContentRoutes
 				return $page;
 		}
 		return null;
+	}
+
+	/** Las fichas de lugar de otros años apuntan, para los buscadores, a la del año más reciente. */
+	public static function GetCanonicalPath(string $page, string $relativePath) : string
+	{
+		$segments = explode('/', trim($relativePath, '/'));
+		if ($page === 'placeList')
+			$segments = array_slice($segments, 0, 3);
+		if ($page === 'place')
+		{
+			$withoutYear = [];
+			foreach ($segments as $position => $segment)
+			{
+				if ($position < 2 || preg_match('/^(19|20)\d\d$/D', $segment) !== 1)
+					$withoutYear[] = $segment;
+			}
+			$segments = $withoutYear;
+		}
+		return implode('/', $segments);
 	}
 
 	public static function GetRelativePath(string $requestPath, string $basePath) : string

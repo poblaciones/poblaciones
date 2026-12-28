@@ -3,6 +3,7 @@
 namespace helena\services\content\videographies;
 
 use helena\db\content\VideographyScriptModel;
+use minga\framework\Profiling;
 
 /** Compone y guarda videografías. Las guardadas conservan sus elecciones hasta que se pide rehacerlas. */
 class VideographyStore
@@ -42,50 +43,84 @@ class VideographyStore
 	/** Tipo de delimitación del lugar, o nulo si no admite videografías. */
 	public function TypeFor(int $itemId) : ?string
 	{
+		Profiling::BeginTimer();
 		$tipo = $this->Places()->TypeOf($itemId);
 		if ($tipo === null)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		if (!$this->Places()->HasEnoughData($tipo, $this->Places()->Obtener($tipo, (string) $itemId)))
+		{
+			Profiling::EndTimer();
 			return null;
+		}
+		Profiling::EndTimer();
 		return $tipo;
 	}
 
 	/** Temas que se pueden componer para el lugar, en el orden en que se ofrecen. */
 	public function TopicsFor(int $itemId) : array
 	{
+		Profiling::BeginTimer();
 		$tipo = $this->TypeFor($itemId);
 		if ($tipo === null)
+		{
+			Profiling::EndTimer();
 			return [];
-		return array_keys($this->Composer()->Temas($tipo, (string) $itemId));
+		}
+		$result = array_keys($this->Composer()->Temas($tipo, (string) $itemId));
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** El guion guardado, o uno nuevo que queda guardado. Nulo si no hay datos para componerlo. */
 	public function Get(int $itemId, string $topic) : ?array
 	{
+		Profiling::BeginTimer();
 		$topicId = $this->model->TopicId($topic);
 		$placeId = $this->Places()->PlaceId($itemId);
 		if ($topicId === null || $placeId === null)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		$stored = $this->model->Find($placeId, $topicId);
 		if ($stored !== null)
-			return self::Decode($stored['vsc_script'], $stored['vsc_hash']);
+		{
+			$result = self::Decode($stored['vsc_script'], $stored['vsc_hash']);
+			Profiling::EndTimer();
+			return $result;
+		}
 
 		$script = $this->Compose($itemId, $topic, [], 0);
 		if ($script === null)
+		{
+			Profiling::EndTimer();
 			return null;
-		return $this->Save($placeId, $topicId, $script);
+		}
+		$result = $this->Save($placeId, $topicId, $script);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function Compose(int $itemId, string $topic, array $previousChoices, int $round, ?string $template = null) : ?array
 	{
+		Profiling::BeginTimer();
 		$tipo = $this->TypeFor($itemId);
 		if ($tipo === null || !in_array($topic, $this->Definitions()->delimitaciones[$tipo]['sintesis'], true))
+		{
+			Profiling::EndTimer();
 			return null;
-		return $this->Composer()->Componer($tipo, (string) $itemId, $topic, $template, $previousChoices, $round);
+		}
+		$result = $this->Composer()->Componer($tipo, (string) $itemId, $topic, $template, $previousChoices, $round);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function Save(int $placeId, int $topicId, array $script) : array
 	{
+		Profiling::BeginTimer();
 		$hash = self::Hash($script);
 		$this->model->Save($placeId, $topicId, [
 			'script' => gzencode(self::Json($script)),
@@ -94,16 +129,21 @@ class VideographyStore
 			'hash' => $hash, 'dataDate' => $this->model->DataDate(),
 		]);
 		$script['huella'] = $hash;
+		Profiling::EndTimer();
 		return $script;
 	}
 
 	/** Descarta las elecciones y hace otro sorteo. */
 	public function Redo(int $itemId, string $topic) : ?array
 	{
+		Profiling::BeginTimer();
 		$topicId = $this->model->TopicId($topic);
 		$placeId = $this->Places()->PlaceId($itemId);
 		if ($topicId === null || $placeId === null)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		$round = 1;
 		$stored = $this->model->Find($placeId, $topicId);
 		if ($stored !== null)
@@ -113,8 +153,13 @@ class VideographyStore
 		}
 		$script = $this->Compose($itemId, $topic, [], $round);
 		if ($script === null)
+		{
+			Profiling::EndTimer();
 			return null;
-		return $this->Save($placeId, $topicId, $script);
+		}
+		$result = $this->Save($placeId, $topicId, $script);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public static function Decode(string $compressed, string $hash) : array

@@ -7,6 +7,7 @@ use helena\services\common\BaseService;
 use helena\services\content\videographies\VideographyStore;
 use helena\services\content\videographies\VoiceLibrary;
 use minga\framework\PublicException;
+use minga\framework\Profiling;
 
 /** Videografías para el sitio. Se componen la primera vez que se piden y quedan guardadas. */
 class VideographyService extends BaseService
@@ -24,13 +25,17 @@ class VideographyService extends BaseService
 	/** El guion, con su huella. Nulo si no hay datos para componerlo: el sitio muestra la ficha del lugar. */
 	public function GetScript(int $itemId, string $topic) : array
 	{
-		return ['Script' => $this->store->Get($itemId, $topic),
+		Profiling::BeginTimer();
+		$result = ['Script' => $this->store->Get($itemId, $topic),
 			'VoiceIndexVersion' => (new VoiceLibrary())->IndexVersion()];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Las videografías disponibles de un lugar, con sus portadas. */
 	public function GetPlaceVideographies(int $itemId) : array
 	{
+		Profiling::BeginTimer();
 		$topics = [];
 		foreach ($this->store->TopicsFor($itemId) as $topic)
 		{
@@ -38,12 +43,15 @@ class VideographyService extends BaseService
 			if ($cover !== null)
 				$topics[] = $cover;
 		}
-		return ['Videographies' => $topics];
+		$result = ['Videographies' => $topics];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** $requests: lista de «lugar:tema» separados por coma. */
 	public function GetCovers(string $requests) : array
 	{
+		Profiling::BeginTimer();
 		$pairs = explode(',', $requests);
 		if (count($pairs) > self::MAXIMUM_COVERS)
 			throw new PublicException('Se pidieron demasiadas portadas.');
@@ -56,12 +64,15 @@ class VideographyService extends BaseService
 			if ($cover !== null)
 				$covers[] = $cover;
 		}
-		return ['Covers' => $covers];
+		$result = ['Covers' => $covers];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** La selección de la portada del sitio: cambia cada día y no repite lugar ni tema seguidos. */
 	public function GetDailyCovers(string $day) : array
 	{
+		Profiling::BeginTimer();
 		$model = new VideographyPlaceModel();
 		$covers = [];
 		$usedTopics = [];
@@ -76,12 +87,15 @@ class VideographyService extends BaseService
 				$usedTopics[$cover['Topic']] = true;
 			}
 		}
-		return ['Covers' => $covers];
+		$result = ['Covers' => $covers];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Videografías de los lugares dados, cada una de un tema distinto mientras se pueda. */
 	public function CoversOfPlaces(array $itemIds, int $limit) : array
 	{
+		Profiling::BeginTimer();
 		$covers = [];
 		$usedTopics = [];
 		foreach ($itemIds as $itemId)
@@ -96,27 +110,37 @@ class VideographyService extends BaseService
 				}
 			}
 		}
+		Profiling::EndTimer();
 		return $covers;
 	}
 
 	/** El tema dado en alguna de las provincias, elegida según la clave. Nulo si no se puede componer. */
 	public function CoverOfTopic(string $topic, string $key) : ?array
 	{
+		Profiling::BeginTimer();
 		$model = new VideographyPlaceModel();
 		$levelIds = $model->LevelIds();
 		if (count($levelIds) === 0)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		foreach (self::Rotated($model->LargestItems($levelIds[0], self::LARGEST_PER_LEVEL), $key) as $itemId)
 		{
 			$cover = $this->CoverOf($itemId, $topic);
 			if ($cover !== null)
+			{
+				Profiling::EndTimer();
 				return $cover;
+			}
 		}
+		Profiling::EndTimer();
 		return null;
 	}
 
 	private function FirstCover(array $itemIds, array $usedTopics) : ?array
 	{
+		Profiling::BeginTimer();
 		foreach ($itemIds as $itemId)
 		{
 			$topics = $this->store->TopicsFor($itemId);
@@ -124,8 +148,13 @@ class VideographyService extends BaseService
 			if (count($preferred) === 0)
 				$preferred = $topics;
 			if (count($preferred) > 0)
-				return $this->CoverOf($itemId, self::Rotated($preferred, (string) $itemId)[0]);
+			{
+				$result = $this->CoverOf($itemId, self::Rotated($preferred, (string) $itemId)[0]);
+				Profiling::EndTimer();
+				return $result;
+			}
 		}
+		Profiling::EndTimer();
 		return null;
 	}
 
@@ -138,16 +167,25 @@ class VideographyService extends BaseService
 
 	private function CoverOf(int $itemId, string $topic) : ?array
 	{
+		Profiling::BeginTimer();
 		$script = $this->store->Get($itemId, $topic);
 		if ($script === null)
+		{
+			Profiling::EndTimer();
 			return null;
+		}
 		$definition = $this->store->Definitions()->sintesis[$topic];
-		return array_merge(VideographyStore::Cover($script), ['Topic' => $topic, 'Caption' => $definition['nombre'],
-			'Icon' => $definition['icono'], 'PlaceId' => $itemId, 'Hash' => $script['huella']]);
+		$result = array_merge(VideographyStore::Cover($script), ['Topic' => $topic, 'Caption' => $definition['nombre'],
+			'Icon' => $definition['icono'], 'IsGeneral' => $definition['presentacion'], 'PlaceId' => $itemId, 'Hash' => $script['huella']]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function GetVoiceCatalog() : array
 	{
-		return (new VoiceLibrary())->Catalog();
+		Profiling::BeginTimer();
+		$result = (new VoiceLibrary())->Catalog();
+		Profiling::EndTimer();
+		return $result;
 	}
 }

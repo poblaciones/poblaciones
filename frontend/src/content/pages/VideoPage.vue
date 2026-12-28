@@ -2,7 +2,7 @@
 	<NotFoundPage v-if="isMissing" />
 	<div v-else class="ct-wrap ct-section">
 		<VideoDetail v-if="video" :video="video" />
-		<p v-else class="ct-message">Cargando…</p>
+		<DataLoading v-else />
 	</div>
 </template>
 
@@ -11,10 +11,11 @@ import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
 import VideoDetail from '../components/VideoDetail.vue';
 import NotFoundPage from './NotFoundPage.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'VideoPage',
-	components: { VideoDetail, NotFoundPage },
+	components: { DataLoading, VideoDetail, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return { video: null, isMissing: false };

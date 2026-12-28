@@ -6,6 +6,7 @@ use minga\framework\Str;
 use helena\controllers\frontend as controllers;
 use helena\classes\App;
 use helena\classes\Links;
+use helena\services\content\SiteHost;
 use helena\services\mcp\McpRateLimiter;
 
 // En un host mcp.* la raíz es del conector (routes/api/mcp.php): no se la redirige al mapa.
@@ -13,6 +14,9 @@ if (!McpRateLimiter::IsMcpHost(\minga\framework\Request::Host())) {
 	App::$app->get('/', function (Request $request) {
 		if (Str::StartsWith(\minga\framework\Request::Host(), 'ayuda.'))
 			return App::Redirect('/ayuda');
+		$content = App::Settings()->Content();
+		if ($content->Enabled && SiteHost::IsSiteRequest(\minga\framework\Request::Host()))
+			return App::RedirectKeepingParams($content->BasePath);
 		return App::RedirectKeepingParams(Links::GetMapUrl());
 	});
 }
@@ -100,10 +104,20 @@ if (App::Settings()->Servers()->IsTransactionServerRequest()) {
 	require_once('frontend/authentication.php');
 }
 App::$app->get('/robots.txt', function(Request $request) {
-	$allowed = "Allow: /ayuda\nAllow: /static/\n";
-	if (App::Settings()->Content()->Enabled)
-		$allowed .= "Allow: " . App::Settings()->Content()->BasePath . "\n";
-	return "User-agent: *\n" . $allowed . "Disallow: /";
+	$content = App::Settings()->Content();
+	if (!$content->Enabled)
+		return "User-agent: *\nAllow: /ayuda\nAllow: /static/\nDisallow: /";
+
+	$sitemap = "Sitemap: " . App::AbsoluteUrl($content->BasePath . '/sitemap.xml') . "\n";
+	// En el dominio del sitio tienen que poder recorrerse las direcciones anteriores, que redirigen.
+	if (SiteHost::IsSiteRequest(\minga\framework\Request::Host()))
+		return "User-agent: *\nAllow: /services/content/\nDisallow: /services/\nDisallow: /users/\nDisallow: /admins/\nDisallow: /map/\n" . $sitemap;
+
+	// El sitio arma sus páginas con estos servicios y medios: sin ellos el buscador las ve vacías.
+	$allowed = "Allow: /ayuda\nAllow: /static/\nAllow: /services/content/\nAllow: " . $content->BasePath . "\n";
+	if (str_starts_with($content->MediaUrl, '/'))
+		$allowed .= "Allow: " . $content->MediaUrl . "/\n";
+	return "User-agent: *\n" . $allowed . "Disallow: /\n" . $sitemap;
 });
 
 // La ayuda. El alias ayuda.* es optativo: la dirección de siempre es /ayuda.

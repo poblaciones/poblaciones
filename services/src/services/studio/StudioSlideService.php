@@ -13,6 +13,7 @@ use helena\services\content\slides\SlideProposer;
 use helena\services\content\slides\SlideRecipe;
 use helena\services\content\slides\SlideView;
 use minga\framework\PublicException;
+use minga\framework\Profiling;
 
 /** Revisión de láminas, textos de variables y calendario. */
 class StudioSlideService extends BaseService
@@ -143,6 +144,7 @@ class StudioSlideService extends BaseService
 	/** Una lámina escrita a mano sobre una cartografía. */
 	public function CreateManual(int $workId, string $text, string $detail) : array
 	{
+		Profiling::BeginTimer();
 		$caption = App::Db()->fetchScalar("SELECT met_title FROM work JOIN metadata ON met_id = wrk_metadata_id
 			WHERE wrk_id = ? AND wrk_is_private = 0", [$workId]);
 		if ($caption === null || $caption === false)
@@ -158,11 +160,14 @@ class StudioSlideService extends BaseService
 			'csl_text' => $recipe->Text(), 'csl_status' => SlideModel::APPROVED,
 			'csl_status_user_id' => Session::GetCurrentUser()->GetUserId()]);
 		VersionUpdater::Increment('CONTENT_SLIDES');
-		return ['Status' => 'OK'];
+		$result = ['Status' => 'OK'];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function GetVariableText(int $variableId) : array
 	{
+		Profiling::BeginTimer();
 		$variable = App::Db()->fetchAssoc("SELECT mvv_caption AS Name, mtr_caption AS MetricName
 			FROM variable
 			JOIN metric_version_level ON mvl_id = mvv_metric_version_level_id
@@ -177,8 +182,10 @@ class StudioSlideService extends BaseService
 			$text = $this->ProposedText($variable);
 		$categories = App::Db()->fetchAllColumn("SELECT vvl_caption FROM variable_value_label
 			WHERE vvl_variable_id = ? AND vvl_visible = 1 ORDER BY vvl_order, vvl_id", [$variableId]);
-		return ['MetricName' => $variable['MetricName'], 'VariableName' => $variable['Name'], 'IsConfirmed' => $isConfirmed,
+		$result = ['MetricName' => $variable['MetricName'], 'VariableName' => $variable['Name'], 'IsConfirmed' => $isConfirmed,
 			'Categories' => $categories, 'Text' => $this->TextToClient($text)];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function ProposedText(array $variable) : array
@@ -206,6 +213,7 @@ class StudioSlideService extends BaseService
 	/** Al confirmar cómo se dice una variable, se rehacen las láminas de su cartografía. */
 	public function SaveVariableText(int $variableId, array $data) : array
 	{
+		Profiling::BeginTimer();
 		if (trim((string) $data['UnitPlural']) === '')
 			throw new PublicException('Falta el nombre en plural de lo medido.');
 		$labels = null;
@@ -222,15 +230,20 @@ class StudioSlideService extends BaseService
 			JOIN metric_version ON mvr_id = mvl_metric_version_id WHERE mvv_id = ?", [$variableId]);
 		if ($workId)
 			(new SlideProposer())->ProposeForWork(intval($workId));
-		return ['Status' => 'OK'];
+		$result = ['Status' => 'OK'];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Lo que hay que recorrer para rehacer todas las propuestas. */
 	public function GetProposalTargets() : array
 	{
-		return [
+		Profiling::BeginTimer();
+		$result = [
 			'Works' => App::Db()->fetchAllColumn("SELECT wrk_id FROM work WHERE wrk_is_private = 0 AND wrk_is_indexed = 1 ORDER BY wrk_id"),
 			'Boundaries' => App::Db()->fetchAllColumn("SELECT bou_id FROM boundary WHERE bou_is_private = 0 ORDER BY bou_id")];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function Propose(?int $workId, ?int $boundaryId) : array

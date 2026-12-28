@@ -41,7 +41,7 @@
 			</section>
 		</div>
 	</div>
-	<p v-else class="ct-message">Cargando…</p>
+	<DataLoading v-else />
 </template>
 
 <script>
@@ -52,10 +52,11 @@ import VideoCard from '../components/VideoCard.vue';
 import ViewSelector from '../components/ViewSelector.vue';
 import { readViewPreference } from '../classes/viewPreference';
 import NotFoundPage from './NotFoundPage.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'PersonPage',
-	components: { WorkCard, VideoCard, ViewSelector, NotFoundPage },
+	components: { DataLoading, WorkCard, VideoCard, ViewSelector, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return {

@@ -49,6 +49,7 @@ const commonStubs = {
         '@/common/framework/dom': 'dom.mjs',
         '@/common/framework/promises': 'promises.mjs',
         '@/common/framework/session': 'session.mjs',
+        '@/common/framework/usageEvents': 'usageEvents.mjs',
         '@/common/js/iconManager': 'iconManager.mjs',
         '@/common/js/speech': 'speech.mjs',
         '@/common/js/userSettings': 'userSettings.mjs',

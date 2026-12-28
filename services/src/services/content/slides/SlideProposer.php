@@ -137,6 +137,9 @@ class SlideProposer
 
 	private function VersionExists(int $versionId) : bool
 	{
-		return App::Db()->fetchScalar("SELECT COUNT(*) FROM metric_version WHERE mvr_id = ?", [$versionId]) > 0;
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchScalar("SELECT COUNT(*) FROM metric_version WHERE mvr_id = ?", [$versionId]) > 0;
+		Profiling::EndTimer();
+		return $result;
 	}
 }

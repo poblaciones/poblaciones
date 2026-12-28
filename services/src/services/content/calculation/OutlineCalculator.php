@@ -5,6 +5,7 @@ namespace helena\services\content\calculation;
 use helena\classes\App;
 use helena\classes\Python;
 use minga\framework\IO;
+use minga\framework\Profiling;
 
 /** Siluetas y vecinos de los lugares, por lotes de un mismo nivel. */
 class OutlineCalculator
@@ -14,6 +15,7 @@ class OutlineCalculator
 	/** Lotes a calcular: nivel y lugares. */
 	public function Batches() : array
 	{
+		Profiling::BeginTimer();
 		$batches = [];
 		$levels = App::Db()->fetchAll("SELECT cpl_id FROM content_place_level WHERE cpl_is_enabled = 1 ORDER BY cpl_order");
 		foreach ($levels as $level)
@@ -23,11 +25,13 @@ class OutlineCalculator
 			foreach (array_chunk($items, self::BATCH_SIZE) as $chunk)
 				$batches[] = ['LevelId' => intval($level['cpl_id']), 'ItemIds' => array_map('intval', $chunk)];
 		}
+		Profiling::EndTimer();
 		return $batches;
 	}
 
 	public function Calculate(array $batch) : void
 	{
+		Profiling::BeginTimer();
 		$level = App::Db()->fetchAssoc("SELECT cpl_id, cpl_is_country, cpl_is_grouping, cpl_order FROM content_place_level
 			WHERE cpl_id = ?", [$batch['LevelId']]);
 		$isCountry = intval($level['cpl_is_country']) === 1;
@@ -62,20 +66,30 @@ class OutlineCalculator
 			App::Db()->execute("UPDATE content_place SET cpc_outline = ?, cpc_neighbors = ? WHERE cpc_clipping_region_item_id = ?",
 				[json_encode($silhouette), json_encode($outline['closest']), $itemId]);
 		}
+		Profiling::EndTimer();
 	}
 
 	private function CountryLevelId() : ?int
 	{
-		return App::Db()->fetchScalarIntNullable("SELECT cpl_id FROM content_place_level WHERE cpl_is_country = 1 LIMIT 1");
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchScalarIntNullable("SELECT cpl_id FROM content_place_level WHERE cpl_is_country = 1 LIMIT 1");
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function FirstNonGroupingChild(?int $levelId) : ?int
 	{
+		Profiling::BeginTimer();
 		if ($levelId === null)
+		{
+			Profiling::EndTimer();
 			return null;
-		return App::Db()->fetchScalarIntNullable("SELECT cpl_id FROM content_place_level_child
+		}
+		$result = App::Db()->fetchScalarIntNullable("SELECT cpl_id FROM content_place_level_child
 			JOIN content_place_level ON cpl_id = cph_child_place_level_id
 			WHERE cph_place_level_id = ? AND cpl_is_grouping = 0 AND cpl_is_enabled = 1 ORDER BY cph_order LIMIT 1", [$levelId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** El fondo de las siluetas chicas es el segundo escalón bajo el país (departamentos). */
@@ -86,18 +100,25 @@ class OutlineCalculator
 
 	private function LevelOrder(int $levelId) : int
 	{
-		return App::Db()->fetchScalarInt("SELECT cpl_order FROM content_place_level WHERE cpl_id = ?", [$levelId]);
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchScalarInt("SELECT cpl_order FROM content_place_level WHERE cpl_id = ?", [$levelId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function ItemsWithPage(?int $levelId) : array
 	{
+		Profiling::BeginTimer();
 		$items = App::Db()->fetchAllColumn("SELECT cpc_clipping_region_item_id FROM content_place
 			WHERE cpc_place_level_id = ? AND cpc_has_page = 1", [intval($levelId)]);
-		return array_map('intval', $items);
+		$result = array_map('intval', $items);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function Shapes(array $itemIds) : array
 	{
+		Profiling::BeginTimer();
 		$shapes = [];
 		foreach (array_chunk(array_values(array_unique($itemIds)), 500) as $chunk)
 		{
@@ -107,6 +128,7 @@ class OutlineCalculator
 			foreach ($rows as $row)
 				$shapes[$row['cli_id']] = $row['Wkt'];
 		}
+		Profiling::EndTimer();
 		return $shapes;
 	}
 }

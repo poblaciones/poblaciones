@@ -27,13 +27,19 @@ class PublicWorkModel
 
 	public function ImagePath(int $workId) : ?string
 	{
-		return App::Db()->fetchScalarNullable("SELECT cwi_path FROM content_work_image WHERE cwi_work_id = ?", [$workId]);
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchScalarNullable("SELECT cwi_path FROM content_work_image WHERE cwi_work_id = ?", [$workId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function CitationData(int $workId) : ?array
 	{
-		return App::Db()->fetchAssoc("SELECT met_title AS Caption, met_authors AS Authors, met_publication_date AS PublicationDate
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAssoc("SELECT met_title AS Caption, met_authors AS Authors, met_publication_date AS PublicationDate
 			FROM work JOIN metadata ON met_id = wrk_metadata_id WHERE wrk_id = ?", [$workId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function Recent(int $limit) : array
@@ -47,15 +53,19 @@ class PublicWorkModel
 
 	public function OfTopic(int $topicId, int $limit) : array
 	{
-		return App::Db()->fetchAll($this->SelectSql() . " WHERE " . self::INDEXED_CONDITION
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll($this->SelectSql() . " WHERE " . self::INDEXED_CONDITION
 			. " AND EXISTS (SELECT 1 FROM metric_version JOIN metric ON mtr_id = mvr_metric_id
 				WHERE mvr_work_id = wrk_id AND mtr_metric_group_id = ?)
 			ORDER BY met_online_since DESC, wrk_id DESC LIMIT " . intval($limit), [$topicId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Indexadas cuyo título contiene todas las palabras. */
 	public function SearchByTitle(array $words, int $limit) : array
 	{
+		Profiling::BeginTimer();
 		$conditions = [self::INDEXED_CONDITION];
 		$params = [];
 		foreach ($words as $word)
@@ -63,68 +73,104 @@ class PublicWorkModel
 			$conditions[] = "met_title LIKE ?";
 			$params[] = '%' . addcslashes($word, '%_\\') . '%';
 		}
-		return App::Db()->fetchAll($this->SelectSql() . " WHERE " . implode(' AND ', $conditions)
+		$result = App::Db()->fetchAll($this->SelectSql() . " WHERE " . implode(' AND ', $conditions)
 			. " ORDER BY met_online_since DESC LIMIT " . intval($limit), $params);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Autoría de todas las cartografías públicas. */
 	public function PublicAuthorships() : array
 	{
-		return App::Db()->fetchAll("SELECT wrk_id AS Id, met_authors AS Authors, wrk_is_indexed AS IsIndexed
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT wrk_id AS Id, met_authors AS Authors, wrk_is_indexed AS IsIndexed
 			FROM work JOIN metadata ON met_id = wrk_metadata_id WHERE " . self::PUBLIC_CONDITION . " AND met_authors <> ''");
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function ByIds(array $workIds) : array
 	{
+		Profiling::BeginTimer();
 		if (count($workIds) === 0)
+		{
+			Profiling::EndTimer();
 			return [];
-		return App::Db()->fetchAll($this->SelectSql() . " WHERE " . self::PUBLIC_CONDITION . " AND wrk_id IN ("
+		}
+		$result = App::Db()->fetchAll($this->SelectSql() . " WHERE " . self::PUBLIC_CONDITION . " AND wrk_id IN ("
 			. PlaceModel::Marks($workIds) . ") ORDER BY met_online_since DESC", array_values($workIds));
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function InstitutionsOfWorks(array $workIds) : array
 	{
+		Profiling::BeginTimer();
 		if (count($workIds) === 0)
+		{
+			Profiling::EndTimer();
 			return [];
-		return App::Db()->fetchAll("SELECT wrk_id AS WorkId, ins_id AS Id, ins_caption AS Caption, ins_web AS Web
+		}
+		$result = App::Db()->fetchAll("SELECT wrk_id AS WorkId, ins_id AS Id, ins_caption AS Caption, ins_web AS Web
 			FROM work JOIN metadata_institution ON min_metadata_id = wrk_metadata_id
 			JOIN institution ON ins_id = min_institution_id
 			WHERE wrk_id IN (" . PlaceModel::Marks($workIds) . ") ORDER BY min_order", array_values($workIds));
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function PublicInstitutions() : array
 	{
-		return App::Db()->fetchAll("SELECT DISTINCT ins_id AS Id, ins_caption AS Caption
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT DISTINCT ins_id AS Id, ins_caption AS Caption
 			FROM work JOIN metadata_institution ON min_metadata_id = wrk_metadata_id
 			JOIN institution ON ins_id = min_institution_id WHERE " . self::PUBLIC_CONDITION);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function WorksOfInstitutions(array $institutionIds) : array
 	{
+		Profiling::BeginTimer();
 		if (count($institutionIds) === 0)
+		{
+			Profiling::EndTimer();
 			return [];
+		}
 		$rows = App::Db()->fetchAll("SELECT DISTINCT wrk_id AS Id FROM work
 			JOIN metadata_institution ON min_metadata_id = wrk_metadata_id
 			WHERE " . self::PUBLIC_CONDITION . " AND min_institution_id IN (" . PlaceModel::Marks($institutionIds) . ")",
 			array_values($institutionIds));
-		return array_column($rows, 'Id');
+		$result = array_column($rows, 'Id');
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function MetricsOfWorks(array $workIds) : array
 	{
+		Profiling::BeginTimer();
 		if (count($workIds) === 0)
+		{
+			Profiling::EndTimer();
 			return [];
-		return App::Db()->fetchAll("SELECT mtr_id AS Id, mtr_caption AS Caption, mvr_work_id AS WorkId
+		}
+		$result = App::Db()->fetchAll("SELECT mtr_id AS Id, mtr_caption AS Caption, mvr_work_id AS WorkId
 			FROM metric_version JOIN metric ON mtr_id = mvr_metric_id
 			WHERE mvr_work_id IN (" . PlaceModel::Marks($workIds) . ") GROUP BY mtr_id, mtr_caption, mvr_work_id
 			ORDER BY mtr_caption", array_values($workIds));
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Cartografías indexadas con datos de alguno de los años dados. */
 	public function OfYears(array $years, int $limit) : array
 	{
+		Profiling::BeginTimer();
 		if (count($years) === 0)
+		{
+			Profiling::EndTimer();
 			return [];
+		}
 		$conditions = [];
 		$params = [];
 		foreach ($years as $year)
@@ -132,31 +178,45 @@ class PublicWorkModel
 			$conditions[] = 'mvr_caption LIKE ?';
 			$params[] = '%' . $year . '%';
 		}
-		return App::Db()->fetchAll($this->SelectSql() . " WHERE " . self::INDEXED_CONDITION
+		$result = App::Db()->fetchAll($this->SelectSql() . " WHERE " . self::INDEXED_CONDITION
 			. " AND EXISTS (SELECT 1 FROM metric_version WHERE mvr_work_id = wrk_id AND (" . implode(' OR ', $conditions) . "))
 			ORDER BY met_online_since DESC LIMIT " . $limit, $params);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Primer tema de cada cartografía y los años de sus datos. */
 	public function TopicAndEditions(int $workId) : array
 	{
-		return App::Db()->fetchAll("SELECT mtr_metric_group_id AS TopicId, mvr_caption AS Edition
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT mtr_metric_group_id AS TopicId, mvr_caption AS Edition
 			FROM metric_version JOIN metric ON mtr_id = mvr_metric_id WHERE mvr_work_id = ? ORDER BY mtr_caption", [$workId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function VideosOfWorks(array $workIds) : array
 	{
+		Profiling::BeginTimer();
 		if (count($workIds) === 0)
+		{
+			Profiling::EndTimer();
 			return [];
+		}
 		$rows = App::Db()->fetchAll("SELECT DISTINCT cvw_video_id AS Id FROM content_video_source
 			WHERE cvw_work_id IN (" . PlaceModel::Marks($workIds) . ")", array_values($workIds));
-		return array_column($rows, 'Id');
+		$result = array_column($rows, 'Id');
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function RecentBoundaries(int $limit) : array
 	{
-		return App::Db()->fetchAll("SELECT bou_id AS Id, bou_caption AS Caption, MAX(met_online_since) AS OnlineSince
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT bou_id AS Id, bou_caption AS Caption, MAX(met_online_since) AS OnlineSince
 			FROM boundary JOIN boundary_version ON bvr_boundary_id = bou_id JOIN metadata ON met_id = bvr_metadata_id
 			WHERE bou_is_private = 0 GROUP BY bou_id, bou_caption ORDER BY OnlineSince DESC LIMIT " . intval($limit));
+		Profiling::EndTimer();
+		return $result;
 	}
 }

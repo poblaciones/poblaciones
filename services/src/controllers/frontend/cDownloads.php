@@ -37,7 +37,6 @@ class cDownloads extends cPublicController
 
 	private function GetPublicIndexedDatasetsList()
 	{
-			$res = $this->GetPublicIndexedWorkList();
 		$sql = "SELECT mvw_work_id Id, mvw_work_caption Caption,
 			 mvw_work_authors Authors, mvw_work_institutions Institution,
          GROUP_CONCAT(mvw_metric_caption SEPARATOR ', ') Metrics
@@ -55,7 +54,6 @@ class cDownloads extends cPublicController
 
 	private function GetPublicIndexedWorkList()
 	{
-		$res = $this->GetPublicIndexedWorkList();
 		$sql = "SELECT mvw_work_id Id, mvw_work_caption Caption,
 			 mvw_work_authors Authors, mvw_work_institutions Institution,
          GROUP_CONCAT(mvw_metric_caption SEPARATOR ', ') Metrics

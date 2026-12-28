@@ -5,6 +5,7 @@ namespace helena\services\content\videographies;
 use helena\db\content\PlaceCalculationModel;
 use helena\db\content\VideographyPlaceModel;
 use InvalidArgumentException;
+use minga\framework\Profiling;
 
 /** Los lugares del sitio, con los datos calculados en content_place y en el catálogo publicado. */
 class PublishedPlaces extends Places
@@ -41,10 +42,12 @@ class PublishedPlaces extends Places
 
 	public function __construct(Definitions $definiciones)
 	{
+		Profiling::BeginTimer();
 		parent::__construct($definiciones);
 		$this->model = new VideographyPlaceModel();
 		$this->LoadTree();
 		$this->LoadCategories();
+		Profiling::EndTimer();
 	}
 
 	private function LoadTree() : void
@@ -154,6 +157,7 @@ class PublishedPlaces extends Places
 
 	public function Pares(string $tipo, array $lugar): array
 	{
+		Profiling::BeginTimer();
 		$levelId = $this->definiciones->delimitaciones[$tipo]['nivel'];
 		$group = $this->Grupo($tipo, $lugar);
 		$candidates = [];
@@ -169,6 +173,7 @@ class PublishedPlaces extends Places
 			if ($this->HasEnoughData($tipo, $this->built[$placeId]))
 				$peers[$this->built[$placeId]['id']] = $this->built[$placeId];
 		}
+		Profiling::EndTimer();
 		return $peers;
 	}
 
@@ -273,6 +278,7 @@ class PublishedPlaces extends Places
 
 	private function Load(array $placeIds) : void
 	{
+		Profiling::BeginTimer();
 		$missing = [];
 		foreach ($placeIds as $placeId)
 		{
@@ -280,7 +286,10 @@ class PublishedPlaces extends Places
 				$missing[] = $placeId;
 		}
 		if (count($missing) === 0)
+		{
+			Profiling::EndTimer();
 			return;
+		}
 
 		$values = $this->ReadValues($missing);
 		$comparable = $this->model->ComparableFlags($missing);
@@ -298,8 +307,8 @@ class PublishedPlaces extends Places
 				$this->built[$placeId] = array_merge($this->built[$placeId], $extra[$placeId]);
 		}
 		// Las partes se completan después: cargarlas requiere que el lugar ya esté armado.
-		foreach ($missing as $placeId)
-			$this->built[$placeId]['partes'] = $this->PartsOf($placeId);
+		$this->CompleteParts($missing);
+		Profiling::EndTimer();
 	}
 
 	/** @return array [lugar][categoría][edición] => [cantidad, base] */
@@ -332,9 +341,11 @@ class PublishedPlaces extends Places
 
 	private function ReadExtraData(array $placeIds) : array
 	{
+		Profiling::BeginTimer();
 		$data = [];
 		foreach ($this->model->ExtraData($placeIds) as $row)
 			$data[intval($row['PlaceId'])] = json_decode(gzdecode($row['Data']), true, 512, JSON_THROW_ON_ERROR);
+		Profiling::EndTimer();
 		return $data;
 	}
 
@@ -449,7 +460,33 @@ class PublishedPlaces extends Places
 		return $counts;
 	}
 
-	private function PartsOf(int $placeId) : array
+	/** Lee en una sola consulta las partes de todos los lugares: hacerlo de a uno demora al cargar muchos pares. */
+	private function CompleteParts(array $placeIds) : void
+	{
+		Profiling::BeginTimer();
+		$containedByPlace = [];
+		$allContained = [];
+		foreach ($placeIds as $placeId)
+		{
+			$containedByPlace[$placeId] = $this->ContainedPartsOf($placeId);
+			foreach ($containedByPlace[$placeId] as $partId)
+				$allContained[$partId] = $partId;
+		}
+		$sizes = $this->ReadSizes(array_values($allContained));
+		foreach ($placeIds as $placeId)
+		{
+			$parts = [];
+			foreach ($containedByPlace[$placeId] as $partId)
+			{
+				if (isset($sizes[$partId]) && $this->IsLargeEnough($sizes[$partId]))
+					$parts[] = intval($this->places[$partId]['ItemId']);
+			}
+			$this->built[$placeId]['partes'] = $parts;
+		}
+		Profiling::EndTimer();
+	}
+
+	private function ContainedPartsOf(int $placeId) : array
 	{
 		$lugar = $this->built[$placeId];
 		$tipo = $this->TypeOf($lugar['id']);
@@ -459,15 +496,19 @@ class PublishedPlaces extends Places
 		if ($definicion['partes'] === null || !isset($this->definiciones->delimitaciones[$definicion['partes']['tipo']]))
 			return [];
 		$partType = $definicion['partes']['tipo'];
-		$contained = $this->ContainedPlaces($placeId, $this->definiciones->delimitaciones[$partType]['nivel']);
-		$values = $this->ReadValues($contained);
-		$parts = [];
-		foreach ($contained as $partId)
+		return $this->ContainedPlaces($placeId, $this->definiciones->delimitaciones[$partType]['nivel']);
+	}
+
+	/** Población y hogares de los lugares: [lugar][categoría][edición] => [cantidad, base] */
+	private function ReadSizes(array $placeIds) : array
+	{
+		$sizes = [];
+		foreach ($this->model->Values($placeIds, [$this->categories['poblacion'], $this->categories['hogares']]) as $row)
 		{
-			if (isset($values[$partId]) && $this->IsLargeEnough($values[$partId]))
-				$parts[] = intval($this->places[$partId]['ItemId']);
+			$sizes[$row['PlaceId']][$row['CategoryId']][(string) $row['Edition']] = [self::Number($row['Value']),
+				self::Number($row['Total'])];
 		}
-		return $parts;
+		return $sizes;
 	}
 
 	private function IsLargeEnough(array $values) : bool
@@ -540,6 +581,7 @@ class PublishedPlaces extends Places
 
 	public function Geometria(string $tipo, string $id): array
 	{
+		Profiling::BeginTimer();
 		$itemId = intval($id);
 		if (!isset($this->geometries[$itemId]))
 		{
@@ -555,7 +597,9 @@ class PublishedPlaces extends Places
 			$this->geometries[$itemId] = ['anillos' => $outline, 'centro' => $center,
 				'vecinos' => $this->NeighborRings($tipo, $lugar, $center), 'puntos' => $this->PointsOf($lugar)];
 		}
-		return $this->geometries[$itemId];
+		$result = $this->geometries[$itemId];
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function NeighborRings(string $tipo, array $lugar, array $center) : array

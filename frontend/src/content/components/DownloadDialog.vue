@@ -1,40 +1,44 @@
 <template>
 	<div class="ct-window" @click.self="$emit('close')">
-		<div class="ct-window-box ct-dialog" role="dialog" aria-modal="true" :aria-label="'Descargar ' + caption">
-			<button type="button" class="ct-close" aria-label="Cerrar" @click="$emit('close')">×</button>
-			<h2>Descargar {{ caption }}</h2>
-			<p v-if="!isReady">Cargando…</p>
-			<template v-else>
-				<div class="ct-fields">
-					<label v-if="versions.length > 1">Edición
-						<select v-model="versionIndex" @change="levelIndex = 0">
-							<option v-for="(item, index) in versions" :key="item.id" :value="index">{{ item.caption }}</option>
-						</select>
-					</label>
-					<label v-if="levels.length > 1">Nivel
-						<select v-model="levelIndex">
-							<option v-for="(item, index) in levels" :key="item.Id" :value="index">{{ item.Name }}</option>
-						</select>
-					</label>
-				</div>
-				<h3>Datos</h3>
-				<div class="ct-pills">
-					<button v-for="format in dataFormats" :key="format.key" type="button" class="ct-pill" :disabled="isWorking"
-						@click="download(format.key)">{{ format.caption }}</button>
-				</div>
-				<template v-if="geometryFormats.length > 0">
-					<h3>Geometrías</h3>
-					<div class="ct-pills">
-						<button v-for="format in geometryFormats" :key="format.key" type="button" class="ct-pill" :disabled="isWorking"
-							@click="download(format.key)">{{ format.caption }}</button>
+		<div class="ct-window-box ct-download" role="dialog" aria-modal="true" :aria-label="'Descargar ' + caption">
+			<header>
+				<span>Descargar</span>
+				<h2>{{ caption }}</h2>
+				<button type="button" class="ct-close" aria-label="Cerrar" @click="$emit('close')">×</button>
+			</header>
+			<DataLoading v-if="!isReady" />
+			<div v-else class="ct-download-body">
+				<fieldset v-if="versions.length > 1">
+					<legend>Edición</legend>
+					<button v-for="(item, index) in versions" :key="item.id" type="button" class="ct-choice"
+						:class="{ 'ct-current': index === versionIndex }" :aria-pressed="String(index === versionIndex)"
+						@click="chooseVersion(index)">{{ item.caption }}</button>
+				</fieldset>
+				<fieldset v-if="levels.length > 1">
+					<legend>Nivel</legend>
+					<button v-for="(item, index) in levels" :key="item.Id" type="button" class="ct-choice"
+						:class="{ 'ct-current': index === levelIndex }" :aria-pressed="String(index === levelIndex)"
+						@click="levelIndex = index">{{ item.Name }}</button>
+				</fieldset>
+				<fieldset v-for="section in formatSections" :key="section.caption">
+					<legend>{{ section.caption }}</legend>
+					<div class="ct-formats">
+						<button v-for="format in section.formats" :key="format.key" type="button" class="ct-format" :disabled="isWorking"
+							@click="download(format.key)">
+							<b>{{ format.extension }}</b>
+							<span>{{ format.name }}</span>
+						</button>
 					</div>
-				</template>
-				<p v-if="documents.length > 0" class="ct-actions">
-					<a v-for="document in documents" :key="document.url" :href="document.url" target="_blank" rel="noopener">{{ document.caption }}</a>
-				</p>
-				<p v-if="isWorking" role="status">Preparando el archivo… {{ progress }} %</p>
+				</fieldset>
+				<div v-if="isWorking" class="ct-progress" role="status">
+					<span>Preparando el archivo… {{ progress }} %</span>
+					<div><i :style="{ width: progress + '%' }"></i></div>
+				</div>
 				<p v-if="hasFailed" class="ct-notice" role="alert">No fue posible crear el archivo.</p>
-			</template>
+				<footer v-if="documents.length > 0">
+					<a v-for="document in documents" :key="document.url" :href="document.url" target="_blank" rel="noopener">{{ document.caption }} ›</a>
+				</footer>
+			</div>
 		</div>
 	</div>
 </template>
@@ -42,9 +46,11 @@
 <script>
 import Api from '../classes/Api';
 import { downloadFile, DATA_FORMATS, LOCATION_FORMATS, GEOMETRY_FORMATS } from '../classes/download';
+import DataLoading from './DataLoading.vue';
 
 export default {
 	name: 'DownloadDialog',
+	components: { DataLoading },
 	props: {
 		kind: { type: String, required: true },
 		itemId: { type: [Number, String], required: true },
@@ -92,6 +98,13 @@ export default {
 			}
 			return GEOMETRY_FORMATS;
 		},
+		formatSections() {
+			const sections = [{ caption: 'Datos', formats: this.dataFormats }];
+			if (this.geometryFormats.length > 0) {
+				sections.push({ caption: 'Datos con geometrías', formats: this.geometryFormats });
+			}
+			return sections;
+		},
 		documents() {
 			if (!this.isMetric) {
 				return [];
@@ -118,6 +131,10 @@ export default {
 		}
 	},
 	methods: {
+		chooseVersion(index) {
+			this.versionIndex = index;
+			this.levelIndex = 0;
+		},
 		params(format) {
 			if (!this.isMetric) {
 				return { t: format, s: 'b', b: this.itemId, v: this.versions[this.versionIndex].id };

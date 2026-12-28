@@ -12,6 +12,7 @@
 				<AccountMenu v-if="user" :user="user" />
 				<a v-else-if="account" class="ct-button ct-light" :href="loginUrl" @click="rememberCurrentPage">Ingresar<span class="ct-wide-only"> / Registrarse</span></a>
 			</nav>
+			<MobileMenu :user="user" :shows-login="Boolean(account)" :login-url="loginUrl" :map-url="mapUrl" />
 		</div>
 	</header>
 </template>
@@ -19,11 +20,12 @@
 <script>
 import site from '../classes/site';
 import SearchBox from './SearchBox.vue';
+import MobileMenu from './MobileMenu.vue';
 import redirectLogin from '@/common/js/redirectLogin';
 
 export default {
 	name: 'SiteHeader',
-	components: { SearchBox, AccountMenu: () => import('./AccountMenu.vue') },
+	components: { SearchBox, MobileMenu, AccountMenu: () => import('./AccountMenu.vue') },
 	data() {
 		return { loginUrl: '#' };
 	},

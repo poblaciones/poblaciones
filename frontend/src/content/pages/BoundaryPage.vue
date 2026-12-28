@@ -42,7 +42,7 @@
 		<DownloadDialog v-if="isDownloading" kind="boundary" :item-id="boundary.Id" :caption="boundary.Caption"
 			:boundary-versions="currentVersion" @close="isDownloading = false" />
 	</div>
-	<p v-else class="ct-message">Cargando…</p>
+	<DataLoading v-else />
 </template>
 
 <script>
@@ -54,10 +54,11 @@ import DataTable from '../components/DataTable.vue';
 import PageCrumbs from '../components/PageCrumbs.vue';
 import DownloadDialog from '../components/DownloadDialog.vue';
 import NotFoundPage from './NotFoundPage.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'BoundaryPage',
-	components: { PageCrumbs, DataTable, DownloadDialog, NotFoundPage },
+	components: { DataLoading, PageCrumbs, DataTable, DownloadDialog, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return { boundaryId: this.$route.params.id, boundary: null, isDownloading: false, hasFailed: false };

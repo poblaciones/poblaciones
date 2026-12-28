@@ -8,7 +8,7 @@
 				<WorkCard v-else-if="item.Kind === 'work'" :key="item.Key" :work="item.Data" compact />
 			</template>
 		</div>
-		<p v-if="hasOmitted" class="ct-soft">
+		<p v-if="offersOmitted" class="ct-soft">
 			Se omitió lo visto en los últimos días.
 			<button type="button" class="ct-link-button" @click="showSeen">Volver a proponerlo</button>
 		</p>
@@ -17,13 +17,17 @@
 
 <script>
 import Api from '../classes/Api';
+import site from '../classes/site';
+import { isAdministrator } from '../classes/account';
 import { recentlySeenKeys } from '../classes/seen';
 import VideoCard from './VideoCard.vue';
 import WorkCard from './WorkCard.vue';
 import VideographyCard from './VideographyCard.vue';
 
 const SHOWN_PER_PART = 4;
-// Lo elegido en cada página se conserva: al volver se encuentran las mismas sugerencias.
+// Lo recibido y lo elegido en cada página se conservan: al volver, o al cambiar de año en un lugar,
+// se muestran las mismas sugerencias sin pedirlas de nuevo.
+const candidatesByPage = new Map();
 const chosenByPage = new Map();
 
 export default {
@@ -41,10 +45,11 @@ export default {
 			return this.page + '/' + this.id;
 		},
 		hasItems() {
-			return this.parts.some((part) => part.length > 0) || this.hasOmitted;
+			return this.parts.some((part) => part.length > 0) || this.offersOmitted;
 		},
-		hasOmitted() {
-			return this.omittedKeys.length > 0;
+		// El aviso de lo omitido es para quien administra el sitio.
+		offersOmitted() {
+			return this.omittedKeys.length > 0 && isAdministrator(site.account);
 		}
 	},
 	watch: {
@@ -58,15 +63,23 @@ export default {
 	methods: {
 		load() {
 			const pageKey = this.pageKey;
-			Api.getSuggestions(this.page, this.id).then((result) => {
-				if (pageKey === this.pageKey) {
-					this.candidates = result.Parts;
-					if (!chosenByPage.has(pageKey)) {
-						chosenByPage.set(pageKey, this.choose(recentlySeenKeys()));
+			if (candidatesByPage.has(pageKey)) {
+				this.show(candidatesByPage.get(pageKey));
+			} else {
+				Api.getSuggestions(this.page, this.id).then((result) => {
+					candidatesByPage.set(pageKey, result.Parts);
+					if (pageKey === this.pageKey) {
+						this.show(result.Parts);
 					}
-					this.apply(chosenByPage.get(pageKey));
-				}
-			});
+				});
+			}
+		},
+		show(candidates) {
+			this.candidates = candidates;
+			if (!chosenByPage.has(this.pageKey)) {
+				chosenByPage.set(this.pageKey, this.choose(recentlySeenKeys()));
+			}
+			this.apply(chosenByPage.get(this.pageKey));
 		},
 		choose(excludedKeys) {
 			const excluded = new Set(excludedKeys);

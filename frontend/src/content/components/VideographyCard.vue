@@ -4,9 +4,11 @@
 			<VideographyCover :videography="videography" />
 			<button type="button" class="ct-play" :aria-label="'Reproducir ' + title" @click="play">▶</button>
 		</div>
-		<button type="button" class="ct-card-title ct-link-button" @click="play">{{ title }}</button>
-		<small>{{ videography.lugar.nombre }}</small>
-		<small v-if="wasSeen" class="ct-seen">✓ Visto</small>
+		<template v-if="!coverOnly">
+			<button type="button" class="ct-card-title ct-link-button" @click="play">{{ title }}</button>
+			<small>{{ videography.lugar.nombre }}</small>
+			<small v-if="wasSeen" class="ct-seen">✓ Visto</small>
+		</template>
 	</article>
 </template>
 
@@ -24,7 +26,8 @@ export default {
 		videography: { type: Object, required: true },
 		// Las que se pueden recorrer desde esta: si no se indican, se ve solo ella.
 		list: { type: Array, default: null },
-		compact: { type: Boolean, default: false }
+		compact: { type: Boolean, default: false },
+		coverOnly: { type: Boolean, default: false }
 	},
 	computed: {
 		title() {

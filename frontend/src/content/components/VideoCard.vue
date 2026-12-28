@@ -4,9 +4,11 @@
 			<img v-if="video.Cover" :src="coverAddress" alt="" loading="lazy" @error="useFallbackCover">
 			<button type="button" class="ct-play" :aria-label="'Reproducir ' + video.Caption" @click="play">▶</button>
 		</div>
-		<router-link class="ct-card-title" :to="address">{{ video.Caption }}</router-link>
-		<small v-if="!isVertical">{{ video.TypeCaption }} · {{ duration }}</small>
-		<small v-if="wasSeen" class="ct-seen">✓ Visto</small>
+		<template v-if="!coverOnly">
+			<router-link class="ct-card-title" :to="address">{{ video.Caption }}</router-link>
+			<small v-if="!isVertical">{{ video.TypeCaption }} · {{ duration }}</small>
+			<small v-if="wasSeen" class="ct-seen">✓ Visto</small>
+		</template>
 		<VideoOverlay v-if="isPlaying" :video="video" @close="isPlaying = false" />
 	</article>
 </template>
@@ -23,7 +25,8 @@ export default {
 	components: { VideoOverlay: () => import('./VideoOverlay.vue') },
 	props: {
 		video: { type: Object, required: true },
-		compact: { type: Boolean, default: false }
+		compact: { type: Boolean, default: false },
+		coverOnly: { type: Boolean, default: false }
 	},
 	data() {
 		return { isPlaying: false };

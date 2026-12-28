@@ -53,15 +53,21 @@ class WorkTableModel
 	/** El nivel de lugar con que se desagregan las cartografías: el primero que no es el país ni reúne. */
 	public function TableLevel() : ?array
 	{
-		return App::Db()->fetchAssoc("SELECT cpl_id AS LevelId, cpl_slug AS Slug, cpl_caption AS Caption,
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAssoc("SELECT cpl_id AS LevelId, cpl_slug AS Slug, cpl_caption AS Caption,
 				cpl_caption_plural AS CaptionPlural, cpl_boundary_id AS BoundaryId
 			FROM content_place_level WHERE cpl_is_enabled = 1 AND cpl_is_country = 0 AND cpl_is_grouping = 0
 			ORDER BY cpl_order LIMIT 1");
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function ItemsOfLevel(int $levelId) : array
 	{
-		return App::Db()->fetchAll("SELECT cpc_clipping_region_item_id AS Id, cpc_caption AS Caption FROM content_place
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT cpc_clipping_region_item_id AS Id, cpc_caption AS Caption FROM content_place
 			WHERE cpc_place_level_id = ? AND cpc_has_page = 1 ORDER BY cpc_caption", [$levelId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 }

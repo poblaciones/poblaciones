@@ -45,15 +45,22 @@ class StudioMeasureService extends BaseService
 
 	public function SearchMetrics(string $text) : array
 	{
+		Profiling::BeginTimer();
 		if (mb_strlen(trim($text)) < 2)
+		{
+			Profiling::EndTimer();
 			return [];
-		return App::Db()->fetchAll("SELECT mtr_id AS Id, mtr_caption AS Caption,
+		}
+		$result = App::Db()->fetchAll("SELECT mtr_id AS Id, mtr_caption AS Caption,
 				(SELECT GROUP_CONCAT(mvr_caption ORDER BY mvr_caption SEPARATOR ', ') FROM metric_version WHERE mvr_metric_id = mtr_id) AS Editions
 			FROM metric WHERE mtr_caption LIKE ? ORDER BY mtr_caption LIMIT 30", ['%' . trim($text) . '%']);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function UpdateMeasure(array $measure) : string
 	{
+		Profiling::BeginTimer();
 		$this->CheckMeasure($measure);
 		$ratio = null;
 		if ($measure['Kind'] === 'R')
@@ -78,11 +85,14 @@ class StudioMeasureService extends BaseService
 		}
 		$this->SaveCategories($id, $measure['Categories']);
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function CheckMeasure(array $measure) : void
 	{
+		Profiling::BeginTimer();
 		if (intval($measure['MetricId']) === 0 || intval($measure['MetricGroupId']) === 0)
 			throw new PublicException('Elija el indicador y el tema.');
 		if (trim($measure['Caption']) === '' || trim($measure['Unit']) === '')
@@ -99,10 +109,12 @@ class StudioMeasureService extends BaseService
 			[trim($measure['MeasureKey']), intval($measure['Id'])]);
 		if ($repeated > 0)
 			throw new PublicException('Ya hay una medida con ese nombre estable.');
+		Profiling::EndTimer();
 	}
 
 	private function SaveCategories(int $measureId, array $categories) : void
 	{
+		Profiling::BeginTimer();
 		$keptIds = [];
 		foreach (array_values($categories) as $order => $category)
 		{
@@ -129,6 +141,7 @@ class StudioMeasureService extends BaseService
 			WHERE cmc_measure_id = ? AND cmc_id NOT IN ($marks)", array_merge([$measureId], $keptIds));
 		App::Db()->execute("DELETE FROM content_measure_category WHERE cmc_measure_id = ? AND cmc_id NOT IN ($marks)",
 			array_merge([$measureId], $keptIds));
+		Profiling::EndTimer();
 	}
 
 	private function TextOrNull(?string $text) : ?string
@@ -140,6 +153,7 @@ class StudioMeasureService extends BaseService
 
 	public function DeleteMeasure(int $measureId) : string
 	{
+		Profiling::BeginTimer();
 		$dependents = App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_measure WHERE cme_ratio_measure_id = ?", [$measureId]);
 		if ($dependents > 0)
 			throw new PublicException('Otra medida se calcula a partir de esta: elimínela primero.');
@@ -147,7 +161,9 @@ class StudioMeasureService extends BaseService
 			JOIN content_measure_category ON cmc_id = cpv_measure_category_id WHERE cmc_measure_id = ?", [$measureId]);
 		App::Db()->execute("DELETE FROM content_measure WHERE cme_id = ?", [$measureId]);
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Las ediciones del indicador, las variables que se pueden elegir en cada una y lo elegido. */
@@ -178,14 +194,18 @@ class StudioMeasureService extends BaseService
 
 	private function Variables(int $levelId) : array
 	{
-		return App::Db()->fetchAll("SELECT mvv_id AS Id, IFNULL(mvv_caption, dco_label) AS Caption
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT mvv_id AS Id, IFNULL(mvv_caption, dco_label) AS Caption
 			FROM variable LEFT JOIN dataset_column ON dco_id = mvv_data_column_id
 			WHERE mvv_metric_version_level_id = ? ORDER BY mvv_order", [$levelId]);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** Reemplaza las variables de una casilla de la cuadrícula. Lo que guarda una persona queda confirmado. */
 	public function UpdateSources(int $categoryId, int $versionId, array $terms) : string
 	{
+		Profiling::BeginTimer();
 		$filters = $this->ValueFilters($categoryId, $versionId);
 		App::Db()->execute("DELETE FROM content_measure_category_source
 			WHERE cms_measure_category_id = ? AND cms_metric_version_id = ?", [$categoryId, $versionId]);
@@ -194,19 +214,25 @@ class StudioMeasureService extends BaseService
 		$this->DeleteValues("cmc_id = ?", $categoryId, $versionId);
 		PendingCalculations::MarkVersion($versionId);
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** La pantalla no edita el filtro por categoría de un conteo: se conserva el que tenía cada variable. */
 	private function ValueFilters(int $categoryId, int $versionId) : array
 	{
+		Profiling::BeginTimer();
 		$rows = App::Db()->fetchAll("SELECT cms_variable_id, cms_value_label_id FROM content_measure_category_source
 			WHERE cms_measure_category_id = ? AND cms_metric_version_id = ?", [$categoryId, $versionId]);
-		return array_column($rows, 'cms_value_label_id', 'cms_variable_id');
+		$result = array_column($rows, 'cms_value_label_id', 'cms_variable_id');
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function InsertSource(int $categoryId, int $versionId, array $term, array $filters) : void
 	{
+		Profiling::BeginTimer();
 		$levelId = App::Db()->fetchScalarIntNullable("SELECT mvl_id FROM variable
 			JOIN metric_version_level ON mvl_id = mvv_metric_version_level_id
 			WHERE mvv_id = ? AND mvl_metric_version_id = ?", [intval($term['VariableId']), $versionId]);
@@ -220,10 +246,12 @@ class StudioMeasureService extends BaseService
 				cms_metric_version_level_id, cms_variable_id, cms_factor, cms_is_complement, cms_status, cms_value_label_id)
 			VALUES (?, ?, ?, ?, ?, ?, 'C', ?)", [$categoryId, $versionId, $levelId, $variableId,
 			intval($term['Factor']), intval((bool) $term['IsComplement']), $valueLabelId]);
+		Profiling::EndTimer();
 	}
 
 	public function ConfirmProposals(int $measureId) : string
 	{
+		Profiling::BeginTimer();
 		$versionIds = App::Db()->fetchAllColumn("SELECT DISTINCT cms_metric_version_id FROM content_measure_category_source
 			JOIN content_measure_category ON cmc_id = cms_measure_category_id WHERE cmc_measure_id = ? AND cms_status = 'P'", [$measureId]);
 		App::Db()->execute("UPDATE content_measure_category_source JOIN content_measure_category ON cmc_id = cms_measure_category_id
@@ -231,11 +259,14 @@ class StudioMeasureService extends BaseService
 		foreach ($versionIds as $versionId)
 			PendingCalculations::MarkVersion(intval($versionId));
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function SetExclusion(int $measureId, int $versionId, bool $isExcluded, ?string $reason) : string
 	{
+		Profiling::BeginTimer();
 		if ($isExcluded && $this->TextOrNull($reason) === null)
 			throw new PublicException('Indique por qué la edición no es comparable.');
 		if (!$isExcluded)
@@ -247,16 +278,20 @@ class StudioMeasureService extends BaseService
 			$this->DeleteValues("cmc_measure_id = ?", $measureId, $versionId);
 		PendingCalculations::MarkVersion($versionId);
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** @param string $condition condición fija sobre la categoría, escrita en este archivo. */
 	private function DeleteValues(string $condition, int $id, int $versionId) : void
 	{
+		Profiling::BeginTimer();
 		App::Db()->execute("DELETE content_place_value FROM content_place_value
 			JOIN content_measure_category ON cmc_id = cpv_measure_category_id
 			JOIN metric_version ON mvr_id = ?
 			JOIN content_edition ON ced_id = cpv_edition_id AND ced_edition = mvr_caption
 			WHERE $condition", [$versionId, $id]);
+		Profiling::EndTimer();
 	}
 }

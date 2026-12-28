@@ -37,7 +37,7 @@
 															helper="Para quienes no pueden verla" />
 						</div>
 						<div class="md-layout-item md-size-100">
-							<source-picker ref="sourcePicker"></source-picker>
+							<source-picker ref="sourcePicker" :maximum="1"></source-picker>
 						</div>
 					</template>
 					<div class="md-layout-item md-size-100">
@@ -49,6 +49,7 @@
 				<div v-if="page.Id" class="secondaryActions">
 					<md-button @click="openHistory">Cambios anteriores</md-button>
 				</div>
+				<md-button @click="openPreview">Vista previa</md-button>
 				<md-button @click="close">Cancelar</md-button>
 				<md-button class="md-primary" @click="save">Guardar</md-button>
 			</md-dialog-actions>
@@ -58,6 +59,8 @@
 
 <script>
 import f from '@/backoffice/classes/Formatter';
+import { PREVIEW_REQUEST, PREVIEW_CONTENT } from '@/common/previewMessages';
+import { today } from '../../classes/fileReading';
 import SourcePicker from '../Videos/SourcePicker';
 import StudioRichArea from '../../components/StudioRichArea';
 
@@ -103,7 +106,39 @@ export default {
 			return window.mainHost + '/content/' + this.page.Slug;
 		}
 	},
+	created() {
+		this.previewWindow = null;
+		window.addEventListener('message', this.sendPreview);
+	},
+	beforeDestroy() {
+		window.removeEventListener('message', this.sendPreview);
+	},
 	methods: {
+		openPreview() {
+			this.previewWindow = window.open(window.location.origin + '/content/vista-previa', 'ct-preview');
+		},
+		sendPreview(event) {
+			const isFromPreview = event.origin === window.location.origin && event.source === this.previewWindow;
+			if (isFromPreview && event.data && event.data.type === PREVIEW_REQUEST) {
+				event.source.postMessage({ type: PREVIEW_CONTENT, page: this.previewContent() }, window.location.origin);
+			}
+		},
+		previewContent() {
+			let date = today();
+			if (this.isNews) {
+				this.applySource();
+				date = this.page.Date;
+			}
+			return {
+				isNews: this.isNews,
+				caption: this.page.Caption,
+				date: date,
+				body: this.page.Body,
+				imageAddress: this.currentImage,
+				imageDescription: this.page.ImageDescription,
+				workId: this.page.WorkId
+			};
+		},
 		show(page) {
 			var loc = this;
 			this.page = f.clone(page);

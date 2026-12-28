@@ -6,6 +6,7 @@ use helena\classes\App;
 use helena\db\content\PlaceCalculationModel;
 use helena\db\content\VideographyDefinitionsModel;
 use minga\framework\PublicException;
+use minga\framework\Profiling;
 
 /** De los JSON a las tablas. La primera carga queda aprobada;
  *  las siguientes solo agregan redacciones nuevas como propuestas. */
@@ -50,6 +51,7 @@ class DefinitionsImporter
 	/** Devuelve las delimitaciones omitidas porque su nivel de lugar no existe. */
 	public function ImportInitial(array $definitions) : array
 	{
+		Profiling::BeginTimer();
 		if ($this->model->HasDefinitions())
 			throw new PublicException('Las definiciones ya están cargadas. Para agregar redacciones use la importación de propuestas.');
 
@@ -63,6 +65,7 @@ class DefinitionsImporter
 		$this->ImportTemplates($definitions['plantillas'], $topics);
 		$this->ImportResources($definitions['recursos']);
 		App::Db()->commit();
+		Profiling::EndTimer();
 		return $skipped;
 	}
 

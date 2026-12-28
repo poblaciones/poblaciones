@@ -22,6 +22,7 @@ class StudioHomeService extends BaseService
 	/** Cada grupo pendiente con los elementos que lo componen. Los grupos vacíos no se informan. */
 	private function GetPending() : array
 	{
+		Profiling::BeginTimer();
 		$groups = [
 			'videoDrafts' => ['Videos en borrador', "SELECT cvi_id AS Id, cvi_caption AS Caption FROM content_video WHERE cvi_status = 'D'"],
 			'newsDrafts' => ['Novedades en borrador', "SELECT cpa_id AS Id, cpa_caption AS Caption FROM content_page WHERE cpa_status = 'D' AND cpa_type = 'N'"],
@@ -60,6 +61,7 @@ class StudioHomeService extends BaseService
 			if (count($items) > 0)
 				$result[] = ['Key' => $key, 'Caption' => $group[0], 'Items' => $items];
 		}
+		Profiling::EndTimer();
 		return $result;
 	}
 }

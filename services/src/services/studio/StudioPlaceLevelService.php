@@ -37,24 +37,34 @@ class StudioPlaceLevelService extends BaseService
 
 	private function GetExceptions() : array
 	{
-		return App::Db()->fetchAll("SELECT cpx_id AS Id, cpx_place_level_id AS LevelId, cpx_clipping_region_item_id AS ItemId,
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT cpx_id AS Id, cpx_place_level_id AS LevelId, cpx_clipping_region_item_id AS ItemId,
 				cli_caption AS ItemCaption, cpx_caption AS Caption, cpx_caption_plural AS CaptionPlural, cpx_hide AS IsHidden
 			FROM content_place_level_exception
 			LEFT JOIN clipping_region_item ON cli_id = cpx_clipping_region_item_id
 			ORDER BY cpx_place_level_id, cli_caption");
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function SearchRegionItems(string $text) : array
 	{
+		Profiling::BeginTimer();
 		if (mb_strlen(trim($text)) < 2)
+		{
+			Profiling::EndTimer();
 			return [];
-		return App::Db()->fetchAll("SELECT cli_id AS Id, cli_caption AS Caption, clr_caption AS RegionCaption
+		}
+		$result = App::Db()->fetchAll("SELECT cli_id AS Id, cli_caption AS Caption, clr_caption AS RegionCaption
 			FROM clipping_region_item JOIN clipping_region ON clr_id = cli_clipping_region_id
 			WHERE cli_caption LIKE ? ORDER BY clr_caption, cli_caption LIMIT 30", [trim($text) . '%']);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function UpdatePlaceLevel(array $level) : string
 	{
+		Profiling::BeginTimer();
 		$this->CheckLevel($level);
 		$id = intval($level['Id']);
 		$values = [$this->BoundaryIdOf($level), trim($level['Caption']), trim($level['CaptionPlural']), trim($level['Slug']),
@@ -77,7 +87,9 @@ class StudioPlaceLevelService extends BaseService
 		}
 		$this->SaveChildren($id, $level['ChildLevelIds']);
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	/** El país no toma una delimitación: es el recorte raíz. */
@@ -90,6 +102,7 @@ class StudioPlaceLevelService extends BaseService
 
 	private function CheckLevel(array $level) : void
 	{
+		Profiling::BeginTimer();
 		if ($this->BoundaryIdOf($level) === 0)
 			throw new PublicException('Elija la delimitación cuyos ítems son los lugares del nivel.');
 		if (trim($level['Caption']) === '' || trim($level['CaptionPlural']) === '')
@@ -101,30 +114,37 @@ class StudioPlaceLevelService extends BaseService
 			[trim($level['Slug']), $this->BoundaryIdOf($level), intval((bool) $level['IsCountry']), intval($level['Id'])]);
 		if ($repeated > 0)
 			throw new PublicException('Ya hay un nivel con esa delimitación o con esa dirección.');
+		Profiling::EndTimer();
 	}
 
 	private function ChangesPlaces(int $id, array $level) : bool
 	{
+		Profiling::BeginTimer();
 		$stored = App::Db()->fetchAssoc("SELECT cpl_boundary_id, cpl_is_country, cpl_is_grouping, cpl_is_enabled
 			FROM content_place_level WHERE cpl_id = ?", [$id]);
-		return intval($stored['cpl_boundary_id']) !== intval($this->BoundaryIdOf($level))
+		$result = intval($stored['cpl_boundary_id']) !== intval($this->BoundaryIdOf($level))
 			|| intval($stored['cpl_is_country']) !== intval((bool) $level['IsCountry'])
 			|| intval($stored['cpl_is_grouping']) !== intval((bool) $level['IsGrouping'])
 			|| intval($stored['cpl_is_enabled']) !== intval((bool) $level['IsEnabled']);
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function SaveChildren(int $levelId, array $childIds) : void
 	{
+		Profiling::BeginTimer();
 		App::Db()->execute("DELETE FROM content_place_level_child WHERE cph_place_level_id = ?", [$levelId]);
 		foreach (array_values($childIds) as $order => $childId)
 		{
 			App::Db()->execute("INSERT INTO content_place_level_child (cph_place_level_id, cph_child_place_level_id, cph_order)
 				VALUES (?, ?, ?)", [$levelId, intval($childId), $order]);
 		}
+		Profiling::EndTimer();
 	}
 
 	public function UpdateException(array $exception) : string
 	{
+		Profiling::BeginTimer();
 		if (intval($exception['ItemId']) === 0)
 			throw new PublicException('Elija el lugar al que se aplica la excepción.');
 		$values = [intval($exception['LevelId']), intval($exception['ItemId']), $this->TextOrNull($exception['Caption']),
@@ -142,15 +162,20 @@ class StudioPlaceLevelService extends BaseService
 		}
 		PendingCalculations::MarkPlaces();
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function DeleteException(int $exceptionId) : string
 	{
+		Profiling::BeginTimer();
 		App::Db()->execute("DELETE FROM content_place_level_exception WHERE cpx_id = ?", [$exceptionId]);
 		PendingCalculations::MarkPlaces();
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	private function TextOrNull(?string $text) : ?string
@@ -162,12 +187,16 @@ class StudioPlaceLevelService extends BaseService
 
 	public function GetEditions() : array
 	{
-		return App::Db()->fetchAll("SELECT ced_id AS Id, ced_edition AS Edition, ced_caption AS Caption, ced_note AS Note,
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT ced_id AS Id, ced_edition AS Edition, ced_caption AS Caption, ced_note AS Note,
 				ced_date AS Date FROM content_edition ORDER BY ced_date");
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function UpdateEdition(array $edition) : string
 	{
+		Profiling::BeginTimer();
 		if (trim($edition['Edition']) === '' || trim($edition['Caption']) === '')
 			throw new PublicException('Indique el año o rótulo y el nombre de la edición.');
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $edition['Date']) !== 1)
@@ -181,16 +210,21 @@ class StudioPlaceLevelService extends BaseService
 				WHERE ced_id = ?", array_merge($values, [intval($edition['Id'])]));
 		}
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 
 	public function DeleteEdition(int $editionId) : string
 	{
+		Profiling::BeginTimer();
 		$used = App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_place_value WHERE cpv_edition_id = ?", [$editionId]);
 		if ($used > 0)
 			throw new PublicException('La edición tiene valores calculados: no se puede eliminar.');
 		App::Db()->execute("DELETE FROM content_edition WHERE ced_id = ?", [$editionId]);
 		ContentHistory::MarkContentChanged();
-		return self::OK;
+		$result = self::OK;
+		Profiling::EndTimer();
+		return $result;
 	}
 }

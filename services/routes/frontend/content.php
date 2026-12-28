@@ -17,6 +17,32 @@ App::$app->get($basePath . '/novedades/rss', function () {
 	return App::Response(services\NewsFeed::Build('Poblaciones', $siteUrl, $news), 'application/rss+xml; charset=UTF-8');
 });
 
+App::$app->get($basePath . '/sitemap.xml', function () {
+	$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
+	$service = new services\SiteMapService();
+	return App::Response($service->BuildIndex($siteUrl), 'application/xml; charset=UTF-8');
+});
+
+App::$app->get($basePath . '/sitemap-{section}.xml', function (Request $request, string $section) {
+	$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
+	$xml = (new services\SiteMapService())->BuildSection($section, $siteUrl);
+	if ($xml === null)
+		return App::NotFoundResponse();
+	return App::Response($xml, 'application/xml; charset=UTF-8');
+});
+
+App::Get('/services/content/GetContactForm', function () {
+	$controller = new services\ContactService();
+	return App::Json($controller->GetForm());
+});
+
+App::Post('/services/content/SendContactMessage', function () {
+	$controller = new services\ContactService();
+	$controller->Send(Params::GetMandatory('name'), Params::GetMandatory('email'), Params::GetMandatory('message'),
+		Params::GetMandatory('answer'));
+	return App::Json(['Sent' => true]);
+});
+
 App::Get('/services/content/GetConfiguration', function () {
 	$controller = new services\ContentConfigurationService();
 	return App::Json($controller->GetConfiguration());

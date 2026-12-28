@@ -36,6 +36,7 @@ class ContentRoutesTest extends TestCase
 			['institucional', 'institutional'],
 			['contacto', 'contact'],
 			['suscribirse', 'subscribe'],
+			['vista-previa', 'preview'],
 			['terminos', 'textPage']
 		];
 	}
@@ -66,6 +67,13 @@ class ContentRoutesTest extends TestCase
 	public function testRechazaLasDireccionesInexistentes(string $path) : void
 	{
 		$this->assertNull(ContentRoutes::Resolve($path));
+	}
+
+	public function testCanonicalPathDropsTheYearOfAPlace() : void
+	{
+		$this->assertSame('lugar/12/poblacion', ContentRoutes::GetCanonicalPath('place', 'lugar/12/2010/poblacion'));
+		$this->assertSame('lugares/departamentos/12', ContentRoutes::GetCanonicalPath('placeList', 'lugares/departamentos/12/2010'));
+		$this->assertSame('video/demo', ContentRoutes::GetCanonicalPath('video', 'video/demo'));
 	}
 
 	public function testLaDireccionRelativaNoIncluyeLaBase() : void

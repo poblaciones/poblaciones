@@ -3,6 +3,7 @@
 namespace helena\services\backoffice;
 
 use helena\classes\App;
+use helena\services\content\ContentReferences;
 
 use helena\classes\Session;
 use helena\classes\GlobalTimer;
@@ -540,6 +541,7 @@ class MetricService extends BaseService
 		// Si el metric no tiene versions, lo borra
 		if (!App::Db()->rowExists("draft_metric_version", "mvr_metric_id", $metricId))
 		{
+			ContentReferences::ReleaseDraftMetric($metricId);
 			App::Orm()->delete($version->getMetric());
 		}
 	}

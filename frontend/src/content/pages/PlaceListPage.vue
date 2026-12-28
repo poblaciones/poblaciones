@@ -15,7 +15,7 @@
 		</div>
 		<Suggestions page="placeList" :id="data.Container.Id" />
 	</div>
-	<p v-else class="ct-message">Cargando…</p>
+	<DataLoading v-else />
 </template>
 
 <script>
@@ -28,10 +28,11 @@ import EditionPicker from '../components/EditionPicker.vue';
 import DataTable from '../components/DataTable.vue';
 import SourceList from '../components/SourceList.vue';
 import NotFoundPage from './NotFoundPage.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'PlaceListPage',
-	components: { Suggestions, PlaceBreadcrumb, EditionPicker, DataTable, SourceList, NotFoundPage },
+	components: { DataLoading, Suggestions, PlaceBreadcrumb, EditionPicker, DataTable, SourceList, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return {

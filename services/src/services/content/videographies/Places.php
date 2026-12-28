@@ -43,10 +43,12 @@ abstract class Places
 		return (string) end($anios);
 	}
 
+	/** Con un solo censo publicado no hay anterior: devuelve ese mismo. */
 	public function AnioAnterior(): string
 	{
 		$anios = array_keys($this->Censos());
-		return (string) $anios[count($anios) - 2];
+		$posicion = max(0, count($anios) - 2);
+		return (string) $anios[$posicion];
 	}
 
 	/** Ciudad de un barrio, con el tipo de lugar que es: una ciudad autónoma figura como provincia y no como localidad. */
