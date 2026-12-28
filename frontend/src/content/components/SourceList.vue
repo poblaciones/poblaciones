@@ -3,7 +3,7 @@
 		<h2>Fuentes</h2>
 		<ul>
 			<li v-for="source in sources" :key="source.Id">
-				<router-link :to="'/cartografia/' + source.Id">{{ source.Caption }}</router-link>.
+				{{ source.Citation }}.
 				<a :href="address(source.Url)" target="_blank" rel="noopener">{{ address(source.Url) }}</a>
 			</li>
 		</ul>

@@ -53,14 +53,16 @@ class WorkPageService extends BaseService
 			'Url' => $url,
 			'MapUrl' => Links::GetWorkUrl($workId),
 			'HasImage' => $work['wrk_image_id'] !== null,
-			'Video' => $this->MainVideo($workId),
+			'Image' => (new PublicWorkModel())->ImagePath($workId),
+			'Video' => self::MainVideo($workId),
 			'Metrics' => $metrics,
 		];
 		Profiling::EndTimer();
 		return $ret;
 	}
 
-	private function MainVideo(int $workId) : ?array
+	/** El que se muestra junto al título de la cartografía. */
+	public static function MainVideo(int $workId) : ?array
 	{
 		$videoModel = new VideoModel();
 		$main = null;

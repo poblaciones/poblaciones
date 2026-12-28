@@ -207,7 +207,8 @@ class PlaceModel
 			$params[] = $pair[0];
 			$params[] = $pair[1];
 		}
-		return App::Db()->fetchAll("SELECT DISTINCT wrk_id AS Id, met_title AS Caption
+		return App::Db()->fetchAll("SELECT DISTINCT wrk_id AS Id, met_title AS Caption, met_authors AS Authors,
+				met_publication_date AS PublicationDate
 			FROM content_measure_category_source
 			JOIN metric_version ON mvr_id = cms_metric_version_id
 			JOIN work ON wrk_id = mvr_work_id

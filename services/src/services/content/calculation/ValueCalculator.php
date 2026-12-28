@@ -5,59 +5,123 @@ namespace helena\services\content\calculation;
 use helena\classes\App;
 use helena\db\content\PlaceCalculationModel;
 
-/** Calcula un dato (categoría y edición) para todos los lugares de un nivel. */
+/**
+ * Calcula, para todos los lugares, los datos que salen de un mismo dataset. La lectura del dataset es lo más
+ * costoso: se hace una vez para todos sus datos y niveles, y las filas se escriben en tandas.
+ */
 class ValueCalculator
 {
 	// Una medida que cubre menos de esta parte de la población del lugar no se muestra.
 	private const MIN_COVERAGE = 0.9;
+	private const ROWS_PER_INSERT = 500;
+	private const AGGREGATE_FIELDS = ['Value', 'Total', 'Elements', 'Area', 'Population'];
 
 	/** Devuelve cuántos valores aparecieron, cambiaron o dejaron de estar. */
-	public function Calculate(array $group, array $level) : int
+	public function Calculate(string $datasetTable, array $groups, array $levels) : int
+	{
+		$rowsByPlace = $this->RowsByPlace($datasetTable, $groups, $levels);
+		$changed = 0;
+		foreach ($groups as $position => $group)
+			$changed += $this->ReplaceValues($group, $this->RowsOfGroup($rowsByPlace, $position));
+		return $changed;
+	}
+
+	/** El país no usa recorte: su única fila agregada viene con ítem 0. */
+	private function RowsByPlace(string $datasetTable, array $groups, array $levels) : array
+	{
+		$model = new PlaceCalculationModel();
+		$regionIds = [];
+		$countryLevelIds = [];
+		foreach ($levels as $level)
+		{
+			if (intval($level['IsCountry']) === 1)
+				$countryLevelIds[] = intval($level['Id']);
+			else
+				$regionIds = array_merge($regionIds, $model->RegionIdsOfBoundary($level['BoundaryId']));
+		}
+
+		$places = App::Db()->fetchAll("SELECT cpc_id, cpc_clipping_region_item_id, cpc_place_level_id FROM content_place");
+		$placeByItem = [];
+		$countryPlaceId = null;
+		foreach ($places as $place)
+		{
+			if (in_array(intval($place['cpc_place_level_id']), $countryLevelIds, true))
+				$countryPlaceId = intval($place['cpc_id']);
+			else
+				$placeByItem[intval($place['cpc_clipping_region_item_id'])] = intval($place['cpc_id']);
+		}
+
+		$rowsByPlace = [];
+		if ($countryPlaceId !== null)
+		{
+			foreach ($model->Aggregate($datasetTable, $groups, null) as $row)
+				$rowsByPlace[$countryPlaceId] = $row;
+		}
+		if (count($regionIds) > 0)
+		{
+			foreach ($model->Aggregate($datasetTable, $groups, array_values(array_unique($regionIds))) as $row)
+			{
+				$itemId = intval($row['ItemId']);
+				if (array_key_exists($itemId, $placeByItem))
+					$rowsByPlace[$placeByItem[$itemId]] = $row;
+			}
+		}
+		return $rowsByPlace;
+	}
+
+	private function RowsOfGroup(array $rowsByPlace, int $position) : array
+	{
+		$rows = [];
+		foreach ($rowsByPlace as $placeId => $row)
+		{
+			if (intval($row['Elements_' . $position]) > 0)
+			{
+				foreach (self::AGGREGATE_FIELDS as $field)
+					$rows[$placeId][$field] = $row[$field . '_' . $position];
+			}
+		}
+		return $rows;
+	}
+
+	private function ReplaceValues(array $group, array $rows) : int
 	{
 		$editionId = EditionRegistry::Require($group['Edition']);
 		$isReference = $group['MeasureKey'] === App::Settings()->Content()->ReferenceMeasure;
-		$model = new PlaceCalculationModel();
-		$regionIds = null;
-		if (intval($level['IsCountry']) !== 1)
-			$regionIds = $model->RegionIdsOfBoundary($level['BoundaryId']);
-
-		$rows = $model->Aggregate($group['DatasetTable'], $group['Terms'], $regionIds);
-		$places = $this->PlacesByItem(intval($level['Id']), $regionIds === null);
 		$covered = [];
 		if (!$isReference && $group['Kind'] !== 'C')
-			$covered = $this->CoveredPopulations(intval($level['Id']), $editionId);
+			$covered = $this->CoveredPopulations($editionId);
 
-		$previous = $this->StoredValues($group['CategoryId'], $editionId, intval($level['Id']));
+		$previous = $this->StoredValues($group['CategoryId'], $editionId);
+		$values = [];
 		$changed = 0;
-		// La porción se reemplaza entera: el sitio nunca ve un cálculo a medias.
-		App::Db()->begin();
-		$this->Delete($group['CategoryId'], $editionId, intval($level['Id']));
-		foreach ($rows as $row)
+		foreach ($rows as $placeId => $row)
 		{
-			$itemId = intval($row['ItemId']);
-			if (array_key_exists($itemId, $places))
+			if ($this->IsCovered($row, $covered, $placeId))
 			{
-				$placeId = $places[$itemId];
-				if ($this->IsCovered($row, $covered, $placeId))
-				{
-					$stored = $this->Insert($group, $row, $placeId, $editionId);
-					if (!array_key_exists($placeId, $previous) || $previous[$placeId] != $stored)
-						$changed++;
-					unset($previous[$placeId]);
-				}
-				if ($isReference)
-					$this->SaveEdition($placeId, $editionId, $row);
+				[$value, $total] = SourceGroups::ValueAndTotal($group, $row);
+				$values[] = [$placeId, $group['CategoryId'], $editionId, $value, $total];
+				if (!array_key_exists($placeId, $previous) || $previous[$placeId] != [$value, $total])
+					$changed++;
+				unset($previous[$placeId]);
 			}
 		}
+
+		// El dato se reemplaza entero: el sitio nunca ve un cálculo a medias.
+		App::Db()->begin();
+		App::Db()->execute("DELETE FROM content_place_value WHERE cpv_measure_category_id = ? AND cpv_edition_id = ?",
+			[$group['CategoryId'], $editionId]);
+		$this->InsertInBatches("INSERT INTO content_place_value (cpv_place_id, cpv_measure_category_id, cpv_edition_id,
+			cpv_value, cpv_total)", $values);
+		if ($isReference)
+			$this->SaveEditions($editionId, $rows);
 		App::Db()->commit();
 		return $changed + count($previous);
 	}
 
-	private function StoredValues(int $categoryId, int $editionId, int $levelId) : array
+	private function StoredValues(int $categoryId, int $editionId) : array
 	{
 		$rows = App::Db()->fetchAll("SELECT cpv_place_id, cpv_value, cpv_total FROM content_place_value
-			JOIN content_place ON cpc_id = cpv_place_id
-			WHERE cpv_measure_category_id = ? AND cpv_edition_id = ? AND cpc_place_level_id = ?", [$categoryId, $editionId, $levelId]);
+			WHERE cpv_measure_category_id = ? AND cpv_edition_id = ?", [$categoryId, $editionId]);
 		$values = [];
 		foreach ($rows as $row)
 		{
@@ -69,25 +133,10 @@ class ValueCalculator
 		return $values;
 	}
 
-	/** El país no usa recorte: su única fila agregada viene con ítem 0. */
-	private function PlacesByItem(int $levelId, bool $isCountry) : array
-	{
-		$rows = App::Db()->fetchAll("SELECT cpc_id, cpc_clipping_region_item_id FROM content_place WHERE cpc_place_level_id = ?", [$levelId]);
-		$places = [];
-		foreach ($rows as $row)
-		{
-			$itemId = intval($row['cpc_clipping_region_item_id']);
-			if ($isCountry)
-				$itemId = 0;
-			$places[$itemId] = intval($row['cpc_id']);
-		}
-		return $places;
-	}
-
-	private function CoveredPopulations(int $levelId, int $editionId) : array
+	private function CoveredPopulations(int $editionId) : array
 	{
 		$rows = App::Db()->fetchAll("SELECT cpe_place_id, cpe_covered_population FROM content_place_edition
-			JOIN content_place ON cpc_id = cpe_place_id WHERE cpc_place_level_id = ? AND cpe_edition_id = ?", [$levelId, $editionId]);
+			WHERE cpe_edition_id = ?", [$editionId]);
 		$covered = [];
 		foreach ($rows as $row)
 			$covered[intval($row['cpe_place_id'])] = floatval($row['cpe_covered_population']);
@@ -101,28 +150,23 @@ class ValueCalculator
 		return floatval($row['Population']) >= self::MIN_COVERAGE * $covered[$placeId];
 	}
 
-	private function Delete(int $categoryId, int $editionId, int $levelId) : void
+	private function SaveEditions(int $editionId, array $rows) : void
 	{
-		App::Db()->execute("DELETE content_place_value FROM content_place_value JOIN content_place ON cpc_id = cpv_place_id
-			WHERE cpv_measure_category_id = ? AND cpv_edition_id = ? AND cpc_place_level_id = ?", [$categoryId, $editionId, $levelId]);
+		$editions = [];
+		foreach ($rows as $placeId => $row)
+			$editions[] = [$placeId, $editionId, 1, $row['Area'], $row['Population']];
+		$this->InsertInBatches("INSERT INTO content_place_edition (cpe_place_id, cpe_edition_id, cpe_is_comparable, cpe_area_m2,
+			cpe_covered_population)", $editions,
+			" ON DUPLICATE KEY UPDATE cpe_area_m2 = VALUES(cpe_area_m2), cpe_covered_population = VALUES(cpe_covered_population)");
 	}
 
-	private function Insert(array $group, array $row, int $placeId, int $editionId) : array
+	private function InsertInBatches(string $insert, array $rows, string $onDuplicate = '') : void
 	{
-		[$value, $total] = SourceGroups::ValueAndTotal($group, $row);
-		App::Db()->execute("INSERT INTO content_place_value (cpv_place_id, cpv_measure_category_id, cpv_edition_id, cpv_value, cpv_total)
-			VALUES (?, ?, ?, ?, ?)", [$placeId, $group['CategoryId'], $editionId, $value, $total]);
-		if ($total !== null)
-			$total = floatval($total);
-		return [floatval($value), $total];
-	}
-
-	private function SaveEdition(int $placeId, int $editionId, array $row) : void
-	{
-		App::Db()->execute("INSERT INTO content_place_edition (cpe_place_id, cpe_edition_id, cpe_is_comparable, cpe_area_m2,
-				cpe_covered_population)
-			VALUES (?, ?, 1, ?, ?)
-			ON DUPLICATE KEY UPDATE cpe_area_m2 = VALUES(cpe_area_m2), cpe_covered_population = VALUES(cpe_covered_population)",
-			[$placeId, $editionId, $row['Area'], $row['Population']]);
+		foreach (array_chunk($rows, self::ROWS_PER_INSERT) as $chunk)
+		{
+			$marks = '(' . implode(', ', array_fill(0, count($chunk[0]), '?')) . ')';
+			$sql = $insert . ' VALUES ' . implode(', ', array_fill(0, count($chunk), $marks)) . $onDuplicate;
+			App::Db()->execute($sql, array_merge(...$chunk));
+		}
 	}
 }

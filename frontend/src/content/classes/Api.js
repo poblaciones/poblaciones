@@ -30,6 +30,40 @@ export default {
 	getPage(type, slug) {
 		return this.get('/services/content/GetPage', { type: type, slug: slug, w: this.signature });
 	},
+	getSlides(isNextDay, today) {
+		// El día en la dirección evita que quede en caché la selección del anterior.
+		const params = { w: this.signature, d: today };
+		if (isNextDay) {
+			params.next = 1;
+		}
+		return this.get('/services/content/GetSlides', params);
+	},
+	getSlide(id) {
+		return this.get('/services/content/GetSlide', { id: id, w: this.signature });
+	},
+	getTimeline() {
+		return this.get('/services/content/GetTimeline', { w: this.signature });
+	},
+	getViewerQueue(kind, id) {
+		return this.get('/services/content/GetViewerQueue', { kind: kind, id: id });
+	},
+	getDailyVideographies() {
+		return this.get('/services/content/GetDailyVideographies', {});
+	},
+	getPlaceVideographies(placeId) {
+		return this.get('/services/content/GetPlaceVideographies', { id: placeId });
+	},
+	getVideographyScript(placeId, topic, hash) {
+		const params = { id: placeId, topic: topic, w: this.signature };
+		// Con la huella en la dirección, el guion se guarda en caché del navegador.
+		if (hash) {
+			params.h = hash;
+		}
+		return this.get('/services/content/GetVideographyScript', params);
+	},
+	getSuggestions(page, id) {
+		return this.get('/services/content/GetSuggestions', { p: page, id: id, w: this.signature });
+	},
 	getRecent() {
 		return this.get('/services/content/GetRecent', { w: this.signature });
 	},
@@ -99,6 +133,15 @@ export default {
 		const url = window.host + '/services/backoffice/GetConfiguration';
 		return axios.get(url, session.AddSession(url, {})).then(function (response) {
 			session.ReceiveSession(url, response);
+			return response.data;
+		});
+	},
+	syncSeen(items) {
+		const url = window.host + '/services/content/SyncSeen';
+		const body = new URLSearchParams({ items: JSON.stringify(items) });
+		return axios.post(url, body, session.AddSession(url, {})).then(function (response) {
+			session.ReceiveSession(url, response);
+			session.ReceiveErrorHeader(response);
 			return response.data;
 		});
 	},

@@ -4,6 +4,7 @@ namespace helena\services\content\places;
 
 use helena\classes\Links;
 use helena\db\content\PlaceModel;
+use helena\services\content\SourceCitation;
 
 /** Pie «Fuentes»: las cartografías de lo que se está mostrando. */
 class PlaceSources
@@ -22,8 +23,9 @@ class PlaceSources
 		$sources = [];
 		foreach ($model->SourceWorks($pairs) as $work)
 		{
-			$work['Url'] = Links::GetWorkStableUrl(Links::GetWorkUrl($work['Id']), $work['Id']);
-			$sources[] = $work;
+			$sources[] = ['Id' => $work['Id'], 'Caption' => $work['Caption'],
+				'Citation' => SourceCitation::Build($work['Authors'], $work['PublicationDate'], $work['Caption']),
+				'Url' => Links::GetWorkStableUrl(Links::GetWorkUrl($work['Id']), $work['Id'])];
 		}
 		return $sources;
 	}

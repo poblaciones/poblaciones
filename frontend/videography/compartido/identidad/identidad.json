@@ -1,0 +1,46 @@
+{
+  "nombre": "Poblaciones",
+  "home": "https://poblaciones.org",
+  "marca": {
+    "isotipo": "logos/isotipo_poblaciones.svg",
+    "ancho_sobre_alto": 0.4706,
+    "se_colorea": true,
+    "palabra": "POBLACIONES"
+  },
+  "colores": {
+    "principal": "#00a0d2",
+    "oscuro": "#046d89",
+    "acento": "#00a0d2"
+  },
+  "degradados": {
+    "fondo_evento": ["#0a4244", "#114c66", "#195688"],
+    "tarjeta": ["#26c6ae", "#207b86", "#1a305d"]
+  },
+  "logos_institucionales": {
+    "izquierda": [
+      {"archivo": "logos/conicet_blanco.png", "ancho": 168, "alto_en_fila": 104}
+    ],
+    "derecha": [
+      {"archivo": "logos/odsa_blanco.png", "ancho": 128, "alto_en_fila": 84},
+      {"archivo": "logos/uca_blanco.png", "ancho": 128, "alto_en_fila": 84}
+    ]
+  },
+  "logos_en_la_ola": [
+    {"archivo": "logos/conicet_blanco.png", "izquierda": 674, "abajo": 45, "ancho": 169},
+    {"archivo": "logos/odsa_blanco.png", "izquierda": 869, "abajo": 89, "ancho": 136},
+    {"archivo": "logos/uca_blanco.png", "izquierda": 870, "abajo": 45, "ancho": 126}
+  ],
+  "redes": [
+    {"iconos": ["redes/instagram.svg", "redes/facebook.svg", "redes/x.svg"], "ancho_de_icono": 72, "texto": "/PoblacionesAr"},
+    {"iconos": ["redes/youtube.png"], "ancho_de_icono": 100, "texto": "/Poblaciones"}
+  ],
+  "contacto": "",
+  "puntos_argentina_en_el_cierre": true,
+  "conector": {
+    "nombre": "Poblaciones",
+    "descripcion": "Datos espaciales de población de la Argentina.",
+    "color": "#046d89",
+    "color_claro": "#00a0d2",
+    "logo": "puntos"
+  }
+}

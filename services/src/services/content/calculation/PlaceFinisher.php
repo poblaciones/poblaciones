@@ -17,6 +17,7 @@ class PlaceFinisher
 	{
 		$this->UpdatePopulations();
 		$this->UpdateHasPage();
+		(new PlaceCalculationModel())->CreatePopulationTables();
 		$this->UpdateParentsAndSearchTexts();
 		$this->UpdateComparability();
 		$this->UpdateMembers();

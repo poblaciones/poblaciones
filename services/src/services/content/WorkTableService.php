@@ -47,13 +47,20 @@ class WorkTableService extends BaseService
 			'VersionId' => $version->Version->Id,
 			'Variables' => $variables,
 			'VariableId' => $variable->Id,
-			'Source' => ['Id' => $sourceWorkId, 'Caption' => (new PublicWorkModel())->TitleOf($sourceWorkId),
-				'Url' => Links::GetWorkStableUrl(Links::GetWorkUrl($sourceWorkId), $sourceWorkId)],
+			'Source' => $this->Source($sourceWorkId),
 			'MapUrl' => Links::GetWorkMetricUrl($workId, McpMapRoute::BuildMetric($metricId, $versionPosition, null, null, false)),
 			'Table' => $this->BuildTable($level, $variable),
 		];
 		Profiling::EndTimer();
 		return $ret;
+	}
+
+	private function Source(int $workId) : array
+	{
+		$data = (new PublicWorkModel())->CitationData($workId);
+		return ['Id' => $workId, 'Caption' => $data['Caption'],
+			'Citation' => SourceCitation::Build($data['Authors'], $data['PublicationDate'], $data['Caption']),
+			'Url' => Links::GetWorkStableUrl(Links::GetWorkUrl($workId), $workId)];
 	}
 
 	/** La edición pedida o, si no, la más reciente de la propia cartografía. */

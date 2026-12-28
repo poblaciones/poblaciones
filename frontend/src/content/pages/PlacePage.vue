@@ -1,78 +1,88 @@
 <template>
 	<NotFoundPage v-if="hasFailed" />
-	<div v-else-if="data" class="ct-wrap ct-section ct-place">
-		<PlaceBreadcrumb :steps="data.Breadcrumb" :edition="data.Edition" :latest-edition="latestEdition" />
-		<header class="ct-place-header">
-			<div class="ct-place-map">
-				<PlaceSilhouette v-if="data.Silhouette" :silhouette="data.Silhouette" :caption="data.Place.Caption"
-					:is-country="data.Place.IsCountry" :edition="data.Edition" :latest-edition="latestEdition" />
-				<a class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a>
-			</div>
-			<div>
-				<h1>{{ data.Place.Caption }}</h1>
-				<p class="ct-soft">{{ data.Place.Description }}</p>
-				<div v-if="data.Summary.Population !== null" class="ct-summary">
-					<strong>{{ number(data.Summary.Population) }}</strong>
-					<p>
-						habitantes<template v-if="data.Summary.Households !== null"> en {{ number(data.Summary.Households) }} hogares</template>
-						<template v-if="data.Summary.Change !== null"><br>{{ percent(data.Summary.Change) }} de variación desde {{ data.Summary.PreviousEdition }}</template>
-						<br><span class="ct-soft">{{ data.Summary.Caption }}<template v-if="data.Summary.Note">, {{ data.Summary.Note }}</template></span>
-					</p>
+	<div v-else-if="data" class="ct-wrap ct-section ct-with-suggestions">
+		<div class="ct-place">
+			<PlaceBreadcrumb :steps="data.Breadcrumb" :edition="data.Edition" :latest-edition="latestEdition" />
+			<header class="ct-place-header">
+				<div class="ct-place-map">
+					<PlaceSilhouette v-if="data.Silhouette" :silhouette="data.Silhouette" :caption="data.Place.Caption"
+						:is-country="data.Place.IsCountry" :edition="data.Edition" :latest-edition="latestEdition" />
+					<a class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a>
 				</div>
-				<p v-else class="ct-summary">Sin datos de {{ data.Edition }} para este lugar.</p>
-				<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
+				<div>
+					<h1>{{ data.Place.Caption }}</h1>
+					<p class="ct-soft">{{ data.Place.Description }}</p>
+					<div v-if="data.Summary.Population !== null" class="ct-summary">
+						<strong>{{ number(data.Summary.Population) }}</strong>
+						<p>
+							habitantes<template v-if="data.Summary.Households !== null"> en {{ number(data.Summary.Households) }} hogares</template>
+							<template v-if="data.Summary.Change !== null"><br>{{ percent(data.Summary.Change) }} de variación desde {{ data.Summary.PreviousEdition }}</template>
+							<br><span class="ct-soft">{{ data.Summary.Caption }}<template v-if="data.Summary.Note">, {{ data.Summary.Note }}</template></span>
+						</p>
+					</div>
+					<p v-else class="ct-summary">Sin datos de {{ data.Edition }} para este lugar.</p>
+					<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
+				</div>
+			</header>
+
+			<p v-if="!data.Summary.IsComparable" class="ct-notice">
+				Los valores de {{ data.Edition }} no son comparables con los de {{ latestEdition }}: cambiaron los límites del lugar o la superficie relevada.
+			</p>
+
+			<div class="ct-comparisons">
+				<ComparisonCard v-for="measure in data.Measures" :key="measure.Key" :measure="measure" :edition="data.Edition"
+					@choose="moveToPlace" />
 			</div>
-		</header>
 
-		<p v-if="!data.Summary.IsComparable" class="ct-notice">
-			Los valores de {{ data.Edition }} no son comparables con los de {{ latestEdition }}: cambiaron los límites del lugar o la superficie relevada.
-		</p>
+			<PlaceVideographies :place-id="data.Place.Id" :open-topic="requestedTopic" />
 
-		<div class="ct-comparisons">
-			<ComparisonCard v-for="measure in data.Measures" :key="measure.Key" :measure="measure" :edition="data.Edition"
-				@choose="moveToPlace" />
-		</div>
+			<section v-if="data.Regions.length > 0">
+				<h2>Regiones</h2>
+				<div class="ct-pills">
+					<router-link v-for="region in data.Regions" :key="region.Id" class="ct-pill" :to="path(region.Id)">{{ region.Caption }}</router-link>
+				</div>
+			</section>
 
-		<section v-if="data.Regions.length > 0">
-			<h2>Regiones</h2>
-			<div class="ct-pills">
-				<router-link v-for="region in data.Regions" :key="region.Id" class="ct-pill" :to="path(region.Id)">{{ region.Caption }}</router-link>
+			<section v-if="data.Interiors" class="ct-subsection">
+				<router-link class="ct-row-link" :to="listPath(data.Interiors.LevelSlug)">
+					<h2>{{ data.Interiors.Caption }}, por población en {{ data.Edition }}</h2>
+					<span>Ver más ›</span>
+				</router-link>
+				<ol class="ct-ranking">
+					<li v-for="item in interiors" :key="item.Id">
+						<router-link :to="path(item.Id)">
+							<span>{{ item.Caption }}</span>
+							<i><b :style="{ width: share(item) }"></b></i>
+							<span>{{ number(item.Population) }}</span>
+						</router-link>
+					</li>
+				</ol>
+			</section>
+			<div v-if="data.Tables.length > 0" class="ct-pills">
+				<router-link v-for="table in data.Tables" :key="table.LevelSlug" class="ct-pill" :to="listPath(table.LevelSlug)">
+					{{ table.Caption }} <b>{{ number(table.Count) }}</b>
+				</router-link>
 			</div>
-		</section>
 
-		<section v-if="data.Interiors">
-			<router-link class="ct-row-link" :to="listPath(data.Interiors.LevelSlug)">
-				<h2>{{ data.Interiors.Caption }}, por población en {{ data.Edition }}</h2>
-				<span>Ver más ›</span>
-			</router-link>
-			<ol class="ct-ranking">
-				<li v-for="item in interiors" :key="item.Id">
-					<router-link :to="path(item.Id)">
-						<span>{{ item.Caption }}</span>
-						<i><b :style="{ width: share(item) }"></b></i>
-						<span>{{ number(item.Population) }}</span>
-					</router-link>
-				</li>
-			</ol>
-		</section>
-		<div v-if="data.Tables.length > 0" class="ct-pills">
-			<router-link v-for="table in data.Tables" :key="table.LevelSlug" class="ct-pill" :to="listPath(table.LevelSlug)">
-				{{ table.Caption }} <b>{{ number(table.Count) }}</b>
-			</router-link>
+			<SourceList :sources="data.Sources" />
 		</div>
-
-		<SourceList :sources="data.Sources" />
+		<Suggestions page="place" :id="data.Place.Id" />
 	</div>
 	<p v-else class="ct-message">Cargando…</p>
 </template>
 
 <script>
+import { markSeen } from '../classes/seen';
+import { viewer } from '../classes/viewer';
+import PlaceVideographies from '../components/PlaceVideographies.vue';
+import { recordUsage } from '@/common/framework/usageEvents';
 import Vue from 'vue';
 import site from '../classes/site';
 import pageTitle from '../classes/pageTitle';
 import placeStore from '../classes/placeStore';
 import { placePath, placeListPath, mapUrlOfRegion } from '../classes/paths';
 import { formatNumber, formatPercent } from '../classes/formats';
+import Suggestions from '../components/Suggestions.vue';
 import PlaceBreadcrumb from '../components/PlaceBreadcrumb.vue';
 import PlaceSilhouette from '../components/PlaceSilhouette.vue';
 import EditionPicker from '../components/EditionPicker.vue';
@@ -84,12 +94,12 @@ const PLACES_IN_LIST = 12;
 
 export default {
 	name: 'PlacePage',
-	components: { PlaceBreadcrumb, PlaceSilhouette, EditionPicker, ComparisonCard, SourceList, NotFoundPage },
+	components: { PlaceVideographies, Suggestions, PlaceBreadcrumb, PlaceSilhouette, EditionPicker, ComparisonCard, SourceList, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		const id = this.$route.params.id;
-		const edition = this.$route.params.first || null;
-		return { placeId: id, data: placeStore.get(id, edition), requestedEdition: edition, hasFailed: false };
+		const { edition, topic } = readSegments(this.$route.params);
+		return { placeId: id, data: placeStore.get(id, edition), requestedEdition: edition, requestedTopic: topic, hasFailed: false };
 	},
 	computed: {
 		title() {
@@ -110,6 +120,19 @@ export default {
 				return this.data.Interiors.Places;
 			}
 			return this.data.Interiors.Places.slice(0, PLACES_IN_LIST);
+		}
+	},
+	watch: {
+		// Cubre la primera carga y cada cambio de lugar o de año.
+		data: {
+			immediate: true,
+			handler(data) {
+				// Lo que pasa detrás del visor no cuenta como visita a la ficha.
+				if (data && !viewer.isOpen) {
+					markSeen('place/' + data.Place.Id);
+					recordUsage({ t: 'place', id: data.Place.Id, edition: data.Edition });
+				}
+			}
 		}
 	},
 	created() {
@@ -196,6 +219,16 @@ export default {
 		}
 	}
 };
+
+/** La dirección es /lugar/{id}/{edición}/{tema}, con ambas partes opcionales. */
+function readSegments(params) {
+	const segments = [params.first, params.second].filter(Boolean);
+	let edition = null;
+	if (segments.length > 0 && /^\d/.test(segments[0])) {
+		edition = segments.shift();
+	}
+	return { edition: edition, topic: segments[0] || null };
+}
 
 function clearTransitionNames() {
 	document.querySelectorAll('[style*="view-transition-name"]').forEach(function (element) {

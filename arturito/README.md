@@ -23,6 +23,7 @@ Los verbos del adaptador están repartidos por tema:
 | `adaptador/edicion.py` | Grilla del dataset, menú de columna, ventana «Variable», diccionario, avisos nativos (`alert`) y recarga |
 | `adaptador/etiquetas.py` | Ventana «Categorías» (agregar, modificar, ordenar, eliminar) y auto-recodificación |
 | `adaptador/georreferenciacion.py` | Georreferenciar por ubicaciones o códigos, ventana de filas con error, relocalizar y corregir código |
+| `adaptador/contenidos.py` | Sitio público (portada, visor de videografías, buscador) y «studio» |
 | `adaptador/identificacion.py` | Solapa «Identificación»: opciones del marcador, selector de íconos e íconos personalizados |
 | `adaptador/flujos.py` | Recorridos del panel que varios escenarios comparten |
 
@@ -77,6 +78,8 @@ cartografía del mismo título que haya quedado de una corrida interrumpida y te
 | `visor_medidas_coherentes` | no | Pasar entre «Cantidad», «Total» e «Incidencia»: la incidencia coincide con cantidad sobre la base que muestra «Total» (el visor la muestra dividida por la escala de normalización, 100 en los porcentajes) | ídem |
 | `visor_indicadores_y_ubicaciones` | no | Tres indicadores en una zona (dos del censo y las escuelas); ocultar y restituir una categoría de las ubicaciones; quitar un indicador; agregar indicadores no cambia la zona | Hacinamiento, Cobertura de salud y Escuelas primarias de educación común |
 | `visor_enlace_reproduce_la_vista` | no | Una segunda sesión abre la dirección de la primera y ve la misma zona, indicador y totales | ídem |
+| `sitio_recorrido_portada` | no | Portada, videografías y visor, búsqueda y ficha de un lugar, línea de tiempo, catálogo, novedades y términos | sitio con lugares calculados y contenidos cargados |
+| `studio_recorrido` | `contenidos` | Cada solapa de «studio», la simulación del recálculo y la vista previa de una videografía; no modifica datos | instalación de prueba y una cuenta con permiso de administración |
 | `panel_ingreso` | `editor` | Ingreso en dos pasos | instalación de prueba y la cuenta |
 | `panel_cartografia_importa_y_georreferencia` | `editor` | Alta de cartografía y dataset, importación de una planilla, georreferenciación por latitud y longitud; repetida con una planilla con dos filas sin coordenadas (filas omitidas) | instalación de prueba y la cuenta |
 | `panel_publicacion_y_mapa_publico` | `editor` | Publicar, revisar los niveles de «Compartir», abrir el mapa publicado, agregar su indicador desde «Explorar» y contar las filas; qué ve quien abre el enlace sin cuenta (observacional) | instalación de prueba y la cuenta |

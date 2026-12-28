@@ -11,11 +11,11 @@ App::Get('/services/studio/GetSummary', function () {
 	return App::Json($controller->GetSummary());
 });
 
-App::Get('/services/studio/GetVideoUsage', function () {
+App::Get('/services/studio/GetStatistics', function () {
 	if ($app = CheckStudioAccess())
 		return $app;
 	$controller = new services\StudioStatisticsService();
-	return App::Json($controller->GetVideoUsage(Params::Get('month')));
+	return App::Json($controller->GetStatistics(Params::Get('month')));
 });
 
 App::Get('/services/studio/GetHistory', function () {

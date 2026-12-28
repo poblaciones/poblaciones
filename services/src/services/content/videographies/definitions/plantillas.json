@@ -1,0 +1,1091 @@
+{
+  "_ayuda": "Cada plantilla es una secuencia de fichas (fichas.json) que alcanza para armar una síntesis completa. «una_de»: el programa elige la ficha con el resultado más marcado, sin repetir indicador. «opcional»: entra solo si hace falta para llegar a la duración buscada. «requiere»: condiciones para que la plantilla se pueda aplicar a un lugar. «titulos»: combinaciones de volanta y título; el nombre está siempre en uno de los dos. «apertura»: primera frase, que dice de dónde salen los datos.",
+  "trabajo_y_estudios": {
+    "tema": "trabajo",
+    "nombre": "Trabajo y estudios",
+    "requiere": {
+      "fichas": [
+        "empleo_proporcion",
+        "secundaria_comparacion"
+      ]
+    },
+    "apertura": [
+      "El trabajo y los estudios de la población {del_lugar} se relevan en cada censo"
+    ],
+    "iconos": [
+      "briefcase",
+      "graduation-cap",
+      "users",
+      "book-open",
+      "chart-line"
+    ],
+    "titulos": [
+      {
+        "volanta": "Trabajo",
+        "titulo": "El trabajo en {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "Trabajo"
+      }
+    ],
+    "secuencia": [
+      "empleo_proporcion",
+      "empleo_evolucion",
+      "secundaria_comparacion",
+      "secundaria_evolucion",
+      "ocupados_por_edad",
+      "universitaria_evolucion",
+      {
+        "opcional": "empleo_comparacion"
+      },
+      {
+        "opcional": "adolescentes_proporcion"
+      }
+    ]
+  },
+  "trabajo_actividad": {
+    "tema": "trabajo",
+    "nombre": "Quiénes trabajan o buscan trabajo",
+    "requiere": {
+      "fichas": [
+        "actividad_evolucion",
+        "condicion_composicion"
+      ]
+    },
+    "apertura": [
+      "Los censos relevan quiénes trabajan, quiénes buscan trabajo y quiénes realizan otras tareas {en_lugar}"
+    ],
+    "iconos": [
+      "search",
+      "briefcase",
+      "users",
+      "chart-line",
+      "store"
+    ],
+    "titulos": [
+      {
+        "volanta": "Trabajo",
+        "titulo": "Las personas activas de {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "Trabajar y buscar trabajo"
+      }
+    ],
+    "secuencia": [
+      "actividad_evolucion",
+      "condicion_composicion",
+      "desocupacion_evolucion",
+      {
+        "una_de": [
+          "empleo_posicion",
+          "empleo_comparacion"
+        ]
+      },
+      "edades_composicion",
+      "jubilacion_proporcion",
+      {
+        "opcional": "ocupados_por_edad"
+      },
+      {
+        "opcional": "empleo_evolucion"
+      }
+    ]
+  },
+  "salud_generaciones": {
+    "tema": "salud",
+    "nombre": "Edades y cobertura",
+    "requiere": {
+      "fichas": [
+        "edades_composicion",
+        "cobertura_composicion"
+      ]
+    },
+    "apertura": [
+      "La salud de una población también se relaciona con las edades de quienes la integran"
+    ],
+    "iconos": [
+      "heart-pulse",
+      "baby",
+      "user",
+      "shield",
+      "users"
+    ],
+    "titulos": [
+      {
+        "volanta": "Salud",
+        "titulo": "Edades y cobertura en {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "Salud y generaciones"
+      }
+    ],
+    "secuencia": [
+      "edades_composicion",
+      "salud_mayores",
+      "mayores_comparacion",
+      "cobertura_composicion",
+      {
+        "una_de": [
+          "cobertura_posicion",
+          "cobertura_comparacion"
+        ]
+      },
+      "cobertura_evolucion",
+      {
+        "opcional": "jubilacion_proporcion"
+      },
+      {
+        "opcional": "salud_mapa"
+      }
+    ]
+  },
+  "salud_establecimientos": {
+    "tema": "salud",
+    "nombre": "Los establecimientos y la población",
+    "requiere": {
+      "fichas": [
+        "salud_mapa",
+        "salud_grilla"
+      ],
+      "casos": {
+        "salud_mapa": [
+          "pocas",
+          "decenas",
+          "centenares",
+          "miles"
+        ]
+      }
+    },
+    "apertura": [
+      "Hospitales, centros de salud y farmacias forman la red de atención {del_lugar}"
+    ],
+    "iconos": [
+      "stethoscope",
+      "hospital",
+      "pill",
+      "ambulance",
+      "map-pin"
+    ],
+    "titulos": [
+      {
+        "volanta": "Salud",
+        "titulo": "Hospitales y centros de salud en {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "La red de salud"
+      }
+    ],
+    "secuencia": [
+      "tamano",
+      "salud_mapa",
+      "salud_grilla",
+      "cobertura_proporcion",
+      "cobertura_comparacion",
+      "edades_composicion",
+      {
+        "opcional": "cobertura_evolucion"
+      },
+      {
+        "opcional": "mayores_evolucion"
+      }
+    ]
+  },
+  "cultura_bibliotecas": {
+    "tema": "cultura",
+    "nombre": "Bibliotecas y escuelas",
+    "requiere": {
+      "fichas": [
+        "bibliotecas_mapa",
+        "escuelas_mapa"
+      ],
+      "casos": {
+        "bibliotecas_mapa": [
+          "pocas",
+          "decenas",
+          "centenares",
+          "miles"
+        ]
+      }
+    },
+    "apertura": [
+      "Las bibliotecas y las escuelas son lugares de lectura y de encuentro {en_lugar}"
+    ],
+    "iconos": [
+      "library",
+      "book-open",
+      "school",
+      "landmark",
+      "users"
+    ],
+    "titulos": [
+      {
+        "volanta": "Cultura",
+        "titulo": "Leer en {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "Bibliotecas y escuelas"
+      }
+    ],
+    "secuencia": [
+      "bibliotecas_mapa",
+      "escuelas_mapa",
+      "cultura_grilla",
+      "adolescentes_proporcion",
+      "secundaria_evolucion",
+      "fiestas",
+      {
+        "opcional": "inicial_proporcion"
+      },
+      {
+        "opcional": "deportes_mapa"
+      }
+    ]
+  },
+  "cultura_encuentros": {
+    "tema": "cultura",
+    "nombre": "Fiestas, clubes y salas",
+    "requiere": {
+      "fichas": [
+        "fiestas",
+        "deportes_mapa"
+      ],
+      "casos": {
+        "deportes_mapa": [
+          "pocas",
+          "decenas",
+          "centenares",
+          "miles"
+        ]
+      }
+    },
+    "apertura": [
+      "Fiestas, clubes y salas reúnen a la población {del_lugar} en distintos momentos del año"
+    ],
+    "iconos": [
+      "music",
+      "drama",
+      "trophy",
+      "film",
+      "users"
+    ],
+    "titulos": [
+      {
+        "volanta": "Cultura",
+        "titulo": "Fiestas y clubes de {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "Lugares de encuentro"
+      }
+    ],
+    "secuencia": [
+      "fiestas",
+      "deportes_mapa",
+      "cultura_mapa",
+      "cultura_grilla",
+      "jovenes_comparacion",
+      "edades_composicion",
+      {
+        "opcional": "tamano"
+      },
+      {
+        "opcional": "bibliotecas_mapa"
+      }
+    ]
+  },
+  "entorno_territorio": {
+    "tema": "entorno",
+    "nombre": "El territorio",
+    "requiere": {
+      "fichas": [
+        "superficie",
+        "altitud"
+      ]
+    },
+    "apertura": [
+      "La superficie, la altura y la población permiten describir el territorio {del_lugar}"
+    ],
+    "iconos": [
+      "map",
+      "mountain",
+      "users",
+      "ruler",
+      "wind"
+    ],
+    "titulos": [
+      {
+        "volanta": "Entorno",
+        "titulo": "El territorio de {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "Superficie, altura y población"
+      }
+    ],
+    "secuencia": [
+      "superficie",
+      "tamano",
+      "densidad",
+      "altitud",
+      "desnivel",
+      "estaciones",
+      {
+        "opcional": "lluvia_anual"
+      },
+      {
+        "opcional": "temperatura"
+      }
+    ]
+  },
+  "entorno_lluvias": {
+    "tema": "entorno",
+    "nombre": "Las lluvias",
+    "requiere": {
+      "fichas": [
+        "lluvia_anual",
+        "estaciones"
+      ]
+    },
+    "apertura": [
+      "La cantidad de lluvia y los meses en que cae son parte del clima {del_lugar}"
+    ],
+    "iconos": [
+      "cloud-rain",
+      "droplet",
+      "leaf",
+      "sun",
+      "mountain"
+    ],
+    "titulos": [
+      {
+        "volanta": "Entorno",
+        "titulo": "Las lluvias en {nombre}"
+      },
+      {
+        "volanta": "{nombre}",
+        "titulo": "Cuánto llueve y cuándo"
+      }
+    ],
+    "secuencia": [
+      "lluvia_anual",
+      "estaciones",
+      "temperatura",
+      "altitud",
+      "superficie",
+      {
+        "opcional": "desnivel"
+      },
+      {
+        "opcional": "densidad"
+      }
+    ]
+  },
+  "retrato_general": {
+    "tema": "retrato",
+    "nombre": "Un tema por escena",
+    "requiere": {"fichas": ["edades_composicion", "hogares_composicion"]},
+    "apertura": ["Población, hogares, vivienda y educación: cuatro temas para conocer {lugar}"],
+    "iconos": ["map-pin", "users", "house", "droplet", "graduation-cap"],
+    "titulos": [
+      {"volanta": "{ubicacion}", "titulo": "{nombre}, según los censos"},
+      {"volanta": "{ubicacion}", "titulo": "{nombre}"}
+    ],
+    "titulo_de_nombre_largo": {"volanta": "{nombre}", "titulo": "Un lugar, varios temas"},
+    "secuencia": [
+      "poblacion_escala",
+      "edades_composicion",
+      "hogares_composicion",
+      "servicios",
+      "secundaria_proporcion",
+      "empleo_proporcion",
+      {"opcional": "poblacion_crecimiento"},
+      {"opcional": "cobertura_proporcion"}
+    ]
+  },
+  "retrato_en_el_tiempo": {
+    "tema": "retrato",
+    "nombre": "Un tema por escena, en el tiempo",
+    "requiere": {"fichas": ["poblacion_crecimiento", "ninez_evolucion", "solas_evolucion"]},
+    "apertura": ["Con el tiempo cambiaron la población, los hogares y las viviendas {del_lugar}"],
+    "iconos": ["calendar", "users", "house", "chart-line", "graduation-cap"],
+    "titulos": [
+      {"volanta": "{ubicacion}", "titulo": "{nombre}, entre censo y censo"},
+      {"volanta": "{ubicacion}", "titulo": "{nombre}, de {desde} a {hasta}"}
+    ],
+    "titulo_de_nombre_largo": {"volanta": "{nombre}", "titulo": "Lo que cambió desde {desde}"},
+    "secuencia": [
+      "poblacion_crecimiento",
+      "ninez_evolucion",
+      "solas_evolucion",
+      {"una_de": ["cloaca_evolucion", "agua_evolucion", "gas_evolucion"]},
+      "secundaria_evolucion",
+      "mayores_evolucion",
+      {"opcional": "computadora_evolucion"},
+      {"opcional": "jefatura_evolucion"}
+    ]
+  },
+  "retrato_cambios_de_los_hogares": {
+    "tema": "retrato",
+    "nombre": "Hogares, estudios y servicios, en el tiempo",
+    "requiere": {"fichas": ["poblacion_crecimiento", "mayores_evolucion", "secundaria_evolucion"], "minimo_de_escenas": 5},
+    "apertura": ["Los censos permiten describir qué cambió {en_lugar} a lo largo del tiempo"],
+    "iconos": ["chart-line", "house", "graduation-cap", "laptop", "users"],
+    "titulos": [
+      {"volanta": "{ubicacion}", "titulo": "{nombre}, a lo largo del tiempo"},
+      {"volanta": "{ubicacion}", "titulo": "{nombre}, censo tras censo"}
+    ],
+    "titulo_de_nombre_largo": {"volanta": "{nombre}", "titulo": "Lo que cambió desde {desde}"},
+    "secuencia": [
+      "poblacion_crecimiento",
+      "hogares_y_poblacion",
+      "mayores_evolucion",
+      "jefatura_evolucion",
+      "secundaria_evolucion",
+      "computadora_evolucion",
+      {"opcional": "universitaria_evolucion"},
+      {"opcional": "agua_evolucion"}
+    ]
+  },
+  "_cierres": ["Estos datos {del_lugar} pueden consultarse en Poblaciones", "La información completa {del_lugar} está disponible en Poblaciones", "Estos indicadores y otros {del_lugar} pueden consultarse en Poblaciones", "Los datos {del_lugar} y de otros lugares del país pueden compararse en Poblaciones"],
+  "poblacion_en_el_tiempo": {
+    "tema": "poblacion",
+    "nombre": "La población en el tiempo",
+    "requiere": {"fichas": ["poblacion_crecimiento"]},
+    "apertura": ["Los censos permiten describir cómo cambió la población {del_lugar} a lo largo del tiempo"],
+    "iconos": ["users", "calendar", "house", "chart-line", "map-pin"],
+    "titulos": [
+      {"volanta": "Población", "titulo": "{nombre}, de {desde} a {hasta}"},
+      {"volanta": "{nombre}", "titulo": "{decadas} de población"},
+      {"volanta": "Censo tras censo", "titulo": "La población de {nombre}"}
+    ],
+    "secuencia": [
+      "tamano",
+      "poblacion_crecimiento",
+      "poblacion_etapas",
+      "poblacion_ritmo",
+      "hogares_y_poblacion",
+      {"una_de": ["mayores_evolucion", "ninez_evolucion"]},
+      {"opcional": "edades_composicion"},
+      {"opcional": "densidad"},
+      {"opcional": "poblacion_partes"}
+    ]
+  },
+  "poblacion_edades": {
+    "tema": "poblacion",
+    "nombre": "Las edades de la población",
+    "requiere": {"fichas": ["edades_composicion"]},
+    "apertura": ["La edad de la población {del_lugar} puede conocerse a partir de los censos"],
+    "iconos": ["baby", "users", "user", "calendar", "users-round"],
+    "titulos": [
+      {"volanta": "Población", "titulo": "Las edades de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Generaciones"},
+      {"volanta": "Edades", "titulo": "Quiénes viven en {nombre}"}
+    ],
+    "secuencia": [
+      "tamano",
+      "edades_composicion",
+      "piramide",
+      "ninez_evolucion",
+      "mayores_evolucion",
+      {"una_de": ["mayores_comparacion", "ninez_comparacion"]},
+      {"opcional": "edades_cruce"},
+      {"opcional": "hogares_y_poblacion"},
+      {"opcional": "mayores_posicion"}
+    ]
+  },
+  "poblacion_dos_generaciones": {
+    "tema": "poblacion",
+    "nombre": "Niñez y personas mayores",
+    "requiere": {"fichas": ["edades_cruce"]},
+    "apertura": ["Los censos muestran cómo cambió el peso de cada generación en la población {del_lugar}"],
+    "iconos": ["baby", "user", "users-round", "chart-line", "calendar"],
+    "titulos": [
+      {"volanta": "Población", "titulo": "{nombre}, dos generaciones"},
+      {"volanta": "{nombre}", "titulo": "Niñez y personas mayores"}
+    ],
+    "secuencia": [
+      "tamano",
+      "edades_cruce",
+      {"una_de": ["ninez_posicion", "ninez_comparacion"]},
+      "mayores_evolucion",
+      {"una_de": ["mayores_posicion", "mayores_comparacion"]},
+      "piramide",
+      {"opcional": "poblacion_crecimiento"},
+      {"opcional": "hogares_y_poblacion"}
+    ]
+  },
+  "poblacion_territorio": {
+    "tema": "poblacion",
+    "nombre": "La población en el territorio",
+    "requiere": {"partes": 3, "fichas": ["poblacion_partes"]},
+    "apertura": ["La población {del_lugar} se distribuye de manera desigual en su territorio, según el censo 2022"],
+    "iconos": ["map", "users", "map-pin", "house", "route"],
+    "titulos": [
+      {"volanta": "Población", "titulo": "{nombre}, por dentro"},
+      {"volanta": "{nombre}", "titulo": "Dónde vive la población"},
+      {"volanta": "Territorio", "titulo": "Un recorrido por {nombre}"}
+    ],
+    "secuencia": [
+      "tamano",
+      "poblacion_partes",
+      "densidad",
+      {"una_de": ["ninez_partes", "mayores_partes"]},
+      "poblacion_crecimiento",
+      "hogares_y_poblacion",
+      {"opcional": "edades_composicion"},
+      {"opcional": "poblacion_ritmo"}
+    ]
+  },
+  "poblacion_retrato": {
+    "tema": "poblacion",
+    "nombre": "Presentación general",
+    "requiere": {},
+    "apertura": ["Esta síntesis presenta a la población {del_lugar}, con datos de los censos"],
+    "iconos": ["users", "house", "map", "calendar", "baby"],
+    "titulos": [
+      {"volanta": "Población", "titulo": "La población de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Población y hogares"}
+    ],
+    "secuencia": [
+      "tamano",
+      "densidad",
+      "poblacion_crecimiento",
+      "edades_composicion",
+      "hogares_composicion",
+      "hogares_y_poblacion",
+      {"opcional": "piramide"},
+      {"opcional": "poblacion_ritmo"}
+    ]
+  },
+  "hogares_en_el_tiempo": {
+    "tema": "hogares",
+    "nombre": "Los hogares en el tiempo",
+    "requiere": {"fichas": ["hogares_composicion"]},
+    "apertura": ["Los censos permiten describir cómo cambiaron los hogares {del_lugar}"],
+    "iconos": ["house", "users-round", "user", "baby", "chart-line"],
+    "titulos": [
+      {"volanta": "Hogares", "titulo": "Los hogares de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "{decadas} de hogares"}
+    ],
+    "secuencia": [
+      "hogares_composicion",
+      "hogares_cruce",
+      "solas_evolucion",
+      "monoparentales_evolucion",
+      "jefatura_evolucion",
+      {"una_de": ["solas_comparacion", "monoparentales_comparacion", "jefatura_comparacion"]},
+      {"opcional": "hogares_y_poblacion"},
+      {"opcional": "parejas_evolucion"}
+    ]
+  },
+  "hogares_vivir_solo": {
+    "tema": "hogares",
+    "nombre": "Hogares de una persona",
+    "requiere": {"fichas": ["solas_evolucion"]},
+    "apertura": ["Vivir solo es una forma de hogar que los censos registran {en_lugar}"],
+    "iconos": ["user", "house", "key-round", "sofa", "chart-line"],
+    "titulos": [
+      {"volanta": "Hogares", "titulo": "Vivir solo en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Vivir solo"}
+    ],
+    "secuencia": [
+      "solas_proporcion",
+      "solas_evolucion",
+      {"una_de": ["solas_posicion", "solas_comparacion"]},
+      "solas_partes",
+      "hogares_y_poblacion",
+      "hogares_composicion",
+      {"opcional": "mayores_evolucion"},
+      {"opcional": "cinco_evolucion"}
+    ]
+  },
+  "hogares_tamano": {
+    "tema": "hogares",
+    "nombre": "El tamaño de los hogares",
+    "requiere": {"fichas": ["hogares_y_poblacion", "cinco_evolucion"], "casos": {"hogares_y_poblacion": ["baja"]}},
+    "apertura": ["Cuántas personas viven en cada hogar es uno de los datos que los censos relevan {en_lugar}"],
+    "iconos": ["house", "users-round", "users", "user", "sofa"],
+    "titulos": [
+      {"volanta": "Hogares", "titulo": "La vida en casa en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Hogares más pequeños"}
+    ],
+    "secuencia": [
+      "hogares_y_poblacion",
+      "cinco_evolucion",
+      "solas_evolucion",
+      "hogares_composicion",
+      {"una_de": ["cinco_partes", "solas_partes"]},
+      {"una_de": ["solas_comparacion", "jefatura_comparacion"]},
+      {"opcional": "jefatura_evolucion"},
+      {"opcional": "monoparentales_evolucion"}
+    ]
+  },
+  "hogares_jefatura": {
+    "tema": "hogares",
+    "nombre": "Jefatura y composición",
+    "requiere": {"fichas": ["jefatura_evolucion"]},
+    "apertura": ["La composición de los hogares {del_lugar} puede conocerse a partir de los censos"],
+    "iconos": ["users-round", "house", "user", "baby", "heart"],
+    "titulos": [
+      {"volanta": "Hogares", "titulo": "Las familias de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Familias y hogares"}
+    ],
+    "secuencia": [
+      "hogares_composicion",
+      "jefatura_proporcion",
+      "jefatura_evolucion",
+      "jefatura_comparacion",
+      "monoparentales_evolucion",
+      "parejas_evolucion",
+      {"opcional": "hogares_y_poblacion"},
+      {"opcional": "solas_evolucion"}
+    ]
+  },
+  "hogares_presente": {
+    "tema": "hogares",
+    "nombre": "Los hogares en 2022",
+    "requiere": {"fichas": ["hogares_composicion"]},
+    "apertura": ["Con quién vive la población {del_lugar} es una de las preguntas del censo 2022"],
+    "iconos": ["house", "users-round", "user", "users", "baby"],
+    "titulos": [
+      {"volanta": "Censo 2022", "titulo": "Los hogares de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Con quién se vive"}
+    ],
+    "secuencia": [
+      "hogares_composicion",
+      "solas_proporcion",
+      {"una_de": ["solas_partes", "cinco_partes"]},
+      {"una_de": ["solas_posicion", "solas_comparacion"]},
+      {"una_de": ["monoparentales_comparacion", "jefatura_comparacion"]},
+      "jefatura_proporcion",
+      {"opcional": "hogares_y_poblacion"},
+      {"opcional": "solas_evolucion"}
+    ]
+  },
+  "vivienda_en_el_tiempo": {
+    "tema": "vivienda",
+    "nombre": "Servicios de red en el tiempo",
+    "requiere": {"evolucion_en": ["cloaca_evolucion", "agua_evolucion", "gas_evolucion"]},
+    "apertura": ["Los censos permiten describir cómo cambiaron los servicios de las viviendas {del_lugar}"],
+    "iconos": ["droplet", "flame", "waves", "house", "plug"],
+    "titulos": [
+      {"volanta": "Vivienda", "titulo": "Agua, cloaca y gas en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Los servicios de la vivienda"}
+    ],
+    "secuencia": [
+      "servicios",
+      {"una_de": ["cloaca_evolucion", "agua_evolucion", "gas_evolucion"]},
+      {"una_de": ["gas_evolucion", "agua_evolucion", "cloaca_evolucion"]},
+      {"una_de": ["cloaca_comparacion", "gas_comparacion", "agua_comparacion"]},
+      "tenencia_composicion",
+      "inquilinos_evolucion",
+      {"opcional": "hacinamiento_evolucion"},
+      {"opcional": "computadora_evolucion"},
+      {"opcional": "cuadra_composicion"}
+    ]
+  },
+  "vivienda_inquilinos": {
+    "tema": "vivienda",
+    "nombre": "Propietarios e inquilinos",
+    "requiere": {"fichas": ["tenencia_composicion", "inquilinos_evolucion"]},
+    "apertura": ["Ser propietario o alquilar: el censo releva la tenencia de la vivienda {en_lugar}"],
+    "iconos": ["key-round", "house", "file-text", "building-2", "coins"],
+    "titulos": [
+      {"volanta": "Vivienda", "titulo": "Habitar {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Propietarios e inquilinos"}
+    ],
+    "secuencia": [
+      "tenencia_composicion",
+      "inquilinos_evolucion",
+      {"una_de": ["inquilinos_posicion", "inquilinos_comparacion"]},
+      "inquilinos_partes",
+      "servicios",
+      "hogares_y_poblacion",
+      {"opcional": "hacinamiento_evolucion"},
+      {"opcional": "solas_evolucion"}
+    ]
+  },
+  "vivienda_por_dentro": {
+    "tema": "vivienda",
+    "nombre": "Los servicios por zona",
+    "requiere": {"partes": 3, "evolucion_en": ["cloaca_partes", "gas_partes"]},
+    "apertura": ["El acceso a los servicios de red cambia de una zona a otra {del_lugar}, según el censo 2022"],
+    "iconos": ["map", "droplet", "flame", "waves", "house"],
+    "titulos": [
+      {"volanta": "Vivienda", "titulo": "Vivir en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Los servicios por zona"}
+    ],
+    "secuencia": [
+      "servicios",
+      {"una_de": ["cloaca_partes", "gas_partes"]},
+      {"una_de": ["gas_partes", "cloaca_partes"]},
+      {"una_de": ["cloaca_evolucion", "gas_evolucion", "agua_evolucion"]},
+      {"una_de": ["cloaca_comparacion", "gas_comparacion"]},
+      "tenencia_composicion",
+      {"opcional": "inquilinos_partes"},
+      {"opcional": "hacinamiento_evolucion"}
+    ]
+  },
+  "vivienda_cuadra": {
+    "tema": "vivienda",
+    "nombre": "La vivienda y la cuadra",
+    "requiere": {"fichas": ["cuadra_composicion"]},
+    "apertura": ["La vivienda y su entorno son dos de los temas que los censos relevaron {en_lugar}"],
+    "iconos": ["house", "lightbulb", "bus", "road", "truck"],
+    "titulos": [
+      {"volanta": "Vivienda", "titulo": "La casa y la cuadra en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "La vivienda y su entorno"}
+    ],
+    "secuencia": [
+      "tenencia_composicion",
+      "servicios",
+      "cuadra_composicion",
+      "transporte_comparacion",
+      {"una_de": ["gas_evolucion", "cloaca_evolucion", "agua_evolucion"]},
+      "pavimento_evolucion",
+      {"opcional": "computadora_evolucion"},
+      {"opcional": "hacinamiento_evolucion"},
+      {"opcional": "inquilinos_evolucion"}
+    ]
+  },
+  "vivienda_presente": {
+    "tema": "vivienda",
+    "nombre": "La vivienda en 2022",
+    "requiere": {"fichas": ["tenencia_composicion", "servicios"]},
+    "apertura": ["El censo 2022 permite conocer cómo son las viviendas {del_lugar}"],
+    "iconos": ["house", "key-round", "droplet", "flame", "laptop"],
+    "titulos": [
+      {"volanta": "Censo 2022", "titulo": "La vivienda en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Techo y servicios"}
+    ],
+    "secuencia": [
+      "tenencia_composicion",
+      "servicios",
+      {"una_de": ["gas_comparacion", "cloaca_comparacion", "agua_comparacion"]},
+      "hacinamiento_evolucion",
+      {"una_de": ["inquilinos_posicion", "inquilinos_comparacion"]},
+      "computadora_evolucion",
+      {"opcional": "cloaca_evolucion"},
+      {"opcional": "hogares_y_poblacion"}
+    ]
+  },
+  "educacion_en_el_tiempo": {
+    "tema": "educacion",
+    "nombre": "La secundaria en el tiempo",
+    "requiere": {"fichas": ["secundaria_evolucion"]},
+    "apertura": ["Los censos permiten describir cómo cambió el nivel educativo {en_lugar}"],
+    "iconos": ["graduation-cap", "school", "book-open", "pencil", "chart-line"],
+    "titulos": [
+      {"volanta": "Educación", "titulo": "La secundaria en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Terminar la secundaria"},
+      {"volanta": "{periodo}", "titulo": "La educación en {nombre}"}
+    ],
+    "secuencia": [
+      "secundaria_proporcion",
+      "secundaria_evolucion",
+      {"una_de": ["secundaria_posicion", "secundaria_comparacion"]},
+      "universitaria_evolucion",
+      "inicial_evolucion",
+      "escuelas_mapa",
+      {"opcional": "adolescentes_evolucion"},
+      {"opcional": "escuelas_niveles"}
+    ]
+  },
+  "educacion_escuelas": {
+    "tema": "educacion",
+    "nombre": "Las escuelas",
+    "requiere": {"fichas": ["escuelas_mapa"], "casos": {"escuelas_mapa": ["pocas", "decenas", "centenares", "miles"]}},
+    "apertura": ["Las escuelas {del_lugar} figuran en el padrón de establecimientos educativos"],
+    "iconos": ["school", "pencil", "book-open", "blocks", "graduation-cap"],
+    "titulos": [
+      {"volanta": "Educación", "titulo": "Las escuelas de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Mapa escolar"}
+    ],
+    "secuencia": [
+      "escuelas_mapa",
+      "escuelas_niveles",
+      "escuelas_gestion",
+      "inicial_evolucion",
+      "adolescentes_proporcion",
+      "secundaria_evolucion",
+      {"opcional": "secundaria_comparacion"},
+      {"opcional": "universitaria_comparacion"}
+    ]
+  },
+  "educacion_por_dentro": {
+    "tema": "educacion",
+    "nombre": "Diferencias internas",
+    "requiere": {"partes": 3, "fichas": ["secundaria_partes"]},
+    "apertura": ["El nivel educativo de la población cambia de una zona a otra {del_lugar}, según el censo 2022"],
+    "iconos": ["map", "graduation-cap", "book-open", "school", "users"],
+    "titulos": [
+      {"volanta": "Educación", "titulo": "Estudiar en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "La educación por zona"}
+    ],
+    "secuencia": [
+      "secundaria_proporcion",
+      "secundaria_partes",
+      {"una_de": ["universitaria_partes", "secundaria_posicion"]},
+      "secundaria_evolucion",
+      "secundaria_comparacion",
+      "inicial_evolucion",
+      {"opcional": "escuelas_mapa"},
+      {"opcional": "universitaria_evolucion"}
+    ]
+  },
+  "educacion_edades": {
+    "tema": "educacion",
+    "nombre": "Del jardín a la universidad",
+    "requiere": {"fichas": ["inicial_evolucion", "universitaria_evolucion"]},
+    "apertura": ["La asistencia y el nivel educativo {en_lugar} pueden conocerse a partir de los censos"],
+    "iconos": ["blocks", "pencil", "book-open", "graduation-cap", "school"],
+    "titulos": [
+      {"volanta": "Educación", "titulo": "Del jardín a la universidad en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Del jardín a la universidad"}
+    ],
+    "secuencia": [
+      "inicial_proporcion",
+      "inicial_evolucion",
+      "adolescentes_proporcion",
+      "secundaria_evolucion",
+      "universitaria_evolucion",
+      {"una_de": ["universitaria_comparacion", "secundaria_comparacion"]},
+      {"opcional": "escuelas_niveles"},
+      {"opcional": "adolescentes_evolucion"}
+    ]
+  },
+  "educacion_presente": {
+    "tema": "educacion",
+    "nombre": "La educación en 2022",
+    "requiere": {"fichas": ["secundaria_proporcion"]},
+    "apertura": ["El censo 2022 reunió información sobre la educación de la población {del_lugar}"],
+    "iconos": ["book-open", "graduation-cap", "school", "pencil", "users"],
+    "titulos": [
+      {"volanta": "Censo 2022", "titulo": "La educación en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Las aulas y los títulos"}
+    ],
+    "secuencia": [
+      "secundaria_proporcion",
+      {"una_de": ["secundaria_posicion", "secundaria_comparacion"]},
+      "universitaria_comparacion",
+      "inicial_proporcion",
+      "adolescentes_proporcion",
+      "secundaria_evolucion",
+      {"opcional": "escuelas_niveles"},
+      {"opcional": "escuelas_mapa"}
+    ]
+  },
+  "trabajo_en_el_tiempo": {
+    "tema": "trabajo",
+    "nombre": "El trabajo en el tiempo",
+    "requiere": {"fichas": ["empleo_evolucion"]},
+    "apertura": ["Los censos permiten describir cómo cambió el trabajo {en_lugar} desde 2001"],
+    "iconos": ["briefcase", "chart-line", "search", "users", "factory"],
+    "titulos": [
+      {"volanta": "Trabajo", "titulo": "Dos décadas de trabajo en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "El trabajo, censo tras censo"}
+    ],
+    "secuencia": [
+      "empleo_proporcion",
+      "empleo_evolucion",
+      "desocupacion_evolucion",
+      "actividad_evolucion",
+      {"una_de": ["empleo_posicion", "empleo_comparacion"]},
+      "ocupados_por_edad",
+      {"opcional": "jubilacion_evolucion"},
+      {"opcional": "secundaria_evolucion"}
+    ]
+  },
+  "trabajo_y_jubilacion": {
+    "tema": "trabajo",
+    "nombre": "Del trabajo a la jubilación",
+    "requiere": {"fichas": ["jubilacion_proporcion", "condicion_composicion"]},
+    "apertura": ["Trabajo y jubilación son dos de los temas que el censo releva {en_lugar}"],
+    "iconos": ["briefcase", "hand-coins", "user", "users", "calendar"],
+    "titulos": [
+      {"volanta": "Trabajo", "titulo": "El trabajo en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Trabajo"}
+    ],
+    "secuencia": [
+      "condicion_composicion",
+      "ocupados_por_edad",
+      "empleo_comparacion",
+      "jubilacion_proporcion",
+      "jubilacion_comparacion",
+      "mayores_evolucion",
+      {"opcional": "jubilacion_evolucion"},
+      {"opcional": "desocupacion_evolucion"}
+    ]
+  },
+  "trabajo_presente": {
+    "tema": "trabajo",
+    "nombre": "El trabajo en 2022",
+    "requiere": {"fichas": ["condicion_composicion"]},
+    "apertura": ["El censo 2022 permite describir la situación laboral de la población {del_lugar}"],
+    "iconos": ["briefcase", "users", "store", "hammer", "calendar"],
+    "titulos": [
+      {"volanta": "Censo 2022", "titulo": "El trabajo en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Las personas que trabajan"}
+    ],
+    "secuencia": [
+      "condicion_composicion",
+      "empleo_proporcion",
+      {"una_de": ["empleo_posicion", "empleo_comparacion"]},
+      "ocupados_por_edad",
+      "desocupacion_evolucion",
+      "jubilacion_proporcion",
+      {"opcional": "actividad_evolucion"},
+      {"opcional": "secundaria_comparacion"}
+    ]
+  },
+  "salud_red": {
+    "tema": "salud",
+    "nombre": "La red de atención",
+    "requiere": {"fichas": ["salud_mapa"], "casos": {"salud_mapa": ["pocas", "decenas", "centenares", "miles"]}},
+    "apertura": ["Los establecimientos de salud {del_lugar} figuran en el registro nacional"],
+    "iconos": ["hospital", "stethoscope", "pill", "heart-pulse", "ambulance"],
+    "titulos": [
+      {"volanta": "Salud", "titulo": "La red de atención de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Dónde atenderse"}
+    ],
+    "secuencia": [
+      "salud_mapa",
+      "salud_grilla",
+      "cobertura_composicion",
+      {"una_de": ["cobertura_posicion", "cobertura_comparacion"]},
+      "cobertura_evolucion",
+      "salud_mayores",
+      {"opcional": "cobertura_partes"},
+      {"opcional": "ninez_comparacion"}
+    ]
+  },
+  "salud_cobertura": {
+    "tema": "salud",
+    "nombre": "La cobertura de salud",
+    "requiere": {"fichas": ["cobertura_composicion"]},
+    "apertura": ["El censo 2022 permite conocer la cobertura de salud de la población {del_lugar}"],
+    "iconos": ["shield", "heart-pulse", "hospital", "stethoscope", "users"],
+    "titulos": [
+      {"volanta": "Salud", "titulo": "La cobertura de salud en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "La cobertura de salud"}
+    ],
+    "secuencia": [
+      "cobertura_composicion",
+      "cobertura_evolucion",
+      {"una_de": ["cobertura_posicion", "cobertura_comparacion"]},
+      "cobertura_partes",
+      "salud_mayores",
+      "salud_mapa",
+      {"opcional": "salud_grilla"},
+      {"opcional": "ninez_comparacion"},
+      {"opcional": "mayores_comparacion"}
+    ]
+  },
+  "salud_poblacion": {
+    "tema": "salud",
+    "nombre": "La población que se atiende",
+    "requiere": {"fichas": ["cobertura_comparacion"]},
+    "apertura": ["La cobertura y las edades de la población {del_lugar} ayudan a describir su situación de salud"],
+    "iconos": ["heart-pulse", "users", "shield", "stethoscope", "baby"],
+    "titulos": [
+      {"volanta": "Salud", "titulo": "La salud en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Población y salud"}
+    ],
+    "secuencia": [
+      "cobertura_proporcion",
+      "cobertura_comparacion",
+      "edades_composicion",
+      "salud_mayores",
+      "salud_mapa",
+      "salud_grilla",
+      {"opcional": "cobertura_evolucion"},
+      {"opcional": "jubilacion_proporcion"}
+    ]
+  },
+  "cultura_espacios": {
+    "tema": "cultura",
+    "nombre": "Los espacios culturales",
+    "requiere": {"fichas": ["cultura_mapa"], "casos": {"cultura_mapa": ["pocas", "decenas", "centenares", "miles"]}, "minimo_de_escenas": 4},
+    "apertura": ["Bibliotecas, museos, salas y clubes forman parte de la vida cultural {del_lugar}"],
+    "iconos": ["drama", "library", "film", "landmark", "music"],
+    "titulos": [
+      {"volanta": "Cultura", "titulo": "La vida cultural de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Espacios culturales y deportivos"}
+    ],
+    "secuencia": [
+      "cultura_mapa",
+      "cultura_grilla",
+      "bibliotecas_mapa",
+      "fiestas",
+      "deportes_mapa",
+      {"opcional": "universitaria_comparacion"},
+      {"opcional": "tamano"},
+      {"opcional": "jovenes_comparacion"}
+    ]
+  },
+  "entorno_clima": {
+    "tema": "entorno",
+    "nombre": "El clima",
+    "requiere": {"fichas": ["estaciones"]},
+    "apertura": ["La altura, las lluvias y la temperatura describen el entorno físico {del_lugar}"],
+    "iconos": ["cloud-rain", "sun", "thermometer", "mountain", "leaf"],
+    "titulos": [
+      {"volanta": "Entorno", "titulo": "El clima de {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Lluvias y temperaturas"}
+    ],
+    "secuencia": [
+      "superficie",
+      "altitud",
+      "estaciones",
+      "temperatura",
+      "lluvia_anual",
+      {"opcional": "desnivel"},
+      {"opcional": "densidad"}
+    ]
+  },
+  "entorno_relieve": {
+    "tema": "entorno",
+    "nombre": "La altura y el relieve",
+    "requiere": {"fichas": ["altitud", "desnivel"]},
+    "apertura": ["A qué altura está el territorio {del_lugar}, y qué clima tiene, son datos que pueden consultarse"],
+    "iconos": ["mountain", "mountain-snow", "sun", "wind", "map"],
+    "titulos": [
+      {"volanta": "Entorno", "titulo": "{nombre}, sobre el nivel del mar"},
+      {"volanta": "{nombre}", "titulo": "Altura y relieve"}
+    ],
+    "secuencia": [
+      "altitud",
+      "desnivel",
+      "superficie",
+      "temperatura",
+      "lluvia_anual",
+      "estaciones",
+      {"opcional": "densidad"}
+    ]
+  },
+  "entorno_estaciones": {
+    "tema": "entorno",
+    "nombre": "Las estaciones",
+    "requiere": {"fichas": ["temperatura"]},
+    "apertura": ["El verano y el invierno tienen características propias en el territorio {del_lugar}"],
+    "iconos": ["sun", "snowflake", "leaf", "flower-2", "cloud-rain"],
+    "titulos": [
+      {"volanta": "Entorno", "titulo": "Las estaciones en {nombre}"},
+      {"volanta": "{nombre}", "titulo": "Verano e invierno"}
+    ],
+    "secuencia": [
+      "estaciones",
+      "temperatura",
+      "lluvia_anual",
+      "altitud",
+      "superficie",
+      "densidad",
+      {"opcional": "desnivel"}
+    ]
+  }
+}

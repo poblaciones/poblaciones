@@ -11,7 +11,8 @@ class SourceGroups
 		$groups = [];
 		foreach ($sources as $source)
 		{
-			$key = $source['CategoryId'] . '-' . $source['VersionId'];
+			// Indicadores distintos de un mismo censo comparten dataset y sus variables pueden sumarse o restarse.
+			$key = $source['CategoryId'] . '-' . $source['Edition'] . '-' . $source['DatasetTable'];
 			if (!array_key_exists($key, $groups))
 			{
 				$groups[$key] = [
@@ -21,7 +22,11 @@ class SourceGroups
 					'Terms' => [],
 				];
 			}
-			$groups[$key]['Terms'][] = ['VariableId' => intval($source['VariableId']), 'Factor' => intval($source['Factor'])];
+			$valueLabelId = null;
+			if (isset($source['ValueLabelId']))
+				$valueLabelId = intval($source['ValueLabelId']);
+			$groups[$key]['Terms'][] = ['VariableId' => intval($source['VariableId']), 'Factor' => intval($source['Factor']),
+				'ValueLabelId' => $valueLabelId];
 		}
 		$reference = [];
 		$others = [];

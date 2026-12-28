@@ -1,0 +1,53 @@
+// Filtrado de los textos de las videografías: sin dependencias, para poder probarlo.
+
+export const STATUS_CAPTIONS = { A: 'Aprobado', P: 'Propuesto', R: 'Retirado' };
+
+export const STYLE_GROUP_CAPTIONS = { color: 'Color de fondo', musica: 'Música', paleta: 'Paleta', portada: 'Portada', titulos: 'Títulos' };
+
+const STYLE_CAPTIONS = { petroleo: 'Petróleo', indigo: 'Índigo' };
+
+/** «celeste_verde» se lee «Celeste y verde». */
+export function styleCaption(key) {
+	if (STYLE_CAPTIONS[key]) {
+		return STYLE_CAPTIONS[key];
+	}
+	const words = key.split('_').join(' y ');
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** El grupo identifica de dónde sale la frase: una estrategia, una plantilla o los textos generales. */
+export function groupOf(text) {
+	if (text.Strategy && text.Card) {
+		return text.Strategy + ' / ' + text.Card;
+	}
+	if (text.Strategy) {
+		return text.Strategy;
+	}
+	if (text.Template) {
+		return 'Plantilla: ' + text.Template;
+	}
+	return 'Generales';
+}
+
+export function filterTexts(texts, filter) {
+	const search = filter.search.trim().toLowerCase();
+	return texts.filter((text) => {
+		if (filter.status !== '' && text.Status !== filter.status) {
+			return false;
+		}
+		if (filter.group !== '' && groupOf(text) !== filter.group) {
+			return false;
+		}
+		return search === '' || text.Text.toLowerCase().includes(search);
+	});
+}
+
+export function describeReport(report, topicCaptions) {
+	return Object.keys(report.topics).sort().map((key) => {
+		let caption = key;
+		if (topicCaptions[key]) {
+			caption = topicCaptions[key];
+		}
+		return Object.assign({ Topic: caption }, report.topics[key]);
+	});
+}

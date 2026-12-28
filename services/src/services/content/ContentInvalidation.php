@@ -15,6 +15,8 @@ class ContentInvalidation
 		App::Db()->execute("UPDATE content_calculation SET cca_status = 'P', cca_update = NOW()
 			WHERE cca_kind = 'values' AND cca_work_id = ?", [$workId]);
 		VersionUpdater::Increment('CONTENT_PLACES');
+		// Las láminas se filtran por visibilidad al mostrarse: solo hace falta renovar la caché.
+		VersionUpdater::Increment('CONTENT_SLIDES');
 	}
 
 	/** Al revocar, borrar o volver privada una cartografía, sus cifras salen del sitio en el acto. */

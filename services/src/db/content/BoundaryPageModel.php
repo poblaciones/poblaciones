@@ -16,7 +16,8 @@ class BoundaryPageModel
 	public function Versions(int $boundaryId) : array
 	{
 		return App::Db()->fetchAll("SELECT bvr_id AS Id, bvr_caption AS Caption, met_id AS MetadataId, met_title AS MetadataCaption,
-				met_abstract AS Abstract, met_authors AS Authors
+				met_abstract AS Abstract, met_authors AS Authors,
+				met_publication_date AS PublicationDate
 			FROM boundary_version LEFT JOIN metadata ON met_id = bvr_metadata_id
 			WHERE bvr_boundary_id = ? ORDER BY bvr_caption DESC, bvr_id DESC", [$boundaryId]);
 	}

@@ -61,6 +61,8 @@ if (App::Settings()->Servers()->IsTransactionServerRequest())
 		require_once('studio/place.php');
 		require_once('studio/page.php');
 		require_once('studio/video.php');
+		require_once('studio/slide.php');
+		require_once('studio/videography.php');
 	}
 
 }

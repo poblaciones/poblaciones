@@ -6,6 +6,7 @@ import App from './App';
 import routes from './router/routes';
 import { scrollPosition } from './router/scrollPosition';
 import { resolveServerUrl } from './classes/server';
+import { recordPageViews } from './classes/pageViews';
 import './styles/site.css';
 
 Vue.use(VueRouter);
@@ -21,6 +22,8 @@ const router = new VueRouter({
 	routes: routes,
 	scrollBehavior: scrollPosition
 });
+
+recordPageViews(router);
 
 router.afterEach(function (to, from) {
 	if (to.path !== from.path) {

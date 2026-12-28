@@ -1,0 +1,39 @@
+{
+  "_ayuda": "Temas de síntesis, en el orden en que se ofrecen. «volanta» es el rótulo general; cada plantilla puede traer el suyo.",
+  "poblacion": {
+    "nombre": "Población",
+    "icono": "users"
+  },
+  "hogares": {
+    "nombre": "Hogares",
+    "icono": "house"
+  },
+  "vivienda": {
+    "nombre": "Vivienda y servicios",
+    "icono": "key-round"
+  },
+  "educacion": {
+    "nombre": "Educación",
+    "icono": "graduation-cap"
+  },
+  "trabajo": {
+    "nombre": "Trabajo",
+    "icono": "briefcase"
+  },
+  "salud": {
+    "nombre": "Salud",
+    "icono": "heart-pulse"
+  },
+  "cultura": {
+    "nombre": "Cultura y deporte",
+    "icono": "drama"
+  },
+  "entorno": {
+    "nombre": "Entorno físico",
+    "icono": "mountain"
+  },
+  "retrato": {
+    "nombre": "Resumen",
+    "icono": "star"
+  }
+}

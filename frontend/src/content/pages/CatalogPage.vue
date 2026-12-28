@@ -8,6 +8,7 @@
 		<input v-model="filter" type="search" class="ct-filter" placeholder="Filtrar" aria-label="Filtrar el catálogo">
 
 		<p v-if="isLoading" class="ct-message">Cargando…</p>
+		<p v-else-if="isEmpty" class="ct-message" role="status">No se encontraron elementos.</p>
 		<template v-else-if="isBoundaries">
 			<section v-for="(group, position) in shownBoundaries" :key="group.Name" class="ct-catalog-group" :style="groupStyle(position)">
 				<h2>{{ group.Name }}</h2>
@@ -74,6 +75,12 @@ export default {
 				return this.boundaries === null;
 			}
 			return this.indicators === null;
+		},
+		isEmpty() {
+			if (this.isBoundaries) {
+				return this.shownBoundaries.length === 0;
+			}
+			return this.shownIndicators.length === 0;
 		},
 		shownIndicators() {
 			return filterGroups(this.indicators, this.filter);

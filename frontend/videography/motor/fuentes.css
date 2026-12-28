@@ -1,0 +1,13 @@
+@font-face {
+  font-family: 'Open Sans Variable';
+  font-style: normal;
+  font-stretch: 75% 100%;
+  font-weight: 300 800;
+  src: url('../node_modules/@fontsource-variable/open-sans/files/open-sans-latin-wdth-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Archivo Black';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../node_modules/@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2') format('woff2');
+}

@@ -6,12 +6,16 @@
 		</div>
 		<router-link class="ct-card-title" :to="address">{{ video.Caption }}</router-link>
 		<small v-if="!isVertical">{{ video.TypeCaption }} · {{ duration }}</small>
+		<small v-if="wasSeen" class="ct-seen">✓ Visto</small>
 		<VideoOverlay v-if="isPlaying" :video="video" @close="isPlaying = false" />
 	</article>
 </template>
 
 <script>
 import site from '../classes/site';
+import { isSeen } from '../classes/seen';
+import { openViewer } from '../classes/viewer';
+import { videoItem } from '../classes/viewerQueue';
 import { formatDuration } from '../classes/formats';
 
 export default {
@@ -25,6 +29,9 @@ export default {
 		return { isPlaying: false };
 	},
 	computed: {
+		wasSeen() {
+			return isSeen('video/' + this.video.Id);
+		},
 		isVertical() {
 			return Number(this.video.IsVertical) === 1;
 		},
@@ -49,6 +56,8 @@ export default {
 		play() {
 			if (this.address.query) {
 				this.$router.push(this.address);
+			} else if (this.isVertical) {
+				openViewer(this.$router, [videoItem(this.video)], 0);
 			} else {
 				this.isPlaying = true;
 			}

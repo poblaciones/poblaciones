@@ -1,0 +1,241 @@
+/** Reproductor de una síntesis: reloj, sonido y controles. Expone la interfaz pública «SintesisDePoblaciones». */
+import React, {render, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {ConVideo, registrarEstaticos} from '../motor/remotion';
+import {Sintesis, tiemposDe} from './Sintesis';
+import {Sonido} from './sonido';
+import '../motor/fuentes.css';
+import './reproductor.css';
+
+const FPS = 30;
+const ANCHO = 1080;
+const ALTO = 1920;
+const SEGUNDOS_DE_FUNDIDO = 2;
+
+const totalDe = (escenas) => {
+  const ultima = escenas[escenas.length - 1];
+  return ultima.desde + ultima.cuadros;
+};
+
+const useReloj = (total, enMarcha, sonido, alTerminar) => {
+  const [cuadro, setCuadro] = useState(0);
+  const posicion = useRef(0);
+  useEffect(() => {
+    if (!enMarcha) {
+      return undefined;
+    }
+    let pedido = 0;
+    let anterior = performance.now();
+    const avanzar = (ahora) => {
+      // Una pestaña en segundo plano no recibe cuadros: al volver, el reloj no salta. Con sonido, manda lo que se está oyendo.
+      const transcurrido = Math.min(ahora - anterior, 250);
+      anterior = ahora;
+      let siguiente = posicion.current + (transcurrido / 1000) * FPS;
+      if (sonido.suena()) {
+        siguiente = sonido.segundo() * FPS;
+      }
+      posicion.current = Math.min(siguiente, total - 1);
+      setCuadro(Math.floor(posicion.current));
+      if (posicion.current >= total - 1) {
+        alTerminar();
+      } else {
+        pedido = requestAnimationFrame(avanzar);
+      }
+    };
+    pedido = requestAnimationFrame(avanzar);
+    return () => cancelAnimationFrame(pedido);
+  }, [enMarcha, total, sonido, alTerminar]);
+  const irA = useCallback((destino) => {
+    posicion.current = Math.min(Math.max(destino, 0), total - 1);
+    setCuadro(Math.floor(posicion.current));
+    if (sonido.suena()) {
+      sonido.sonarDesde(posicion.current / FPS);
+    }
+  }, [total, sonido]);
+  return [cuadro, irA, posicion];
+};
+
+const useEscala = () => {
+  const marco = useRef(null);
+  const [escala, setEscala] = useState(0);
+  useLayoutEffect(() => {
+    const medir = () => setEscala(marco.current.clientWidth / ANCHO);
+    const observador = new ResizeObserver(medir);
+    observador.observe(marco.current);
+    medir();
+    return () => observador.disconnect();
+  }, []);
+  return [marco, escala];
+};
+
+const useSonido = (sonido, enMarcha, conSonido, posicion, cuadro, total) => {
+  useEffect(() => () => sonido.cerrar(), [sonido]);
+  useEffect(() => {
+    if (enMarcha && conSonido) {
+      sonido.iniciar(() => posicion.current / FPS);
+    } else {
+      sonido.detener();
+    }
+  }, [enMarcha, conSonido, sonido]);
+  useEffect(() => {
+    const restante = (total - cuadro) / FPS;
+    sonido.ajustarMusica(Math.min(restante / SEGUNDOS_DE_FUNDIDO, 1), cuadro / FPS);
+  }, [cuadro, total, sonido, conSonido]);
+};
+
+const TRAZOS = {
+  reproducir: <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />,
+  pausar: <path d="M7 5v14M17 5v14" strokeWidth="4" />,
+  repetir: <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" />,
+  con_sonido: <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.7 6.5a8 8 0 0 1 0 11" />,
+  sin_sonido: <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" />,
+};
+
+const Boton = ({trazo, rotulo, visible, alPulsar}) => (
+  <button type="button" class="sintesis-boton" aria-label={rotulo} title={rotulo} onClick={alPulsar}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{TRAZOS[trazo]}</svg>
+    {visible && <span>{rotulo}</span>}
+  </button>
+);
+
+const BarraDeEscenas = ({escenas, cuadro, irA}) => (
+  <div class="sintesis-barra">
+    {escenas.map((escena, posicion) => {
+      const avance = Math.min(Math.max((cuadro - escena.desde) / escena.cuadros, 0), 1);
+      return (
+        <button type="button" key={escena.escena} style={{flexGrow: escena.cuadros}} aria-label={`Ir a la escena ${posicion + 1}`} onClick={() => irA(escena.desde)}>
+          <span style={{width: `${avance * 100}%`}} />
+        </button>
+      );
+    })}
+  </div>
+);
+
+const Reproductor = ({guion, opciones}) => {
+  const escenas = useMemo(() => tiemposDe(guion, FPS), [guion]);
+  const total = totalDe(escenas);
+  const [enMarcha, setEnMarcha] = useState(opciones.comenzar === true);
+  const [conSonido, setConSonido] = useState(opciones.sonido === true);
+  const alTerminar = useCallback(() => {
+    setEnMarcha(false);
+    if (opciones.alTerminar !== undefined) {
+      opciones.alTerminar();
+    }
+  }, [opciones]);
+  const sonidoDeLaPieza = useMemo(() => new Sonido(opciones.musica, opciones.locucion), [guion]);
+  const [cuadro, irA, posicion] = useReloj(total, enMarcha, sonidoDeLaPieza, alTerminar);
+  const [marco, escala] = useEscala();
+  useSonido(sonidoDeLaPieza, enMarcha, conSonido, posicion, cuadro, total);
+  const termino = cuadro >= total - 1;
+
+  useEffect(() => {
+    if (opciones.alMontar !== undefined) {
+      opciones.alMontar({irA, reproducir: () => setEnMarcha(true), pausar: () => setEnMarcha(false), total, escenas});
+    }
+  }, [guion]);
+
+  const actual = escenas.findIndex((escena) => cuadro < escena.desde + escena.cuadros);
+  useEffect(() => {
+    if (opciones.alCambiarDeEscena !== undefined) {
+      opciones.alCambiarDeEscena(actual);
+    }
+  }, [actual]);
+
+  const alternar = () => {
+    if (termino) {
+      irA(0);
+      setEnMarcha(true);
+    } else {
+      setEnMarcha(!enMarcha);
+    }
+  };
+  const alternarSonido = () => {
+    setConSonido(!conSonido);
+    if (opciones.alCambiarElSonido !== undefined) {
+      opciones.alCambiarElSonido(!conSonido);
+    }
+  };
+  let accion = {trazo: 'reproducir', rotulo: 'Reproducir'};
+  if (termino) {
+    accion = {trazo: 'repetir', rotulo: 'Volver a ver'};
+  } else if (enMarcha) {
+    accion = {trazo: 'pausar', rotulo: 'Pausar'};
+  }
+  let sonido = {trazo: 'sin_sonido', rotulo: 'Activar el sonido', visible: true};
+  if (conSonido) {
+    sonido = {trazo: 'con_sonido', rotulo: 'Silenciar'};
+  }
+  let clase = 'sintesis';
+  if (!enMarcha) {
+    clase = 'sintesis en-pausa';
+  }
+  return (
+    <div class={clase} role="group" aria-label={`Síntesis: ${guion.volanta}, ${guion.titulo.join(' ')}`}>
+      <div class="sintesis-marco" ref={marco} onClick={alternar}>
+        <div class="sintesis-lamina" style={{width: ANCHO, height: ALTO, transform: `scale(${escala})`}}>
+          <ConVideo cuadro={cuadro} configuracion={{fps: FPS, width: ANCHO, height: ALTO, durationInFrames: total}}>
+            <Sintesis guion={guion} escenas={escenas} conSubtitulos={opciones.subtitulos !== false} />
+          </ConVideo>
+        </div>
+      </div>
+      {opciones.controles !== false && (
+        <div class="sintesis-controles">
+          <BarraDeEscenas escenas={escenas} cuadro={cuadro} irA={irA} />
+          <div class="sintesis-botones">
+            <Boton {...accion} alPulsar={alternar} />
+            <Boton {...sonido} alPulsar={alternarSonido} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * montar(elemento, guion, {musica, locucion, comenzar, sonido, controles, subtitulos, alMontar, alCambiarDeEscena, alCambiarElSonido, alTerminar})
+ * Reproduce el guion dentro del elemento. Volver a llamarla con otro guion reemplaza al anterior.
+ * Con «locucion» (la que devuelve cargarLocucion o componerLocucion), los tiempos de cada escena son los de la voz.
+ */
+export const montar = async (elemento, guion, opciones = {}) => {
+  await Promise.all([document.fonts.load("700 40px 'Open Sans Variable'"), document.fonts.load("400 40px 'Archivo Black'")]);
+  let conTiempos = guion;
+  if (opciones.locucion !== undefined) {
+    conTiempos = {...guion, lineas: opciones.locucion.lineas};
+  }
+  render(null, elemento);
+  render(<Reproductor guion={conTiempos} opciones={opciones} />, elemento);
+};
+
+export const desmontar = (elemento) => render(null, elemento);
+
+// Cuadro de la portada con sus entradas ya terminadas.
+const CUADRO_DE_PORTADA = 60;
+const SEGUNDOS_DE_PORTADA = 4;
+
+const DibujoDePortada = ({guion}) => {
+  const escenas = useMemo(() => tiemposDe(guion, FPS), [guion]);
+  const [marco, escala] = useEscala();
+  return (
+    <div class="sintesis sintesis-portada" aria-hidden="true">
+      <div class="sintesis-marco" ref={marco}>
+        <div class="sintesis-lamina" style={{width: ANCHO, height: ALTO, transform: `scale(${escala})`}}>
+          <ConVideo cuadro={CUADRO_DE_PORTADA} configuracion={{fps: FPS, width: ANCHO, height: ALTO, durationInFrames: totalDe(escenas)}}>
+            <Sintesis guion={guion} escenas={escenas} conSubtitulos={false} />
+          </ConVideo>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** Dibuja la portada detenida, sin controles, sonido ni voz.
+ *  «portada» trae id, lugar, volanta, titulo, portada, estilo, mapa y, si la hay, la escena de la portada. */
+export const dibujarPortada = async (elemento, portada) => {
+  await Promise.all([document.fonts.load("700 40px 'Open Sans Variable'"), document.fonts.load("400 40px 'Archivo Black'")]);
+  const escenas = {};
+  if (portada.escena) {
+    escenas.portada = portada.escena;
+  }
+  const guion = {...portada, escenas, graficos: {}, lineas: [{escena: 'portada', texto: '', minimo: SEGUNDOS_DE_PORTADA}]};
+  render(<DibujoDePortada guion={guion} />, elemento);
+};
+export {registrarEstaticos};

@@ -48,7 +48,8 @@ class BoundaryPageService extends BaseService
 
 		$ret = ['Id' => $boundaryId, 'Caption' => $boundary['Caption'], 'GroupCaption' => $boundary['GroupCaption'],
 			'Versions' => $versionList, 'VersionId' => intval($version['Id']), 'Abstract' => ContentHtml::FromMetadata($version['Abstract']),
-			'Authors' => AuthorNames::Links($version['Authors']), 'SourceCaption' => $version['MetadataCaption'],
+			'Authors' => AuthorNames::Links($version['Authors']), 'Citation' => SourceCitation::Build($version['Authors'], $version['PublicationDate'],
+				(string) $version['MetadataCaption']),
 			'MetadataId' => $version['MetadataId'], 'Files' => $files, 'Items' => $items,
 			'Outline' => OutlinePath::Build($model->Shapes(intval($version['Id']))),
 			'Url' => Links::GetBoundaryStableUrl($boundaryId),

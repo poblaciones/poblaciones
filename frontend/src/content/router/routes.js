@@ -13,6 +13,7 @@ import BoundaryPage from '../pages/BoundaryPage.vue';
 import PersonPage from '../pages/PersonPage.vue';
 import SearchPage from '../pages/SearchPage.vue';
 import CatalogPage from '../pages/CatalogPage.vue';
+import TimelinePage from '../pages/TimelinePage.vue';
 
 function page(name, path, title, component) {
 	return {
@@ -37,7 +38,7 @@ export default [
 	page('institution', '/institucion/:slug', 'Institución', PersonPage),
 	page('search', '/buscar', 'Resultados', SearchPage),
 	page('catalog', '/catalogo/:section(delimitaciones)?', 'Catálogo', CatalogPage),
-	page('timeline', '/linea-de-tiempo', 'Línea de tiempo'),
+	page('timeline', '/linea-de-tiempo', 'Línea de tiempo', TimelinePage),
 	page('news', '/novedades/:slug?', 'Novedades', NewsRoute),
 	// La institucional es una página de texto cuya dirección no lleva parámetro.
 	{ ...page('institutional', '/institucional', 'Institucional', TextPage), meta: { title: 'Institucional', slug: 'institucional' } },

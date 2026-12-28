@@ -54,7 +54,7 @@ class ContentConfigurationService extends BaseService
 	private function GetSignature() : int
 	{
 		$versions = App::Db()->fetchAllColumn("SELECT ver_value FROM version
-			WHERE ver_name IN ('CONTENT_EDIT', 'CONTENT_PLACES') ORDER BY ver_name");
+			WHERE ver_name IN ('CONTENT_EDIT', 'CONTENT_PLACES', 'CONTENT_SLIDES', 'CONTENT_VIDEOGRAPHIES') ORDER BY ver_name");
 		$signature = 0;
 		foreach ($versions as $version)
 			$signature = $signature * 1000000 + intval($version);

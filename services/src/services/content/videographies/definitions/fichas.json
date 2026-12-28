@@ -1,0 +1,859 @@
+{
+  "_ayuda": "Unidad de revisión de los textos. Cada ficha aplica una estrategia a uno o más indicadores y ocupa una escena. «titulo»: opciones para el rótulo de la escena. «voz»: frases por caso, que reemplazan a las de la estrategia. «omitir»: casos en que la ficha no se presenta, porque el resultado no es de interés. «casos_por_valor»: corta el valor en tramos con nombre. Un cambio de redacción acá se aplica a todos los lugares.",
+  "tamano": {
+    "estrategia": "tamano",
+    "titulo": ["Su población", "Cuántas personas viven"]
+  },
+  "poblacion_escala": {
+    "estrategia": "tamano",
+    "sin_pares": true,
+    "titulo": ["Su población", "Cuántas personas viven"]
+  },
+  "poblacion_crecimiento": {
+    "estrategia": "crecimiento",
+    "cantidad": "poblacion",
+    "voz_de_cantidad": "la población",
+    "icono": "users",
+    "titulo": [
+      "{periodo}",
+      "Censo tras censo"
+    ]
+  },
+  "poblacion_ritmo": {
+    "estrategia": "ritmo",
+    "titulo": ["El ritmo de crecimiento", "Cuánto creció"]
+  },
+  "poblacion_etapas": {
+    "estrategia": "etapas",
+    "titulo": ["Cuándo creció más", "Entre censo y censo"]
+  },
+  "poblacion_partes": {
+    "estrategia": "poblacion_por_partes",
+    "titulo": ["Dónde vive la población", "Su distribución"]
+  },
+  "hogares_y_poblacion": {
+    "estrategia": "medida",
+    "medida": "personas_por_hogar",
+    "titulo": ["Personas por hogar", "El tamaño de los hogares"],
+    "icono": "house",
+    "voz": {
+      "baja": [
+        "Los hogares son más pequeños que en {desde}: disminuyó el promedio de personas en cada uno"
+      ],
+      "estable": [
+        "El promedio de personas por hogar se mantuvo en un nivel similar desde {desde}"
+      ],
+      "sube": [
+        "El promedio de personas por hogar aumentó desde {desde}"
+      ]
+    },
+    "omitir": ["estable"]
+  },
+  "densidad": {
+    "estrategia": "medida",
+    "medida": "densidad",
+    "titulo": ["Habitantes por km²", "La densidad"],
+    "icono": "map",
+    "voz": {
+      "muy_baja": ["La densidad es muy baja: en promedio, vive menos de una persona por kilómetro cuadrado"],
+      "baja": ["La densidad es baja, con pocos habitantes por kilómetro cuadrado"],
+      "media": ["En promedio, viven algunas decenas de personas por kilómetro cuadrado"],
+      "alta": ["En promedio, viven centenares de personas por kilómetro cuadrado"],
+      "muy_alta": ["La densidad es alta: en promedio, viven miles de personas por kilómetro cuadrado"]
+    }
+  },
+  "edades_composicion": {
+    "estrategia": "composicion",
+    "comparar": ["ninez", "adultos_55"],
+    "partes": ["ninez", "jovenes", "adultos_30_54", "adultos_55"],
+    "titulo": ["Las edades", "Los grupos de edad"],
+    "voz": {
+      "primero": ["Las niñas, niños y adolescentes son más que las personas de 55 años y más"],
+      "segundo": ["Las personas de 55 años y más son más que las niñas, niños y adolescentes"],
+      "parejo": ["Las niñas, niños y adolescentes tienen un peso similar al de las personas de 55 años y más"]
+    }
+  },
+  "edades_cruce": {
+    "estrategia": "cruce",
+    "indicador": "ninez",
+    "indicador_dos": "adultos_55",
+    "titulo": ["Dos generaciones", "Edades en movimiento"],
+    "voz": {
+      "se_cruzaron": [
+        "Las personas de 55 años y más, que en {desde} eran menos, superan ahora a las niñas, niños y adolescentes"
+      ],
+      "se_acercaron": ["El peso de las personas de 55 años y más se acercó al de las niñas, niños y adolescentes"],
+      "se_alejaron": [
+        "La distancia entre las personas de 55 años y más y las niñas, niños y adolescentes aumentó desde {desde}"
+      ]
+    },
+    "omitir": ["paralelos"]
+  },
+  "ninez_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "ninez",
+    "titulo": ["Niñez y adolescencia", "De 0 a 17 años"],
+    "omitir": ["estable"]
+  },
+  "ninez_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "ninez",
+    "titulo": ["De 0 a 17 años"]
+  },
+  "ninez_posicion": {
+    "estrategia": "posicion",
+    "indicador": "ninez",
+    "titulo": ["De 0 a 17 años"],
+    "omitir": ["intermedia"]
+  },
+  "ninez_partes": {
+    "estrategia": "partes",
+    "indicador": "ninez",
+    "titulo": ["Niñez, zona por zona"],
+    "omitir": ["parejo"]
+  },
+  "mayores_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "mayores_70",
+    "titulo": ["De 70 años y más", "Las personas mayores"],
+    "omitir": ["estable"]
+  },
+  "mayores_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "mayores_70",
+    "titulo": ["De 70 años y más"]
+  },
+  "mayores_posicion": {
+    "estrategia": "posicion",
+    "indicador": "mayores_70",
+    "titulo": ["De 70 años y más"],
+    "omitir": ["intermedia"]
+  },
+  "mayores_partes": {
+    "estrategia": "partes",
+    "indicador": "mayores_70",
+    "titulo": ["De 70 años y más"],
+    "omitir": ["parejo"]
+  },
+  "piramide": {
+    "estrategia": "proporcion",
+    "indicador": "mujeres_70",
+    "recurso": "piramide",
+    "titulo": ["Mujeres y varones", "Edad y género"],
+    "casos_por_valor": [
+      [47, "varones"],
+      [53, "parejo"],
+      [100, "mujeres"]
+    ],
+    "voz": {
+      "mujeres": ["En las edades más avanzadas, las mujeres son mayoría"],
+      "parejo": ["En las edades más avanzadas hay una cantidad similar de mujeres y de varones"],
+      "varones": ["En las edades más avanzadas, los varones son mayoría"]
+    }
+  },
+  "hogares_composicion": {
+    "estrategia": "composicion",
+    "partes": ["parejas_con_hijos", "solas", "monoparentales", "parejas_solas", "otros_hogares"],
+    "titulo": ["Cómo son los hogares", "Con quién se vive"],
+    "voz": {
+      "parejas_con_hijos": [
+        "Las parejas con hijos son la forma de hogar más frecuente",
+        "En {hasta}, la forma de hogar más frecuente es la de las parejas con hijos"
+      ],
+      "solas": [
+        "Los hogares de una persona sola son los más frecuentes",
+        "En {hasta}, la forma de hogar más frecuente es la de una persona sola"
+      ],
+      "monoparentales": ["Los hogares monoparentales son los más frecuentes"],
+      "parejas_solas": ["Las parejas sin hijos en el hogar son la forma más frecuente"],
+      "otros_hogares": ["Los hogares con otros parientes o convivientes son los más frecuentes"],
+      "parejo": ["Las dos formas de hogar más frecuentes tienen un peso similar"]
+    }
+  },
+  "hogares_cruce": {
+    "estrategia": "cruce",
+    "indicador": "parejas_con_hijos",
+    "indicador_dos": "solas",
+    "titulo": [
+      "{periodo}",
+      "Dos formas de hogar"
+    ],
+    "voz": {
+      "se_cruzaron": ["Los hogares de una persona sola superaron en cantidad a los de parejas con hijos"],
+      "se_acercaron": [
+        "La distancia entre los hogares de parejas con hijos y los de una persona sola se redujo desde {desde}"
+      ],
+      "se_alejaron": [
+        "La distancia entre los hogares de parejas con hijos y los de una persona sola aumentó desde {desde}"
+      ]
+    },
+    "omitir": ["paralelos"]
+  },
+  "solas_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "solas",
+    "titulo": ["Vivir solo", "Una persona por hogar"]
+  },
+  "solas_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "solas",
+    "titulo": ["Vivir solo", "Hogares de una persona"],
+    "omitir": ["estable"]
+  },
+  "solas_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "solas",
+    "titulo": ["Hogares de una persona"]
+  },
+  "solas_posicion": {
+    "estrategia": "posicion",
+    "indicador": "solas",
+    "titulo": ["Hogares de una persona"],
+    "omitir": ["intermedia"]
+  },
+  "solas_partes": {
+    "estrategia": "partes",
+    "indicador": "solas",
+    "titulo": ["Hogares de una persona"],
+    "omitir": ["parejo"]
+  },
+  "parejas_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "parejas_con_hijos",
+    "titulo": ["Parejas con hijos"],
+    "omitir": ["estable"]
+  },
+  "monoparentales_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "monoparentales",
+    "titulo": ["Hogares monoparentales"],
+    "omitir": ["estable"]
+  },
+  "monoparentales_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "monoparentales",
+    "titulo": ["Hogares monoparentales"]
+  },
+  "jefatura_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "jefatura_femenina",
+    "titulo": ["Jefatura femenina"],
+    "omitir": ["estable"]
+  },
+  "jefatura_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "jefatura_femenina",
+    "titulo": ["Jefatura femenina"]
+  },
+  "jefatura_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "jefatura_femenina",
+    "titulo": ["Jefatura femenina"]
+  },
+  "cinco_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "cinco_o_mas",
+    "titulo": ["Hogares numerosos", "Cinco personas o más"],
+    "omitir": ["estable"]
+  },
+  "cinco_partes": {
+    "estrategia": "partes",
+    "indicador": "cinco_o_mas",
+    "titulo": ["Cinco personas o más"],
+    "omitir": ["parejo"]
+  },
+  "tenencia_composicion": {
+    "estrategia": "composicion",
+    "partes": ["propietarios", "inquilinos", "otra_tenencia"],
+    "titulo": ["La tenencia"],
+    "voz": {
+      "propietarios": ["La mayor parte de los hogares es propietaria de la vivienda en la que vive"],
+      "propietarios_sin_mayoria": ["Los hogares propietarios son el grupo más numeroso, aunque representan menos de la mitad"],
+      "inquilinos": ["Los hogares inquilinos son el grupo más numeroso"],
+      "otra_tenencia": ["Los hogares con otras formas de tenencia, como el préstamo o la ocupación por trabajo, son el grupo más numeroso"],
+      "parejo": ["Los hogares propietarios y los inquilinos tienen un peso similar"]
+    }
+  },
+  "inquilinos_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "inquilinos",
+    "titulo": ["Hogares inquilinos"]
+  },
+  "inquilinos_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "inquilinos",
+    "titulo": ["Hogares inquilinos", "Alquilar"],
+    "omitir": ["estable"]
+  },
+  "inquilinos_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "inquilinos",
+    "titulo": ["Hogares inquilinos"]
+  },
+  "inquilinos_posicion": {
+    "estrategia": "posicion",
+    "indicador": "inquilinos",
+    "titulo": ["Hogares inquilinos"],
+    "omitir": ["intermedia"]
+  },
+  "inquilinos_partes": {
+    "estrategia": "partes",
+    "indicador": "inquilinos",
+    "titulo": ["Hogares inquilinos"],
+    "omitir": ["parejo"]
+  },
+  "servicios": {
+    "estrategia": "composicion",
+    "suma": false,
+    "partes": ["agua", "cloaca", "gas"],
+    "titulo": ["Los servicios", "Agua, cloaca y gas"],
+    "voz": {
+      "todos_altos": ["La gran mayoría de los hogares tiene agua de red, cloaca y gas de red"],
+      "agua": ["Entre los servicios de red, el agua es el que alcanza a más hogares"],
+      "cloaca": ["Entre los servicios de red, la cloaca es el que alcanza a más hogares"],
+      "gas": ["Entre los servicios de red, el gas es el que alcanza a más hogares"],
+      "parejo": ["Los servicios de red tienen un alcance similar entre los hogares"]
+    }
+  },
+  "agua_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "agua",
+    "titulo": ["Agua de red"],
+    "omitir": ["estable"]
+  },
+  "agua_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "agua",
+    "titulo": ["Agua de red"]
+  },
+  "cloaca_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "cloaca",
+    "titulo": ["La cloaca"],
+    "omitir": ["estable"]
+  },
+  "cloaca_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "cloaca",
+    "titulo": ["La cloaca"]
+  },
+  "cloaca_partes": {
+    "estrategia": "partes",
+    "indicador": "cloaca",
+    "titulo": ["La cloaca, por zona"],
+    "omitir": ["parejo"]
+  },
+  "gas_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "gas",
+    "titulo": ["Gas de red"],
+    "omitir": ["estable"]
+  },
+  "gas_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "gas",
+    "titulo": ["Gas de red"]
+  },
+  "gas_partes": {
+    "estrategia": "partes",
+    "indicador": "gas",
+    "titulo": ["Gas de red, por zona"],
+    "omitir": ["parejo"]
+  },
+  "hacinamiento_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "hacinamiento",
+    "titulo": ["Personas por cuarto"],
+    "omitir": ["estable"]
+  },
+  "computadora_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "computadora",
+    "titulo": ["Computadora en el hogar"],
+    "omitir": ["estable"]
+  },
+  "computadora_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "computadora",
+    "titulo": ["Computadora en el hogar"]
+  },
+  "cuadra_composicion": {
+    "estrategia": "composicion",
+    "suma": false,
+    "partes": ["alumbrado", "pavimento", "transporte", "residuos"],
+    "titulo": ["El entorno, en 2010", "En la cuadra, en 2010"],
+    "voz": {
+      "todos_altos": ["Según el censo 2010, la gran mayoría de los hogares tenía alumbrado, pavimento, transporte y recolección de residuos"],
+      "alumbrado": ["Según el censo 2010, el alumbrado público era el servicio más extendido en las cuadras"],
+      "pavimento": ["Según el censo 2010, el pavimento era lo más extendido en las cuadras"],
+      "transporte": ["Según el censo 2010, el transporte público cercano era el servicio más extendido"],
+      "residuos": ["Según el censo 2010, la recolección de residuos era el servicio más extendido en las cuadras"],
+      "parejo": ["Según el censo 2010, los servicios de la cuadra tenían un alcance similar entre los hogares"]
+    }
+  },
+  "transporte_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "transporte",
+    "titulo": ["Transporte público"],
+    "voz": {
+      "unico": [
+        "En {hasta}, {sujeto} era {relaciones}"
+      ]
+    }
+  },
+  "pavimento_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "pavimento",
+    "titulo": ["El pavimento"],
+    "omitir": ["estable"]
+  },
+  "secundaria_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "secundaria",
+    "titulo": ["Secundaria completa"]
+  },
+  "secundaria_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "secundaria",
+    "titulo": ["Terminar la secundaria", "Secundaria completa"],
+    "omitir": ["estable"]
+  },
+  "secundaria_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "secundaria",
+    "titulo": ["Secundaria completa"]
+  },
+  "secundaria_posicion": {
+    "estrategia": "posicion",
+    "indicador": "secundaria",
+    "titulo": ["Secundaria completa"],
+    "omitir": ["intermedia"]
+  },
+  "secundaria_partes": {
+    "estrategia": "partes",
+    "indicador": "secundaria",
+    "titulo": ["Secundaria completa"],
+    "omitir": ["parejo"]
+  },
+  "universitaria_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "universitaria",
+    "titulo": ["Título universitario"],
+    "omitir": ["estable"]
+  },
+  "universitaria_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "universitaria",
+    "titulo": ["Título universitario"]
+  },
+  "universitaria_partes": {
+    "estrategia": "partes",
+    "indicador": "universitaria",
+    "titulo": ["Título universitario"],
+    "omitir": ["parejo"]
+  },
+  "inicial_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "inicial",
+    "titulo": ["El jardín", "A los 4 y 5 años"],
+    "omitir": ["estable"]
+  },
+  "inicial_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "inicial",
+    "titulo": ["El jardín"]
+  },
+  "adolescentes_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "adolescentes",
+    "titulo": ["De 13 a 17 años"],
+    "omitir": ["estable"]
+  },
+  "adolescentes_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "adolescentes",
+    "titulo": ["De 13 a 17 años"]
+  },
+  "escuelas_mapa": {
+    "estrategia": "establecimientos",
+    "conjunto": ["primarias", "secundarias"],
+    "titulo": ["Las escuelas", "Dónde están las escuelas"],
+    "icono": "school",
+    "anio": "2024",
+    "voz": {
+      "una": [
+        "{En_lugar} hay una escuela, según el padrón de 2024"
+      ],
+      "pocas": [
+        "{En_lugar} hay algunas escuelas primarias y secundarias, según el padrón de 2024"
+      ],
+      "decenas": [
+        "{En_lugar} hay decenas de escuelas primarias y secundarias, según el padrón de 2024"
+      ],
+      "centenares": [
+        "{En_lugar} hay centenares de escuelas primarias y secundarias, según el padrón de 2024"
+      ],
+      "miles": [
+        "{En_lugar} hay miles de escuelas primarias y secundarias, según el padrón de 2024"
+      ]
+    }
+  },
+  "escuelas_niveles": {
+    "estrategia": "establecimientos",
+    "recurso": "grilla",
+    "conjunto": ["inicial", "primarias", "secundarias", "superior"],
+    "titulo": ["Los niveles", "Nivel por nivel"],
+    "icono": "school",
+    "anio": "2024",
+    "voz": {
+      "completo": ["La oferta educativa va desde el jardín hasta el nivel superior"],
+      "sin_superior": ["La oferta educativa abarca los niveles inicial, primario y secundario"],
+      "incompleto": ["La oferta educativa cubre parte de los niveles de enseñanza"]
+    }
+  },
+  "escuelas_gestion": {
+    "estrategia": "composicion",
+    "partes": ["escuelas_estatales", "escuelas_privadas"],
+    "titulo": ["Estatales y privadas"],
+    "minimo": 8,
+    "voz": {
+      "escuelas_estatales": ["La mayor parte de las escuelas es de gestión estatal"],
+      "escuelas_privadas": ["La mayor parte de las escuelas es de gestión privada"],
+      "parejo": ["La cantidad de escuelas estatales es similar a la de privadas"]
+    }
+  },
+  "empleo_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "empleo",
+    "titulo": ["Personas con trabajo"]
+  },
+  "empleo_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "empleo",
+    "titulo": ["Personas con trabajo"],
+    "omitir": ["estable"]
+  },
+  "empleo_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "empleo",
+    "titulo": ["Personas con trabajo"]
+  },
+  "empleo_posicion": {
+    "estrategia": "posicion",
+    "indicador": "empleo",
+    "titulo": ["Personas con trabajo"],
+    "omitir": ["intermedia", "baja", "minima"]
+  },
+  "actividad_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "actividad",
+    "titulo": ["La tasa de actividad"],
+    "omitir": ["estable"]
+  },
+  "desocupacion_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "desocupacion",
+    "titulo": ["La desocupación"],
+    "omitir": ["estable"]
+  },
+  "condicion_composicion": {
+    "estrategia": "composicion",
+    "partes": ["ocupados", "desocupados", "inactivos"],
+    "titulo": ["Trabajo y otras tareas", "De 14 años y más"],
+    "voz": {
+      "ocupados": ["Entre las personas de 14 años y más, el grupo mayor es el de quienes tienen trabajo"],
+      "inactivos": ["Entre las personas de 14 años y más, el grupo mayor es el de quienes estudian, se jubilaron o realizan otras tareas"],
+      "desocupados": ["Entre las personas de 14 años y más, el grupo mayor es el de quienes buscan trabajo"],
+      "parejo": ["Entre las personas de 14 años y más, quienes trabajan son tantas como las que estudian, se jubilaron o realizan otras tareas"]
+    }
+  },
+  "ocupados_por_edad": {
+    "estrategia": "composicion",
+    "partes": ["ocupados_18_29", "ocupados_30_49", "ocupados_50_64", "ocupados_65"],
+    "titulo": ["Las edades del trabajo"],
+    "voz": {
+      "ocupados_30_49": ["Entre las personas con trabajo, el grupo más numeroso tiene entre 30 y 49 años"],
+      "ocupados_18_29": ["Entre las personas con trabajo, el grupo más numeroso tiene entre 18 y 29 años"],
+      "ocupados_50_64": ["Entre las personas con trabajo, el grupo más numeroso tiene entre 50 y 64 años"],
+      "ocupados_65": ["Entre las personas con trabajo, el grupo más numeroso tiene 65 años o más"],
+      "parejo": ["Entre las personas con trabajo, los grupos de edad tienen un peso similar"]
+    }
+  },
+  "jubilacion_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "jubilacion",
+    "titulo": ["Jubilación y pensión"]
+  },
+  "jubilacion_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "jubilacion",
+    "titulo": ["Jubilación y pensión"],
+    "omitir": ["estable"]
+  },
+  "jubilacion_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "jubilacion",
+    "titulo": ["Jubilación y pensión"]
+  },
+  "cobertura_composicion": {
+    "estrategia": "composicion",
+    "partes": ["cobertura", "planes_estatales", "solo_publica"],
+    "titulo": ["La cobertura de salud"],
+    "voz": {
+      "cobertura": ["La mayor parte de la población tiene obra social o prepaga"],
+      "cobertura_sin_mayoria": ["Las personas con obra social o prepaga son el grupo más numeroso"],
+      "solo_publica": ["La mayor parte de la población cuenta solo con el sistema público de salud"],
+      "solo_publica_sin_mayoria": ["Las personas que cuentan solo con el sistema público de salud son el grupo más numeroso"],
+      "planes_estatales": ["Las personas con programas o planes estatales de salud son el grupo más numeroso"],
+      "parejo": ["Las personas con obra social o prepaga son casi tantas como las que cuentan solo con el sistema público"]
+    }
+  },
+  "cobertura_proporcion": {
+    "estrategia": "proporcion",
+    "indicador": "cobertura",
+    "titulo": ["Obra social o prepaga"]
+  },
+  "cobertura_evolucion": {
+    "estrategia": "evolucion",
+    "indicador": "cobertura",
+    "titulo": ["Obra social o prepaga"],
+    "omitir": ["estable"]
+  },
+  "cobertura_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "cobertura",
+    "titulo": ["Obra social o prepaga"]
+  },
+  "cobertura_posicion": {
+    "estrategia": "posicion",
+    "indicador": "cobertura",
+    "titulo": ["Obra social o prepaga"],
+    "omitir": ["intermedia"]
+  },
+  "cobertura_partes": {
+    "estrategia": "partes",
+    "indicador": "cobertura",
+    "titulo": ["Obra social o prepaga"],
+    "omitir": ["parejo"]
+  },
+  "salud_mapa": {
+    "estrategia": "establecimientos",
+    "conjunto": ["salud_internacion", "salud_publica"],
+    "titulo": ["La red de atención", "Dónde atenderse"],
+    "icono": "hospital",
+    "anio": "2022",
+    "voz": {
+      "una": [
+        "{En_lugar} hay un establecimiento de salud con internación o centro de salud público"
+      ],
+      "pocas": [
+        "{En_lugar} hay algunos hospitales, clínicas y centros de salud públicos"
+      ],
+      "decenas": [
+        "{En_lugar} hay decenas de hospitales, clínicas y centros de salud públicos"
+      ],
+      "centenares": [
+        "{En_lugar} hay centenares de hospitales, clínicas y centros de salud públicos"
+      ],
+      "miles": [
+        "{En_lugar} hay miles de hospitales, clínicas y centros de salud públicos"
+      ]
+    }
+  },
+  "salud_grilla": {
+    "estrategia": "establecimientos",
+    "recurso": "grilla",
+    "conjunto": ["salud_internacion", "salud_publica", "farmacias"],
+    "titulo": ["Qué servicios hay"],
+    "icono": "hospital",
+    "anio": "2022",
+    "voz": {
+      "completo": ["Hay lugares con internación, centros de salud públicos y farmacias"],
+      "incompleto": ["Estos son los servicios de salud relevados en su territorio"]
+    }
+  },
+  "salud_mayores": {
+    "estrategia": "evolucion",
+    "indicador": "mayores_70",
+    "titulo": ["Las personas mayores"],
+    "omitir": ["estable", "baja", "baja_siempre"],
+    "voz": {
+      "sube": ["Además, aumentó la proporción de personas de 70 años y más"],
+      "sube_siempre": ["Además, aumentó en cada censo la proporción de personas de 70 años y más"],
+      "casi_duplico": ["Además, casi se duplicó la proporción de personas de 70 años y más"],
+      "duplico": ["Además, se duplicó la proporción de personas de 70 años y más"],
+      "triplico": ["Además, creció a más del doble la proporción de personas de 70 años y más"]
+    }
+  },
+  "altitud": {
+    "estrategia": "medida",
+    "medida": "altitud",
+    "recurso": "altura",
+    "titulo": ["La altura", "Sobre el nivel del mar"],
+    "voz": {
+      "llanura": ["Su territorio está, en promedio, a baja altura sobre el nivel del mar"],
+      "ondulado": ["Su territorio está, en promedio, a algunos cientos de metros sobre el nivel del mar"],
+      "serrano": ["Su territorio está, en promedio, a más de seiscientos metros sobre el nivel del mar"],
+      "montanoso": ["Su territorio está, en promedio, a más de mil quinientos metros sobre el nivel del mar"]
+    }
+  },
+  "desnivel": {
+    "estrategia": "medida",
+    "medida": "desnivel",
+    "recurso": "columnas_de_altura",
+    "titulo": ["El relieve"],
+    "voz": {
+      "alto": ["El relieve es muy variado: entre su punto más bajo y el más alto hay más de mil metros de diferencia"],
+      "medio": ["Entre su punto más bajo y el más alto hay cientos de metros de diferencia"]
+    },
+    "omitir": ["bajo"]
+  },
+  "estaciones": {
+    "estrategia": "medida",
+    "medida": "estaciones",
+    "recurso": "estaciones",
+    "titulo": ["A lo largo del año"],
+    "voz": {
+      "verano": ["Las lluvias son más abundantes en los meses de verano que en los de invierno"],
+      "invierno": ["Las lluvias son más abundantes en los meses de invierno que en los de verano"],
+      "parejo": ["Las lluvias se distribuyen de manera similar entre el verano y el invierno"]
+    }
+  },
+  "lluvia_anual": {
+    "estrategia": "medida",
+    "medida": "lluvia_anual",
+    "recurso": "lluvia",
+    "titulo": ["La lluvia de un año"],
+    "voz": {
+      "escasa": ["La lluvia que cae en un año es escasa"],
+      "baja": ["La lluvia que cae en un año es moderada, y no alcanza los seiscientos milímetros"],
+      "media": ["La lluvia que cae en un año se ubica entre seiscientos y mil milímetros"],
+      "alta": ["La lluvia que cae en un año es abundante, y supera los mil milímetros"]
+    }
+  },
+  "temperatura": {
+    "estrategia": "medida",
+    "medida": "temperatura",
+    "recurso": "termometros",
+    "titulo": ["Enero y julio", "Verano e invierno"],
+    "voz": {
+      "marcada": ["La diferencia de temperatura entre el verano y el invierno es marcada"],
+      "moderada": ["La diferencia de temperatura entre el verano y el invierno es moderada"],
+      "pequena": ["La temperatura cambia poco entre el verano y el invierno"]
+    }
+  },
+  "superficie": {
+    "estrategia": "medida",
+    "medida": "superficie",
+    "recurso": "mapa_y_superficie",
+    "titulo": ["Su territorio"],
+    "voz": {
+      "primero": [
+        "Por su superficie, es {articulo_par} más {extenso} {del_ambito}"
+      ],
+      "alto": [
+        "Por su superficie, está entre {los_pares_simple} más {extensos} {del_ambito}"
+      ],
+      "medio": [
+        "Por su superficie, ocupa un lugar intermedio entre {los_pares}"
+      ],
+      "bajo": [
+        "Por su superficie, está entre {los_pares_simple} más {pequenos} {del_ambito}"
+      ],
+      "simple": [
+        "{Lugar} ocupa una parte del territorio {del_ambito}"
+      ]
+    }
+  },
+  "cultura_mapa": {
+    "estrategia": "establecimientos",
+    "conjunto": ["bibliotecas", "teatros", "cines", "museos", "organizaciones"],
+    "titulo": ["Espacios culturales"],
+    "icono": "drama",
+    "anio": "2018",
+    "voz": {
+      "una": [
+        "El Sistema de Información Cultural registra un espacio cultural {en_lugar}"
+      ],
+      "pocas": [
+        "El Sistema de Información Cultural registra algunos espacios culturales {en_lugar}"
+      ],
+      "decenas": [
+        "El Sistema de Información Cultural registra decenas de espacios culturales {en_lugar}"
+      ],
+      "centenares": [
+        "El Sistema de Información Cultural registra centenares de espacios culturales {en_lugar}"
+      ],
+      "miles": [
+        "El Sistema de Información Cultural registra miles de espacios culturales {en_lugar}"
+      ]
+    }
+  },
+  "cultura_grilla": {
+    "estrategia": "establecimientos",
+    "recurso": "grilla",
+    "conjunto": ["bibliotecas", "museos", "teatros", "cines"],
+    "titulo": ["De qué tipo son"],
+    "icono": "drama",
+    "anio": "2018",
+    "voz": {
+      "completo": ["Hay bibliotecas populares, museos, salas de teatro y salas de cine"],
+      "incompleto": ["Estos son algunos de los espacios que figuran en el registro"]
+    }
+  },
+  "bibliotecas_mapa": {
+    "estrategia": "establecimientos",
+    "conjunto": ["bibliotecas"],
+    "titulo": ["Las bibliotecas"],
+    "icono": "library",
+    "anio": "2018",
+    "voz": {
+      "una": ["Una biblioteca forma parte del registro nacional"],
+      "pocas": ["Varias bibliotecas forman parte del registro nacional"],
+      "decenas": ["Decenas de bibliotecas forman parte del registro nacional"],
+      "centenares": ["Centenares de bibliotecas forman parte del registro nacional"]
+    }
+  },
+  "deportes_mapa": {
+    "estrategia": "establecimientos",
+    "conjunto": ["deportes"],
+    "titulo": ["Clubes y gimnasios"],
+    "icono": "volleyball",
+    "anio": "2023",
+    "voz": {
+      "una": [
+        "OpenStreetMap ubica un club, gimnasio o espacio deportivo {en_lugar}"
+      ],
+      "pocas": [
+        "OpenStreetMap ubica algunos clubes, gimnasios y espacios deportivos {en_lugar}"
+      ],
+      "decenas": [
+        "OpenStreetMap ubica decenas de clubes, gimnasios y espacios deportivos {en_lugar}"
+      ],
+      "centenares": [
+        "OpenStreetMap ubica centenares de clubes, gimnasios y espacios deportivos {en_lugar}"
+      ],
+      "miles": [
+        "OpenStreetMap ubica miles de clubes, gimnasios y espacios deportivos {en_lugar}"
+      ]
+    }
+  },
+  "fiestas": {
+    "estrategia": "establecimientos",
+    "conjunto": ["fiestas"],
+    "titulo": ["Fiestas y festivales"],
+    "icono": "party-popper",
+    "anio": "2018",
+    "voz": {
+      "una": ["El registro incluye una fiesta popular o festival"],
+      "pocas": ["El registro incluye varias fiestas populares y festivales"],
+      "decenas": ["El registro incluye decenas de fiestas populares y festivales"],
+      "centenares": ["El registro incluye centenares de fiestas populares y festivales"]
+    }
+  },
+  "jovenes_comparacion": {
+    "estrategia": "comparacion",
+    "indicador": "jovenes",
+    "titulo": ["De 18 a 29 años"]
+  }
+}

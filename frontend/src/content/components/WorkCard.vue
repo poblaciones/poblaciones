@@ -1,23 +1,32 @@
 <template>
-	<article class="ct-card">
+	<article class="ct-card" :class="{ 'ct-compact': compact }">
 		<div class="ct-frame ct-work-frame" :style="frameStyle">
 			<img v-if="imageAddress" :src="imageAddress" alt="" loading="lazy">
 		</div>
 		<router-link class="ct-card-title" :to="path">{{ work.Caption }}</router-link>
 		<small>{{ detail }}</small>
+		<small v-if="wasSeen" class="ct-seen">✓ Visto</small>
 	</article>
 </template>
 
 <script>
 import site from '../classes/site';
+import { isSeen } from '../classes/seen';
 import { paletteOf } from '../classes/palette';
 
 export default {
 	name: 'WorkCard',
 	props: {
-		work: { type: Object, required: true }
+		work: { type: Object, required: true },
+		compact: { type: Boolean, default: false }
 	},
 	computed: {
+		wasSeen() {
+			if (this.work.Type === 'boundary') {
+				return isSeen('boundary/' + this.work.Id);
+			}
+			return isSeen('work/' + this.work.Id);
+		},
 		isBoundary() {
 			return this.work.Type === 'boundary';
 		},
@@ -30,6 +39,9 @@ export default {
 		imageAddress() {
 			if (this.work.Cover) {
 				return site.media.url(this.work.Cover.Path, this.work.Cover.Version);
+			}
+			if (this.work.Image) {
+				return site.media.url(this.work.Image);
 			}
 			if (this.work.HasImage) {
 				return window.host + '/services/works/GetWorkImage?w=' + this.work.Id;

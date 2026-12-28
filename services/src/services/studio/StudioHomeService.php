@@ -50,6 +50,7 @@ class StudioHomeService extends BaseService
 				JOIN content_measure_category ON cmc_id = cms_measure_category_id
 				JOIN content_measure ON cme_id = cmc_measure_id
 				WHERE cms_status = 'P'"],
+			'slideProposals' => ['Láminas propuestas', "SELECT csl_id AS Id, csl_text AS Caption FROM content_slide WHERE csl_status = 'P'"],
 		];
 
 		$result = [];

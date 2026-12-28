@@ -15,6 +15,7 @@ class WorkCards
 		{
 			$card = ['Id' => intval($row['Id']), 'Caption' => $row['Caption'], 'Period' => $row['Period'],
 				'OnlineSince' => $row['OnlineSince'], 'Cover' => null, 'HasImage' => intval($row['HasImage']) === 1,
+				'Image' => $row['ImagePath'],
 				'Topic' => null];
 			if ($row['VideoCover'] !== null)
 			{

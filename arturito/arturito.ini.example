@@ -42,6 +42,8 @@ external_requests = allow
 cleanup = true
 
 [accounts]
+; «contenidos» (studio_recorrido): cuenta de prueba con permiso de administración.
+; contenidos = arturito.contenidos@poblaciones.org : [CLAVE]
 ; alias = correo : contraseña. El alias es el que pide el escenario: suele nombrar el rol con que ingresa
 ; (autor, revisor) o, en sitios sin permisos diferenciados, el propósito de la corrida (test, editor, videos).
 ; Lo que nunca se comparte es la cuenta entre propósitos. Las pruebas crean y borran datos, y lo que dejan a

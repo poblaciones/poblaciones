@@ -1,6 +1,7 @@
 <template>
 	<article class="ct-news-item">
 		<img v-if="item.Image" :src="imageAddress" :alt="item.ImageDescription || ''" loading="lazy">
+		<div v-else class="ct-news-blank" aria-hidden="true"></div>
 		<small class="ct-soft">{{ date }}</small>
 		<h3>
 			<router-link v-if="hasArticle" :to="'/novedades/' + item.Slug">{{ item.Caption }}</router-link>

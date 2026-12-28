@@ -6,7 +6,7 @@
 
 				<div class="ct-watch-head">
 					<div class="ct-watch-player">
-						<VideoPlayer ref="player" :video="video" :autoplay="openShort === null" @second="currentSecond = $event" />
+						<VideoPlayer ref="player" :video="video" :autoplay="openShort === null && !viewer.isOpen" @second="currentSecond = $event" />
 					</div>
 					<div class="ct-watch-summary">
 						<div class="ct-watch-title">
@@ -23,7 +23,7 @@
 						<p v-if="video.Summary" class="ct-lead">{{ video.Summary }}</p>
 						<p class="ct-actions">
 							<a v-for="source in works" :key="source.WorkId" class="ct-button" :href="mapAddress(source.WorkId)" target="_blank" rel="noopener">
-								Abrir en el mapa: {{ source.WorkCaption }}</a>
+								{{ mapButtonCaption(source) }}</a>
 						</p>
 					</div>
 				</div>
@@ -54,12 +54,7 @@
 				</div>
 			</div>
 
-			<aside v-if="video.Related.length > 0" class="ct-watch-suggestions">
-				<h2>Más videos</h2>
-				<div class="ct-related">
-					<VideoCard v-for="related in video.Related" :key="related.Id" :video="related" compact />
-				</div>
-			</aside>
+			<Suggestions class="ct-watch-suggestions" page="video" :id="Number(video.Id)" />
 		</div>
 
 		<section v-if="video.SameTopic" class="ct-same-topic">
@@ -80,21 +75,23 @@
 <script>
 import VideoPlayer from './VideoPlayer.vue';
 import VideoCard from './VideoCard.vue';
+import Suggestions from './Suggestions.vue';
 import WorkCard from './WorkCard.vue';
 import PageCrumbs from './PageCrumbs.vue';
 import site from '../classes/site';
+import { viewer } from '../classes/viewer';
 import { collectionOfVideo } from '../classes/collections';
 import { chapterIndexAt, formatDate, formatDuration, paragraphsOf } from '../classes/formats';
 import VideoOverlay from './VideoOverlay.vue';
 
 export default {
 	name: 'VideoDetail',
-	components: { VideoPlayer, VideoCard, WorkCard, PageCrumbs, VideoOverlay },
+	components: { Suggestions, VideoPlayer, VideoCard, WorkCard, PageCrumbs, VideoOverlay },
 	props: {
 		video: { type: Object, required: true }
 	},
 	data() {
-		return { currentSecond: 0 };
+		return { currentSecond: 0, viewer: viewer };
 	},
 	computed: {
 		isVertical() {
@@ -140,6 +137,11 @@ export default {
 		}
 	},
 	watch: {
+		'viewer.isOpen'(isOpen) {
+			if (isOpen) {
+				this.$refs.player.pause();
+			}
+		},
 		openShort(short) {
 			if (short !== null) {
 				this.$refs.player.pause();
@@ -152,6 +154,13 @@ export default {
 		},
 		closeShort() {
 			this.$router.replace({ query: {} });
+		},
+		// El nombre de la cartografía solo se omite en un reel con una sola: con varias, distingue los botones.
+		mapButtonCaption(source) {
+			if (this.isVertical && this.works.length === 1) {
+				return 'Abrir en el mapa';
+			}
+			return 'Abrir en el mapa: ' + source.WorkCaption;
 		},
 		mapAddress(workId) {
 			return window.host + '/map/' + workId;

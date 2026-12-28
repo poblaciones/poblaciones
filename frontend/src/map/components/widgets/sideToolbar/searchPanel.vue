@@ -132,6 +132,7 @@
 import { mixin as clickaway } from 'vue-clickaway';
 import h from '@/map/js/helper';
 import Search from '@/map/classes/Search';
+import { recordUsage } from '@/common/framework/usageEvents';
 import ActiveRecents from '@/map/classes/ActiveRecents';
 import KeyboardAwareList from '@/map/classes/KeyboardAwareList';
 import CatalogTree from '@/map/classes/catalog/CatalogTree';
@@ -143,6 +144,9 @@ import SearchResultSection from './searchResultSection.vue';
 import SearchMoreButton from './searchMoreButton.vue';
 
 const debounce = require('lodash.debounce');
+
+// Se registra la búsqueda cuando se deja de escribir y ya llegaron los lugares.
+const SEARCH_RECORD_DELAY_MS = 3000;
 
 export default {
   name: 'SearchPanel',
@@ -186,6 +190,9 @@ export default {
       debouncePending: false,
       searched: '',
       retCancel: null,
+      recordSearchDebounced: debounce(function() {
+        this.recordSearch();
+      }, SEARCH_RECORD_DELAY_MS),
       // Si se está mostrando la lista completa de recientes (agrupada por
       // fecha) en lugar de la vista previa de hasta 4 ítems.
       showAllRecents: false,
@@ -363,6 +370,7 @@ export default {
       if (val === '') {
         this.handleEscape();
       }
+      this.recordSearchDebounced();
     },
     // Los lugares se agregan o se quitan al final de la lista: con la lista
     // activa se conserva el índice (acotado al nuevo rango), sin quitarle el
@@ -378,6 +386,18 @@ export default {
     }
   },
   methods: {
+    recordSearch() {
+      const text = this.searchText.trim();
+      if (text.length < 3) {
+        return;
+      }
+      if (this.awaitingPlaces) {
+        this.recordSearchDebounced();
+      } else {
+        const found = this.indicatorRows.length + this.regionRows.length + this.autolist.length;
+        recordUsage({ t: 'search', q: text, found: found, origin: 'viewer' });
+      }
+    },
     close() {
       this.$emit('close');
     },

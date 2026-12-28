@@ -27,6 +27,7 @@
 					</router-link>
 				</div>
 			</section>
+			<PlaceVideographies v-if="result.Places.length > 0" :key="result.Places[0].Id" :place-id="Number(result.Places[0].Id)" />
 			<section v-if="result.Indicators.length > 0">
 				<h2>Indicadores</h2>
 				<ul class="ct-plain-list">
@@ -48,15 +49,17 @@
 </template>
 
 <script>
+import { recordUsage } from '@/common/framework/usageEvents';
 import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
 import { personPath, writeFigure } from '../classes/searchLinks';
 import WorkCard from '../components/WorkCard.vue';
 import VideoCard from '../components/VideoCard.vue';
+import PlaceVideographies from '../components/PlaceVideographies.vue';
 
 export default {
 	name: 'SearchPage',
-	components: { WorkCard, VideoCard },
+	components: { WorkCard, VideoCard, PlaceVideographies },
 	mixins: [pageTitle],
 	data() {
 		return { text: this.$route.query.q || '', result: null };
@@ -89,6 +92,8 @@ export default {
 				Api.search(text, false).then((result) => {
 					if (text === this.text) {
 						this.result = result;
+						const found = Object.values(result).reduce((total, group) => total + group.length, 0);
+						recordUsage({ t: 'search', q: text, found: found, origin: 'site' });
 					}
 				});
 			}

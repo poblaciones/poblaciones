@@ -11,7 +11,7 @@ class ContentPageMetadata
 	private const SITE_DESCRIPTION = 'Plataforma abierta de datos espaciales';
 
 	// Las páginas que todavía muestran «en construcción» no se ofrecen a los buscadores.
-	private const PENDING_PAGES = ['timeline' => 'Línea de tiempo', 'contact' => 'Contacto', 'subscribe' => 'Suscribirse'];
+	private const PENDING_PAGES = ['contact' => 'Contacto', 'subscribe' => 'Suscribirse'];
 
 	/** Devuelve null si la dirección es válida pero el contenido no existe. */
 	public function Describe(string $page, string $relativePath) : ?array
@@ -35,6 +35,8 @@ class ContentPageMetadata
 			return $this->DescribePerson((new AuthorService())->FindInstitution($segments[1]));
 		if ($page === 'catalog')
 			return $this->Metadata('Catálogo', 'Indicadores y delimitaciones disponibles', null, true);
+		if ($page === 'timeline')
+			return $this->Metadata('Línea de tiempo', 'Qué datos hay para cada año', null, true);
 		if ($page === 'search')
 			return $this->Metadata('Resultados', self::SITE_DESCRIPTION, null, false);
 		if ($page === 'news')

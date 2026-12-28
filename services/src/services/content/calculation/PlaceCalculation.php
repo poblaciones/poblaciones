@@ -138,27 +138,36 @@ class PlaceCalculation
 				WHERE cca_kind = 'values' AND cca_status <> 'V'");
 			$sources = array_values(array_filter($sources, fn ($source) => in_array($source['VersionId'], $pending)));
 		}
+		$referenceMeasure = App::Settings()->Content()->ReferenceMeasure;
 		$tasks = [];
-		$levels = $model->EnabledLevels();
-		foreach (SourceGroups::Build($sources, App::Settings()->Content()->ReferenceMeasure) as $group)
+		foreach (SourceGroups::Build($sources, $referenceMeasure) as $group)
 		{
-			foreach ($levels as $level)
-				$tasks[] = ['Group' => $group, 'Level' => $level];
+			// Las tareas de referencia quedan primero: las demás medidas se filtran contra ellas.
+			$kind = 'other';
+			if ($group['MeasureKey'] === $referenceMeasure)
+				$kind = 'reference';
+			$key = $kind . ' ' . $group['DatasetTable'];
+			$tasks[$key]['DatasetTable'] = $group['DatasetTable'];
+			$tasks[$key]['Groups'][] = $group;
 		}
-		return $tasks;
+		return array_values($tasks);
 	}
 
 	/** Devuelve cuántos valores cambiaron. */
 	public function RunValueTask(array $task) : int
 	{
-		return (new ValueCalculator())->Calculate($task['Group'], $task['Level']);
+		$levels = (new PlaceCalculationModel())->EnabledLevels();
+		return (new ValueCalculator())->Calculate($task['DatasetTable'], $task['Groups'], $levels);
 	}
 
 	public function RegisterCalculatedVersions(array $tasks) : void
 	{
 		$versionIds = [];
 		foreach ($tasks as $task)
-			$versionIds[$task['Group']['VersionId']] = true;
+		{
+			foreach ($task['Groups'] as $group)
+				$versionIds[$group['VersionId']] = true;
+		}
 		foreach (array_keys($versionIds) as $versionId)
 		{
 			App::Db()->execute("INSERT INTO content_calculation (cca_kind, cca_metric_version_id, cca_work_id, cca_status, cca_update)

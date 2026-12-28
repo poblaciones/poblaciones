@@ -1,0 +1,92 @@
+{
+  "_ayuda": "Tipos de delimitación. «id» es el de Poblaciones. «ambito»: dentro de qué se listan y se comparan sus pares (provincia, localidad o pais). «referencias»: contra qué se compara. «con_articulo»: los nombres no son topónimos y dentro del título llevan artículo. «sin_contorno»: la base no trae su geometría y se arma con los departamentos. «partes»: en qué se descompone. «sintesis»: temas pertinentes, decididos a priori: las divisiones temáticas (climas, cuencas, justicia) solo llevan población y, si corresponde, entorno físico.",
+  "provincias": {
+    "id": 1, "nombre": "Provincias", "rotulo": "Provincia", "ambito": "pais", "genero": "f",
+    "voz": {"lugar": "la provincia", "del_lugar": "de la provincia", "en_lugar": "en la provincia", "pares": "provincias"},
+    "excepciones": {"02": {"rotulo": "Ciudad", "voz": {"lugar": "la Ciudad de Buenos Aires", "del_lugar": "de la Ciudad de Buenos Aires", "en_lugar": "en la Ciudad de Buenos Aires", "pares": "provincias"}, "partes": {"tipo": "departamentos", "plural": "comunas", "genero": "f"}}},
+    "referencias": ["pais"], "partes": {"tipo": "departamentos", "plural": "departamentos", "genero": "m"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "cultura", "entorno", "retrato"]
+  },
+  "municipios": {
+    "id": 2, "nombre": "Municipios", "rotulo": "Municipio", "ambito": "provincia", "genero": "m",
+    "voz": {"lugar": "el municipio", "del_lugar": "del municipio", "en_lugar": "en el municipio", "pares": "municipios"},
+    "referencias": ["provincia", "pais"], "partes": {"tipo": "localidades", "plural": "localidades", "genero": "f"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "cultura", "entorno", "retrato"]
+  },
+  "departamentos": {
+    "id": 4, "nombre": "Departamentos", "rotulo": "Departamento", "ambito": "provincia", "genero": "m",
+    "voz": {"lugar": "el departamento", "del_lugar": "del departamento", "en_lugar": "en el departamento", "pares": "departamentos"},
+    "excepciones": {
+      "06": {"rotulo": "Partido", "voz": {"lugar": "el partido", "del_lugar": "del partido", "en_lugar": "en el partido", "pares": "partidos"}},
+      "02": {"rotulo": "Comuna", "genero": "f", "voz": {"lugar": "la comuna", "del_lugar": "de la comuna", "en_lugar": "en la comuna", "pares": "comunas"}, "partes": {"tipo": "barrios", "plural": "barrios", "genero": "m"}}
+    },
+    "referencias": ["provincia", "pais"], "partes": {"tipo": "localidades", "plural": "localidades", "genero": "f"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "cultura", "entorno", "retrato"]
+  },
+  "localidades": {
+    "id": 11, "nombre": "Localidades", "rotulo": "Localidad", "ambito": "provincia", "genero": "f",
+    "voz": {"lugar": "la localidad", "del_lugar": "de la localidad", "en_lugar": "en la localidad", "pares": "localidades"},
+    "referencias": ["provincia", "pais"], "partes": {"tipo": "barrios", "plural": "barrios", "genero": "m"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "cultura", "entorno", "retrato"]
+  },
+  "barrios": {
+    "id": 10, "nombre": "Barrios", "rotulo": "Barrio", "ambito": "localidad", "genero": "m",
+    "voz": {"lugar": "el barrio", "del_lugar": "del barrio", "en_lugar": "en el barrio", "pares": "barrios"},
+    "referencias": ["ciudad", "provincia"], "partes": null,
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "retrato"]
+  },
+  "aglomerados": {
+    "id": 9, "nombre": "Aglomerados", "rotulo": "Aglomerado", "ambito": "pais", "genero": "m",
+    "voz": {"lugar": "el aglomerado", "del_lugar": "del aglomerado", "en_lugar": "en el aglomerado", "pares": "aglomerados"},
+    "referencias": ["pais"], "partes": {"tipo": "localidades", "plural": "localidades", "genero": "f"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "cultura", "retrato"]
+  },
+  "regiones": {
+    "con_articulo": true, "id": 3, "sin_contorno": true, "nombre": "Regiones", "rotulo": "Región", "ambito": "pais", "genero": "f",
+    "voz": {"lugar": "la región", "del_lugar": "de la región", "en_lugar": "en la región", "pares": "regiones"},
+    "referencias": ["pais"], "partes": {"tipo": "provincias", "plural": "provincias", "genero": "f"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "entorno"]
+  },
+  "conurbano": {
+    "con_articulo": true, "id": 23, "sin_contorno": true, "nombre": "Zonas del conurbano bonaerense", "rotulo": "Conurbano bonaerense", "ambito": "pais", "genero": "f",
+    "voz": {"lugar": "la zona", "del_lugar": "de la zona", "en_lugar": "en la zona", "pares": "zonas"},
+    "referencias": ["provincia", "pais"], "partes": {"tipo": "departamentos", "plural": "partidos", "genero": "m"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud"]
+  },
+  "sanitarias": {
+    "con_articulo": true, "id": 6, "nombre": "Regiones y zonas sanitarias", "rotulo": "Región sanitaria", "ambito": "provincia", "genero": "f",
+    "voz": {"lugar": "la región sanitaria", "del_lugar": "de la región sanitaria", "en_lugar": "en la región sanitaria", "pares": "regiones sanitarias"},
+    "referencias": ["provincia", "pais"], "partes": {"tipo": "departamentos", "plural": "departamentos", "genero": "m"},
+    "sintesis": ["poblacion", "salud"]
+  },
+  "judiciales": {
+    "con_articulo": true, "nombre_en_titulo": "región judicial {nombre}", "id": 20, "nombre": "Regiones judiciales", "rotulo": "Región judicial", "ambito": "pais", "genero": "f",
+    "voz": {"lugar": "la región judicial", "del_lugar": "de la región judicial", "en_lugar": "en la región judicial", "pares": "regiones judiciales"},
+    "referencias": ["pais"], "partes": null,
+    "sintesis": ["poblacion"]
+  },
+  "circunscripciones": {
+    "con_articulo": true, "id": 21, "nombre": "Circunscripciones judiciales", "rotulo": "Circunscripción judicial", "ambito": "provincia", "genero": "f",
+    "voz": {"lugar": "la circunscripción judicial", "del_lugar": "de la circunscripción judicial", "en_lugar": "en la circunscripción judicial", "pares": "circunscripciones"},
+    "referencias": ["provincia", "pais"], "partes": null,
+    "sintesis": ["poblacion"]
+  },
+  "ecorregiones": {
+    "con_articulo": true, "id": 15, "nombre": "Eco-regiones", "rotulo": "Ecorregión", "ambito": "pais", "genero": "f",
+    "voz": {"lugar": "la ecorregión", "del_lugar": "de la ecorregión", "en_lugar": "en la ecorregión", "pares": "ecorregiones"},
+    "referencias": ["pais"], "partes": null,
+    "sintesis": ["entorno", "poblacion"]
+  },
+  "climas": {
+    "con_articulo": true, "nombre_en_titulo": "clima {nombre}", "id": 14, "nombre": "Climas", "rotulo": "Zona climática", "ambito": "pais", "genero": "f",
+    "voz": {"lugar": "la zona climática", "del_lugar": "de la zona climática", "en_lugar": "en la zona climática", "pares": "zonas climáticas"},
+    "referencias": ["pais"], "partes": null,
+    "sintesis": ["entorno", "poblacion"]
+  },
+  "cuencas": {
+    "con_articulo": true, "id": 16, "nombre": "Cuencas y regiones hídricas", "rotulo": "Cuenca hídrica", "ambito": "pais", "genero": "f",
+    "voz": {"lugar": "la cuenca", "del_lugar": "de la cuenca", "en_lugar": "en la cuenca", "pares": "cuencas"},
+    "referencias": ["pais"], "partes": null,
+    "sintesis": ["entorno", "poblacion"]
+  }
+}

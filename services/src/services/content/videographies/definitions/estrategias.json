@@ -1,0 +1,133 @@
+{
+  "_ayuda": "Formas de mirar un indicador. Cada estrategia calcula sus casos («casos») a partir de los datos y trae una frase por caso, que una ficha puede reemplazar por otra propia. «necesidad»: qué tiene que resolver la imagen (recursos.json). Entre llaves, lo que completa el programa: {lugar}, {del_lugar}, {en_lugar}, {pares}, {partes}, {Sujeto}, {sujeto}, {de_sujeto} (el sujeto sin «la proporción»), {proporcion}, {predicado}, {desde}, {hasta}. Con mayúscula inicial, la frase empieza por esa palabra. La primera frase de cada lista se usa más; las demás dan variedad.",
+  "proporcion": {
+    "que_hace": "Dice cuánto representa el indicador en el último relevamiento.",
+    "necesidad": "proporcion",
+    "casos": {
+      "unico": ["En {hasta}, {proporcion} {predicado}", "Según el censo {hasta}, {proporcion} {predicado}"]
+    }
+  },
+  "evolucion": {
+    "que_hace": "Compara el primer relevamiento con el último y mira si el cambio fue sostenido.",
+    "necesidad": "evolucion_de_proporcion",
+    "casos": {
+      "triplico": ["Entre {desde} y {hasta}, {sujeto} creció a más del doble"],
+      "duplico": ["{Sujeto} se duplicó entre {desde} y {hasta}"],
+      "casi_duplico": ["{Sujeto} casi se duplicó entre {desde} y {hasta}"],
+      "sube_siempre": ["{Sujeto} aumentó en cada uno de los censos desde {desde}", "Censo tras censo, {sujeto} fue en aumento desde {desde}"],
+      "sube": ["{Sujeto} aumentó entre {desde} y {hasta}", "Entre {desde} y {hasta}, aumentó {sujeto}"],
+      "estable": ["{Sujeto} se mantuvo en un nivel similar entre {desde} y {hasta}"],
+      "baja": ["{Sujeto} disminuyó entre {desde} y {hasta}", "Entre {desde} y {hasta}, disminuyó {sujeto}"],
+      "baja_siempre": ["{Sujeto} disminuyó en cada uno de los censos desde {desde}", "Censo tras censo, {sujeto} fue en descenso desde {desde}"],
+      "mitad": ["{Sujeto} se redujo a la mitad entre {desde} y {hasta}"],
+      "menos_de_la_mitad": ["{Sujeto} se redujo a menos de la mitad entre {desde} y {hasta}"]
+    }
+  },
+  "comparacion": {
+    "que_hace": "Ubica el valor del lugar respecto de los ámbitos que lo contienen (ciudad, provincia, país).",
+    "necesidad": "comparacion",
+    "casos": {
+      "unico": ["{Sujeto} es {relaciones}", "{En_lugar}, {sujeto} es {relaciones}"]
+    }
+  },
+  "posicion": {
+    "que_hace": "Ubica el valor entre los lugares del mismo tipo: los municipios de la provincia, los barrios de la ciudad.",
+    "necesidad": "posicion",
+    "casos": {
+      "maxima": ["{Sujeto} es la más alta entre {los_pares}", "Es {articulo_par} {del_ambito} con mayor proporción {de_sujeto}"],
+      "alta": ["{Sujeto} está entre las más altas de {los_pares}", "Está entre {los_pares} con mayor proporción {de_sujeto}"],
+      "intermedia": ["{Sujeto} ocupa un lugar intermedio entre {los_pares}"],
+      "baja": ["{Sujeto} está entre las más bajas de {los_pares}", "Está entre {los_pares} con menor proporción {de_sujeto}"],
+      "minima": ["{Sujeto} es la más baja entre {los_pares}", "Es {articulo_par} {del_ambito} con menor proporción {de_sujeto}"]
+    }
+  },
+  "cruce": {
+    "que_hace": "Sigue dos indicadores a la vez y describe si se acercaron, se alejaron o cambiaron de orden.",
+    "necesidad": "cruce",
+    "casos": {
+      "se_cruzaron": ["{Sujeto} superó a {sujeto_dos}"],
+      "se_acercaron": ["La distancia entre {sujeto} y {sujeto_dos} se redujo"],
+      "se_alejaron": ["La distancia entre {sujeto} y {sujeto_dos} aumentó"],
+      "paralelos": ["{Sujeto} y {sujeto_dos} mantuvieron una distancia similar"]
+    }
+  },
+  "composicion": {
+    "que_hace": "Reparte un total entre categorías y nombra la más frecuente.",
+    "necesidad": "composicion",
+    "casos": {}
+  },
+  "partes": {
+    "que_hace": "Descompone un indicador entre las localidades, los barrios o los departamentos del lugar.",
+    "necesidad": "partes",
+    "casos": {
+      "contraste_alto": ["Dentro {del_lugar} hay contrastes: en {algunas_partes}, {sujeto} es más del doble que en {otras}"],
+      "contraste_medio": ["{Sujeto} varía entre {los_partes} {del_lugar}", "Dentro {del_lugar}, {sujeto} varía según {el_parte}"],
+      "parejo": ["{Los_partes} {del_lugar} presentan proporciones similares"]
+    }
+  },
+  "poblacion_por_partes": {
+    "que_hace": "Describe cómo se reparte la población entre las partes del lugar.",
+    "necesidad": "partes",
+    "casos": {
+      "concentrada": ["Casi toda la población vive en {una_misma_parte}"],
+      "mayoritaria": ["{Una_parte} reúne a más de la mitad de la población"],
+      "repartida": ["La población se distribuye entre {varias_partes}"]
+    }
+  },
+  "tamano": {
+    "que_hace": "Presenta el lugar por su cantidad de habitantes y su orden entre los pares, o por su peso en el país.",
+    "necesidad": "tamano",
+    "casos": {
+      "primero": ["Es {articulo_par} con más habitantes {del_ambito}"],
+      "orden": ["Es {orden_par} con más habitantes {del_ambito}"],
+      "alto": ["Está entre {los_pares_simple} con más habitantes {del_ambito}"],
+      "medio": ["Por su cantidad de habitantes, ocupa un lugar intermedio entre {los_pares}"],
+      "bajo": ["Está entre {los_pares_simple} con menos habitantes {del_ambito}"],
+      "peso": ["Reúne {parte_del_pais}"],
+      "simple": ["{En_lugar} viven {escala}"]
+    }
+  },
+  "crecimiento": {
+    "que_hace": "Mide cuánto cambió una cantidad (población, hogares) entre dos censos.",
+    "necesidad": "evolucion_de_cantidad",
+    "casos": {
+      "triplico": ["Entre {desde} y {hasta}, {cantidad} creció a más del triple"],
+      "mas_del_doble": ["Entre {desde} y {hasta}, {cantidad} creció a más del doble"],
+      "duplico": ["Entre {desde} y {hasta}, {cantidad} se duplicó"],
+      "casi_duplico": ["Entre {desde} y {hasta}, {cantidad} casi se duplicó"],
+      "mas_de_la_mitad": ["Entre {desde} y {hasta}, {cantidad} creció más de la mitad"],
+      "mitad_mas": ["Entre {desde} y {hasta}, {cantidad} creció alrededor de la mitad"],
+      "crecio_un_tercio": ["Entre {desde} y {hasta}, {cantidad} creció alrededor de un tercio"],
+      "crecio": ["Entre {desde} y {hasta}, {cantidad} creció en más de una quinta parte"],
+      "crecio_poco": ["Entre {desde} y {hasta}, {cantidad} tuvo un crecimiento moderado"],
+      "estable": ["{Cantidad} se mantuvo en un nivel similar entre {desde} y {hasta}"],
+      "bajo": ["{Cantidad} disminuyó entre {desde} y {hasta}"]
+    }
+  },
+  "ritmo": {
+    "que_hace": "Compara el crecimiento de la población con el de los ámbitos que contienen al lugar.",
+    "necesidad": "comparacion",
+    "casos": {
+      "mayor": ["Creció a un ritmo mayor que el del conjunto {del_ambito_mayor}"],
+      "similar": ["Creció a un ritmo similar al del conjunto {del_ambito_mayor}"],
+      "menor": ["Creció a un ritmo menor que el del conjunto {del_ambito_mayor}"]
+    }
+  },
+  "etapas": {
+    "que_hace": "Señala entre qué censos se concentró el crecimiento de la población.",
+    "necesidad": "etapas",
+    "casos": {
+      "unico": ["El período de mayor crecimiento fue el de {desde} a {hasta}"]
+    }
+  },
+  "establecimientos": {
+    "que_hace": "Cuenta establecimientos y los ubica en el territorio.",
+    "necesidad": "establecimientos",
+    "casos": {}
+  },
+  "medida": {
+    "que_hace": "Presenta un valor único del lugar: tamaño medio del hogar, densidad, altitud, lluvia o temperatura.",
+    "necesidad": "medida",
+    "casos": {}
+  }
+}

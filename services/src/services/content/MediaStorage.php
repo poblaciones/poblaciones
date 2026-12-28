@@ -13,9 +13,11 @@ class MediaStorage
 	public const TUTORIALS = 'tutorials';
 	public const VIDEOGRAPHS = 'videographs';
 	public const PAGES = 'pages';
+	public const WORKS = 'works';
 	public const LOGOS = 'logos';
+	public const VOICE = 'voice';
 
-	private const RELATIVE_PATTERN = '#^(reels|tutorials|videographs|pages|logos)/[A-Za-z0-9_-]+\.[a-z0-9]+$#D';
+	private const RELATIVE_PATTERN = '#^(reels|tutorials|videographs|pages|works|logos|voice)/[A-Za-z0-9_-]+\.[a-z0-9]+$#D';
 
 	private string $root;
 

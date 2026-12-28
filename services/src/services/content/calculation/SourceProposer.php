@@ -43,7 +43,7 @@ class SourceProposer
 
 	private function ProposeForCategory(array $category, array $version, int $levelId, array $variables) : int
 	{
-		$previousSources = App::Db()->fetchAll("SELECT cms_variable_id, cms_factor, cms_is_complement, cms_metric_version_id
+		$previousSources = App::Db()->fetchAll("SELECT cms_variable_id, cms_factor, cms_is_complement, cms_value_label_id, cms_metric_version_id
 			FROM content_measure_category_source
 			WHERE cms_measure_category_id = ? AND cms_status = 'C' AND cms_is_excluded = 0
 			AND cms_metric_version_id = (SELECT MAX(cms_metric_version_id) FROM content_measure_category_source
@@ -53,12 +53,19 @@ class SourceProposer
 		foreach ($previousSources as $source)
 		{
 			$match = $this->FindMatch($this->Variable(intval($source['cms_variable_id'])), $variables);
+			$valueLabelId = null;
+			if ($match !== null && $source['cms_value_label_id'] !== null)
+			{
+				$valueLabelId = $this->MatchingValueLabel(intval($source['cms_value_label_id']), $match);
+				if ($valueLabelId === null)
+					$match = null;
+			}
 			if ($match !== null)
 			{
 				App::Db()->execute("INSERT IGNORE INTO content_measure_category_source (cms_measure_category_id, cms_metric_version_id,
-						cms_metric_version_level_id, cms_variable_id, cms_factor, cms_is_complement, cms_status)
-					VALUES (?, ?, ?, ?, ?, ?, 'P')", [$category['cmc_id'], $version['mvr_id'], $levelId, $match,
-					$source['cms_factor'], $source['cms_is_complement']]);
+						cms_metric_version_level_id, cms_variable_id, cms_factor, cms_is_complement, cms_status, cms_value_label_id)
+					VALUES (?, ?, ?, ?, ?, ?, 'P', ?)", [$category['cmc_id'], $version['mvr_id'], $levelId, $match,
+					$source['cms_factor'], $source['cms_is_complement'], $valueLabelId]);
 				$proposed++;
 			}
 		}
@@ -80,6 +87,13 @@ class SourceProposer
 				return intval($variable['Id']);
 		}
 		return null;
+	}
+
+	private function MatchingValueLabel(int $previousLabelId, int $variableId) : ?int
+	{
+		return App::Db()->fetchScalarIntNullable("SELECT current.vvl_id FROM variable_value_label AS previous
+			JOIN variable_value_label AS current ON current.vvl_caption = previous.vvl_caption
+			WHERE previous.vvl_id = ? AND current.vvl_variable_id = ? LIMIT 1", [$previousLabelId, $variableId]);
 	}
 
 	/** El nivel más detallado con geografía: el de ubicaciones para los conteos, el de áreas para el resto. */

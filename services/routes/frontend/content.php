@@ -66,6 +66,60 @@ App::Get('/services/content/GetRecent', function () {
 	return App::JsonImmutable($controller->GetRecent());
 });
 
+App::Get('/services/content/GetSlides', function () {
+	$controller = new services\slides\SlideService();
+	return App::Json($controller->GetDaySlides(Params::Get('next') === '1'));
+});
+
+App::Get('/services/content/GetSlide', function () {
+	$controller = new services\slides\SlideService();
+	return App::Json($controller->GetSlide(Params::GetIntMandatory('id')));
+});
+
+App::Get('/services/content/GetTimeline', function () {
+	$controller = new services\TimelineService();
+	return App::JsonImmutable($controller->GetTimeline());
+});
+
+App::Get('/services/content/GetVideographyScript', function () {
+	$controller = new services\VideographyService();
+	$response = $controller->GetScript(Params::GetIntMandatory('id'), Params::GetMandatory('topic'));
+	// La dirección con la huella del guion siempre devuelve lo mismo.
+	if ($response['Script'] !== null && Params::Get('h') === $response['Script']['huella'])
+		return App::JsonImmutable($response);
+	return App::Json($response);
+});
+
+App::Get('/services/content/GetPlaceVideographies', function () {
+	$controller = new services\VideographyService();
+	return App::Json($controller->GetPlaceVideographies(Params::GetIntMandatory('id')));
+});
+
+App::Get('/services/content/GetVideographyCovers', function () {
+	$controller = new services\VideographyService();
+	return App::Json($controller->GetCovers(Params::GetMandatory('items')));
+});
+
+App::Get('/services/content/GetDailyVideographies', function () {
+	$controller = new services\VideographyService();
+	return App::Json($controller->GetDailyCovers(date('Y-m-d')));
+});
+
+App::Get('/services/content/GetVoiceCatalog', function () {
+	$controller = new services\VideographyService();
+	return App::Json($controller->GetVoiceCatalog());
+});
+
+App::Get('/services/content/GetSuggestions', function () {
+	$controller = new services\SuggestionService();
+	return App::JsonImmutable($controller->GetSuggestions(Params::GetMandatory('p'), Params::GetIntMandatory('id')));
+});
+
+App::Get('/services/content/GetViewerQueue', function () {
+	$controller = new services\SuggestionService();
+	return App::Json($controller->GetViewerQueue(Params::GetMandatory('kind'), Params::GetIntMandatory('id')));
+});
+
 App::Get('/services/content/GetAuthor', function () {
 	$controller = new services\AuthorService();
 	return App::JsonImmutable($controller->GetAuthor(Params::GetMandatory('slug')));
@@ -115,9 +169,20 @@ App::$app->post('/services/content/RegisterUse', function () {
 	if (Context::Settings()->readonlyForMaintenance)
 		return App::Json(['Status' => 'OK']);
 	$controller = new services\UsageService();
-	$controller->RegisterVideoUse(Params::GetIntMandatory('videoId'), Params::GetMandatory('event'),
-		floatval(Params::Get('fraction', 0)));
+	$events = Params::Get('events');
+	if ($events !== null)
+		$controller->RegisterEvents($events);
+	else
+		$controller->RegisterVideoUse(Params::GetIntMandatory('videoId'), Params::GetMandatory('event'),
+			floatval(Params::Get('fraction', 0)));
 	return App::Json(['Status' => 'OK']);
+});
+
+App::$app->post('/services/content/SyncSeen', function () {
+	if ($app = Session::CheckSessionAlive())
+		return $app;
+	$controller = new services\UserViewService();
+	return App::Json($controller->Sync(Params::GetMandatory('items')));
 });
 
 // Si el servidor web publica MediaUrl, estos pedidos no llegan a PHP.

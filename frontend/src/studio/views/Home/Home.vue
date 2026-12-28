@@ -62,6 +62,9 @@ export default {
 			if (group.Key === 'calculationPending') {
 				return { path: '/places', query: { section: 'calculation' } };
 			}
+			if (group.Key === 'slideProposals') {
+				return { path: '/slides' };
+			}
 			if (group.Key === 'measureProposals') {
 				return { path: '/places', query: { section: 'measures', id: item.Id } };
 			}

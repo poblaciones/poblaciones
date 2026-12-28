@@ -12,7 +12,6 @@ use minga\framework\PublicException;
 class VideoService extends BaseService
 {
 	public const PAGE_SIZE = 24;
-	private const RELATED_LIMIT = 12;
 	private const SAME_TOPIC_LIMIT = 8;
 
 	public function GetVideo(string $slug) : array
@@ -35,7 +34,6 @@ class VideoService extends BaseService
 			if ($longVideo !== null && $longVideo['Status'] === 'P')
 				$video['LongVideo'] = $longVideo;
 		}
-		$video['Related'] = $this->Related($video);
 		$video['SameTopic'] = $this->SameTopic($video);
 		Profiling::EndTimer();
 		return $video;
@@ -48,26 +46,6 @@ class VideoService extends BaseService
 		return ['Videos' => array_slice($videos, 0, self::PAGE_SIZE), 'HasMore' => $hasMore];
 	}
 
-	/** Sugerencias: primero del mismo tipo y orientación; se completa con los demás, los más recientes antes. */
-	private function Related(array $video) : array
-	{
-		$model = new VideoModel();
-		$isVertical = intval($video['IsVertical']) === 1;
-		$candidates = array_merge(
-			$model->Published($video['TypeSlug'], null, $isVertical, 0, self::PAGE_SIZE),
-			$model->Published(null, null, $isVertical, 0, self::PAGE_SIZE),
-			$model->Published(null, null, null, 0, self::PAGE_SIZE));
-		$alreadyShown = $this->AlreadyShownIds($video);
-		$related = [];
-		foreach ($candidates as $candidate)
-		{
-			// Indexado por id: un video que entra en dos consultas figura una sola vez.
-			if (!in_array($candidate['Id'], $alreadyShown) && count($related) < self::RELATED_LIMIT)
-				$related[$candidate['Id']] = $candidate;
-		}
-		return array_values($related);
-	}
-
 	/** Cartografías y videos del primer tema del video que no estén ya en la página. */
 	private function SameTopic(array $video) : ?array
 	{
@@ -78,7 +56,7 @@ class VideoService extends BaseService
 		if ($topic === null)
 			return null;
 		$works = WorkCards::Build((new PublicWorkModel())->OfTopic(intval($topic['Id']), self::SAME_TOPIC_LIMIT));
-		$shownIds = array_merge($this->AlreadyShownIds($video), array_column($video['Related'], 'Id'));
+		$shownIds = $this->AlreadyShownIds($video);
 		$videos = [];
 		foreach ((new VideoModel())->Published(null, $topic['Slug'], null, 0, self::PAGE_SIZE) as $candidate)
 		{

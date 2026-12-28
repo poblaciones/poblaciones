@@ -1,0 +1,95 @@
+.sintesis {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #05222e;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sintesis-marco {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.sintesis-lamina {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.sintesis-controles {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 12px 10px;
+  background: linear-gradient(transparent, rgba(3, 20, 30, 0.72));
+}
+.sintesis-barra {
+  display: flex;
+  gap: 3px;
+}
+.sintesis-barra button {
+  flex-basis: 0;
+  height: 16px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  position: relative;
+}
+.sintesis-barra button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.32);
+}
+.sintesis-barra span {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff;
+}
+.sintesis-botones {
+  display: flex;
+  justify-content: space-between;
+}
+.sintesis-boton {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #ffffff;
+  cursor: pointer;
+}
+.sintesis-boton:has(span) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  border-radius: 20px;
+  padding: 8px 14px 8px 10px;
+  background: #f8b500;
+  color: #05222e;
+  font: 700 14px 'Open Sans Variable', sans-serif;
+}
+.sintesis-boton svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.sintesis-boton:focus-visible,
+.sintesis-barra button:focus-visible {
+  outline: 2px solid #f8b500;
+}

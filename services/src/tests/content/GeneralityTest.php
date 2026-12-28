@@ -13,6 +13,7 @@ class GeneralityTest extends TestCase
 
 	private const SOURCES = [
 		'services/content/*.php',
+		'services/content/slides/*.php',
 		'classes/settings/ContentSettings.php',
 		'controllers/frontend/cContent.php',
 		'controllers/frontend/cRemoteContent.php',

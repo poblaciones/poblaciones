@@ -1,16 +1,19 @@
 <template>
 	<NotFoundPage v-if="hasFailed" />
-	<div v-else-if="data" class="ct-wrap ct-section">
-		<PlaceBreadcrumb :steps="data.Breadcrumb" :edition="data.Edition" :latest-edition="latestEdition" link-last />
-		<h1>
-			{{ data.Container.Caption }}:
-			<select :value="data.LevelSlug" aria-label="Tipo de lugar" @change="chooseLevel($event.target.value)">
-				<option v-for="level in data.Levels" :key="level.Slug" :value="level.Slug">{{ level.Caption }}</option>
-			</select>
-		</h1>
-		<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
-		<DataTable :columns="columns" :rows="rows" :file-name="fileName" :source-text="sourceText" />
-		<SourceList :sources="data.Sources" />
+	<div v-else-if="data" class="ct-wrap ct-section ct-with-suggestions">
+		<div>
+			<PlaceBreadcrumb :steps="data.Breadcrumb" :edition="data.Edition" :latest-edition="latestEdition" link-last />
+			<h1>
+				{{ data.Container.Caption }}:
+				<select :value="data.LevelSlug" aria-label="Tipo de lugar" @change="chooseLevel($event.target.value)">
+					<option v-for="level in data.Levels" :key="level.Slug" :value="level.Slug">{{ level.Caption }}</option>
+				</select>
+			</h1>
+			<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
+			<DataTable :columns="columns" :rows="rows" :file-name="fileName" :source-text="sourceText" />
+			<SourceList :sources="data.Sources" />
+		</div>
+		<Suggestions page="placeList" :id="data.Container.Id" />
 	</div>
 	<p v-else class="ct-message">Cargando…</p>
 </template>
@@ -19,6 +22,7 @@
 import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
 import { placePath, placeListPath, absoluteServerUrl } from '../classes/paths';
+import Suggestions from '../components/Suggestions.vue';
 import PlaceBreadcrumb from '../components/PlaceBreadcrumb.vue';
 import EditionPicker from '../components/EditionPicker.vue';
 import DataTable from '../components/DataTable.vue';
@@ -27,7 +31,7 @@ import NotFoundPage from './NotFoundPage.vue';
 
 export default {
 	name: 'PlaceListPage',
-	components: { PlaceBreadcrumb, EditionPicker, DataTable, SourceList, NotFoundPage },
+	components: { Suggestions, PlaceBreadcrumb, EditionPicker, DataTable, SourceList, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return {
@@ -74,7 +78,7 @@ export default {
 			return this.levelCaption + ' de ' + this.data.Container.Caption + ' ' + this.data.Edition;
 		},
 		sourceText() {
-			return 'Fuente: ' + this.data.Sources.map((source) => source.Caption + '. ' + absoluteServerUrl(source.Url)).join('; ');
+			return 'Fuente: ' + this.data.Sources.map((source) => source.Citation + '. ' + absoluteServerUrl(source.Url)).join('; ');
 		}
 	},
 	created() {

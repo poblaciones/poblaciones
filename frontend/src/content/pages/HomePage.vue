@@ -1,7 +1,32 @@
 <template>
 	<div>
 		<h1 class="ct-screen-reader">Poblaciones</h1>
+		<SlideCarousel v-if="showsSlides" />
 		<CardRow v-for="collection in collections" :key="collection.code" :collection="collection" />
+
+		<section v-if="videographies.length > 0" class="ct-wrap ct-section">
+			<h2>Lugares</h2>
+			<div class="ct-videography-shelf">
+				<VideographyCard v-for="videography in videographies" :key="videography.PlaceId + videography.Topic"
+					:videography="videography" :list="videographies" />
+			</div>
+		</section>
+
+		<section v-if="timelineYears.length > 0" class="ct-wrap">
+			<div class="ct-timeline-strip">
+				<div>
+					<router-link class="ct-row-link" to="/linea-de-tiempo">
+						<h2>Línea de tiempo</h2>
+						<span>Ver más ›</span>
+					</router-link>
+					<p>Qué datos hay para cada año.</p>
+				</div>
+				<div class="ct-timeline-strip-years">
+					<router-link v-for="(year, position) in timelineYears" :key="year" :to="'/linea-de-tiempo?anio=' + year"
+						:style="{ background: colorOfAccess(position) }">{{ year }}</router-link>
+				</div>
+			</div>
+		</section>
 
 		<section v-if="latestNews.length > 0" class="ct-wrap ct-section">
 			<router-link class="ct-row-link" to="/novedades">
@@ -19,14 +44,27 @@
 import site from '../classes/site';
 import Api from '../classes/Api';
 import { describeCollection } from '../classes/collections';
+import { paletteOf } from '../classes/palette';
+import { highlightedYears } from '../classes/timeline';
 import CardRow from '../components/CardRow.vue';
 import NewsItem from '../components/NewsItem.vue';
+import VideographyCard from '../components/VideographyCard.vue';
+import SlideCarousel from '../components/slides/SlideCarousel.vue';
+
+const TIMELINE_ACCESSES = 6;
+const ACCESS_PALETTES = ['amarillo', 'celeste', 'verde', 'lila', 'durazno', 'turquesa'];
 
 export default {
 	name: 'HomePage',
-	components: { CardRow, NewsItem },
+	components: { CardRow, NewsItem, SlideCarousel, VideographyCard },
 	data() {
-		return { latestNews: [] };
+		return {
+			latestNews: [],
+			videographies: [],
+			timelineYears: [],
+			// En pantallas angostas las láminas no se muestran ni se piden.
+			showsSlides: !window.matchMedia('(max-width: 860px)').matches
+		};
 	},
 	computed: {
 		collections() {
@@ -40,6 +78,17 @@ export default {
 		Api.getNews().then((news) => {
 			this.latestNews = news.slice(0, 4);
 		});
+		Api.getDailyVideographies().then((result) => {
+			this.videographies = result.Covers;
+		});
+		Api.getTimeline().then((timeline) => {
+			this.timelineYears = highlightedYears(timeline, TIMELINE_ACCESSES);
+		});
+	},
+	methods: {
+		colorOfAccess(position) {
+			return paletteOf(ACCESS_PALETTES[position % ACCESS_PALETTES.length]).claro;
+		}
 	}
 };
 </script>

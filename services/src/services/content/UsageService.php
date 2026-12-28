@@ -16,6 +16,54 @@ class UsageService extends BaseService
 	// Fracción del archivo que se descargó sin haberse contado todavía.
 	public const EVENT_BYTES = 'bytes';
 
+	private const MAX_EVENTS = 100;
+	private const MAX_TEXT_LENGTH = 120;
+	// Datos que se guardan de cada tipo de suceso. Lo que no figura se descarta.
+	private const FIELDS = [
+		'page' => ['page', 'path'],
+		'place' => ['id', 'edition'],
+		'slideShown' => ['id'],
+		'slideClick' => ['id'],
+		'search' => ['q', 'found', 'origin'],
+		'map' => ['from'],
+		'videography' => ['place', 'topic', 'event'],
+	];
+
+	public function RegisterEvents(string $eventsJson) : string
+	{
+		if (Session::IsMegaUser())
+			return self::OK;
+		$events = json_decode($eventsJson, true);
+		if (!is_array($events) || count($events) > self::MAX_EVENTS)
+			throw new PublicException('La lista de sucesos no es válida.');
+		foreach ($events as $event)
+		{
+			$type = self::TypeOf($event);
+			ContentStatistics::Append($type, self::Clean($type, $event));
+		}
+		return self::OK;
+	}
+
+	private static function TypeOf(mixed $event) : string
+	{
+		if (!is_array($event) || !isset($event['t']) || !is_string($event['t']) || !array_key_exists($event['t'], self::FIELDS))
+			throw new PublicException('Suceso desconocido.');
+		return $event['t'];
+	}
+
+	public static function Clean(string $type, array $event) : array
+	{
+		$ret = [];
+		foreach (self::FIELDS[$type] as $field)
+		{
+			$value = '';
+			if (isset($event[$field]) && is_scalar($event[$field]))
+				$value = mb_substr(trim((string) $event[$field]), 0, self::MAX_TEXT_LENGTH);
+			$ret[$field] = $value;
+		}
+		return $ret;
+	}
+
 	public function RegisterVideoUse(int $videoId, string $event, float $fraction) : string
 	{
 		// No se cuentan los administradores: revisar contenidos no es uso del sitio.

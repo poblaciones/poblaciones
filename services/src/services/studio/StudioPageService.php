@@ -125,7 +125,8 @@ class StudioPageService extends BaseService
 		if ($slug === '')
 			throw new PublicException('No se pudo armar la dirección a partir del título.');
 
-		if ($page->getType() === self::TYPE_TEXT && ContentRoutes::Resolve($slug) !== 'textPage')
+		// La institucional tiene ruta propia, pero es una página de texto como las demás.
+		if ($page->getType() === self::TYPE_TEXT && !in_array(ContentRoutes::Resolve($slug), ['textPage', 'institutional'], true))
 			throw new PublicException('La dirección «' . $slug . '» está reservada por el sitio.');
 
 		$duplicates = App::Db()->fetchScalarInt("SELECT COUNT(*) FROM content_page WHERE cpa_type = ? AND cpa_slug = ? AND cpa_id <> ?",

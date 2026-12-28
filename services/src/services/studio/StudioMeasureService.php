@@ -186,27 +186,40 @@ class StudioMeasureService extends BaseService
 	/** Reemplaza las variables de una casilla de la cuadrícula. Lo que guarda una persona queda confirmado. */
 	public function UpdateSources(int $categoryId, int $versionId, array $terms) : string
 	{
+		$filters = $this->ValueFilters($categoryId, $versionId);
 		App::Db()->execute("DELETE FROM content_measure_category_source
 			WHERE cms_measure_category_id = ? AND cms_metric_version_id = ?", [$categoryId, $versionId]);
 		foreach ($terms as $term)
-			$this->InsertSource($categoryId, $versionId, $term);
+			$this->InsertSource($categoryId, $versionId, $term, $filters);
 		$this->DeleteValues("cmc_id = ?", $categoryId, $versionId);
 		PendingCalculations::MarkVersion($versionId);
 		ContentHistory::MarkContentChanged();
 		return self::OK;
 	}
 
-	private function InsertSource(int $categoryId, int $versionId, array $term) : void
+	/** La pantalla no edita el filtro por categoría de un conteo: se conserva el que tenía cada variable. */
+	private function ValueFilters(int $categoryId, int $versionId) : array
+	{
+		$rows = App::Db()->fetchAll("SELECT cms_variable_id, cms_value_label_id FROM content_measure_category_source
+			WHERE cms_measure_category_id = ? AND cms_metric_version_id = ?", [$categoryId, $versionId]);
+		return array_column($rows, 'cms_value_label_id', 'cms_variable_id');
+	}
+
+	private function InsertSource(int $categoryId, int $versionId, array $term, array $filters) : void
 	{
 		$levelId = App::Db()->fetchScalarIntNullable("SELECT mvl_id FROM variable
 			JOIN metric_version_level ON mvl_id = mvv_metric_version_level_id
 			WHERE mvv_id = ? AND mvl_metric_version_id = ?", [intval($term['VariableId']), $versionId]);
 		if ($levelId === null)
 			throw new PublicException('La variable no pertenece a esa edición.');
+		$variableId = intval($term['VariableId']);
+		$valueLabelId = null;
+		if (isset($filters[$variableId]))
+			$valueLabelId = $filters[$variableId];
 		App::Db()->execute("INSERT INTO content_measure_category_source (cms_measure_category_id, cms_metric_version_id,
-				cms_metric_version_level_id, cms_variable_id, cms_factor, cms_is_complement, cms_status)
-			VALUES (?, ?, ?, ?, ?, ?, 'C')", [$categoryId, $versionId, $levelId, intval($term['VariableId']),
-			intval($term['Factor']), intval((bool) $term['IsComplement'])]);
+				cms_metric_version_level_id, cms_variable_id, cms_factor, cms_is_complement, cms_status, cms_value_label_id)
+			VALUES (?, ?, ?, ?, ?, ?, 'C', ?)", [$categoryId, $versionId, $levelId, $variableId,
+			intval($term['Factor']), intval((bool) $term['IsComplement']), $valueLabelId]);
 	}
 
 	public function ConfirmProposals(int $measureId) : string

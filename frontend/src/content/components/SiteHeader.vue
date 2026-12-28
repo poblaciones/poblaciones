@@ -2,7 +2,7 @@
 	<header class="ct-header">
 		<div class="ct-header-inner">
 			<router-link class="ct-brand" to="/" aria-label="Poblaciones, inicio">
-				<img v-if="logoAddress" :src="logoAddress" alt="">
+				<img v-if="logoAddress" :src="logoAddress" alt="Poblaciones">
 				<template v-else>POBLACIONES</template>
 			</router-link>
 			<SearchBox />

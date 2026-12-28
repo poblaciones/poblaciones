@@ -29,12 +29,12 @@ Db.prototype.GetSummary = function () {
 	return get('GetSummary', {}, 'obtener el resumen de contenidos');
 };
 
-Db.prototype.GetVideoUsage = function (month) {
+Db.prototype.GetStatistics = function (month) {
 	const args = {};
 	if (month) {
 		args.month = month;
 	}
-	return get('GetVideoUsage', args, 'obtener las estadísticas');
+	return get('GetStatistics', args, 'obtener las estadísticas');
 };
 
 Db.prototype.GetHistory = function (table, id) {
@@ -237,4 +237,128 @@ Db.prototype.SearchPlacesToCheck = function (text) {
 
 Db.prototype.CheckPlace = function (itemId) {
 	return get('CheckPlace', { id: itemId }, 'comprobar el lugar');
+};
+
+Db.prototype.GetSlides = function (status) {
+	return get('GetSlides', { status: status }, 'obtener las láminas');
+};
+
+Db.prototype.ApproveSlides = function (slideIds) {
+	return post('ApproveSlides', { ids: JSON.stringify(slideIds) }, 'aprobar las láminas');
+};
+
+Db.prototype.RejectSlide = function (rejection) {
+	return post('RejectSlide', rejection, 'rechazar la lámina');
+};
+
+Db.prototype.UpdateSlideText = function (change) {
+	return post('UpdateSlideText', change, 'guardar la frase');
+};
+
+Db.prototype.CreateManualSlide = function (slide) {
+	return post('CreateManualSlide', slide, 'crear la lámina');
+};
+
+Db.prototype.GetVariableText = function (variableId) {
+	return get('GetVariableText', { variableId: variableId }, 'obtener el texto de la variable');
+};
+
+Db.prototype.SaveVariableText = function (change) {
+	return post('SaveVariableText', { variableId: change.variableId, text: JSON.stringify(change.text) }, 'guardar el texto');
+};
+
+Db.prototype.GetSlideTargets = function () {
+	return get('GetSlideTargets', {}, 'obtener las cartografías');
+};
+
+Db.prototype.ProposeSlides = function (target) {
+	return post('ProposeSlides', target, 'proponer las láminas');
+};
+
+Db.prototype.GetSlideCalendar = function () {
+	return get('GetSlideCalendar', {}, 'obtener el calendario');
+};
+
+Db.prototype.FixSlide = function (entry) {
+	return post('FixSlide', entry, 'fijar la lámina');
+};
+
+Db.prototype.ClearSlideDay = function (date) {
+	return post('ClearSlideDay', { date: date }, 'sortear el día');
+};
+
+Db.prototype.GetVideographyOverview = function () {
+	return get('GetVideographyOverview', {}, 'obtener el estado de las videografías');
+};
+
+Db.prototype.ImportVideographyDefinitions = function () {
+	return post('ImportVideographyDefinitions', {}, 'cargar las definiciones iniciales');
+};
+
+Db.prototype.ImportVideographyProposals = function () {
+	return post('ImportVideographyProposals', {}, 'incorporar los textos propuestos');
+};
+
+Db.prototype.GetVideographyTexts = function () {
+	return get('GetVideographyTexts', {}, 'obtener los textos');
+};
+
+Db.prototype.UpdateVideographyText = function (change) {
+	return post('UpdateVideographyText', { id: change.id, text: change.text }, 'guardar el texto');
+};
+
+Db.prototype.ProposeVideographyText = function (change) {
+	return post('ProposeVideographyText', { id: change.id, text: change.text }, 'guardar la propuesta');
+};
+
+Db.prototype.SetVideographyTextStatus = function (change) {
+	return post('SetVideographyTextStatus', { ids: JSON.stringify(change.ids), status: change.status }, 'cambiar el estado');
+};
+
+Db.prototype.GetVideographyIndicators = function () {
+	return get('GetVideographyIndicators', {}, 'obtener los indicadores');
+};
+
+Db.prototype.UpdateVideographyIndicator = function (change) {
+	return post('UpdateVideographyIndicator', { id: change.id, fields: JSON.stringify(change.fields) }, 'guardar el indicador');
+};
+
+Db.prototype.GetVideographyLevels = function () {
+	return get('GetVideographyLevels', {}, 'obtener los niveles');
+};
+
+Db.prototype.UpdateVideographyLevel = function (change) {
+	return post('UpdateVideographyLevel', { id: change.id, fields: JSON.stringify(change.fields) }, 'guardar el nivel');
+};
+
+Db.prototype.GetVideographyTemplates = function () {
+	return get('GetVideographyTemplates', {}, 'obtener las plantillas');
+};
+
+Db.prototype.SetVideographyTemplateEnabled = function (change) {
+	return post('SetVideographyTemplateEnabled', { id: change.id, enabled: Number(change.enabled) }, 'cambiar la plantilla');
+};
+
+Db.prototype.SetVideographyStyleEnabled = function (change) {
+	return post('SetVideographyStyleEnabled', { id: change.id, enabled: Number(change.enabled) }, 'cambiar el estilo');
+};
+
+Db.prototype.SearchVideographyPlaces = function (text) {
+	return get('SearchVideographyPlaces', { q: text }, 'buscar el lugar');
+};
+
+Db.prototype.PreviewVideography = function (args) {
+	return get('PreviewVideography', args, 'componer la videografía');
+};
+
+Db.prototype.RedoVideography = function (args) {
+	return post('RedoVideography', args, 'rehacer la videografía');
+};
+
+Db.prototype.RecalculateVideographies = function (report, apply) {
+	const args = { apply: Number(apply) };
+	if (report) {
+		args.report = JSON.stringify(report);
+	}
+	return post('RecalculateVideographies', args, 'recalcular las videografías');
 };

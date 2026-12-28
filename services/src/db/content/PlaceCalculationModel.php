@@ -85,7 +85,7 @@ class PlaceCalculationModel
 	{
 		return App::Db()->fetchAll("SELECT cms_measure_category_id AS CategoryId, cme_id AS MeasureId, cme_key AS MeasureKey,
 				cme_kind AS Kind, mvr_caption AS Edition, cms_metric_version_id AS VersionId, cms_metric_version_level_id AS LevelId,
-				cms_variable_id AS VariableId, cms_factor AS Factor, cms_is_complement AS IsComplement,
+				cms_variable_id AS VariableId, cms_factor AS Factor, cms_is_complement AS IsComplement, cms_value_label_id AS ValueLabelId,
 				dat_table AS DatasetTable, dat_type AS DatasetType
 			FROM content_measure_category_source
 			JOIN content_measure_category ON cmc_id = cms_measure_category_id
@@ -99,31 +99,50 @@ class PlaceCalculationModel
 	}
 
 	/**
-	 * Suma las variables de un dataset para todos los ítems de un recorte a la vez.
-	 * Sin recorte se suma el dataset completo: es el total del país.
+	 * Suma, en una sola lectura del dataset, los datos de varios grupos para todos los ítems de unos recortes.
+	 * Sin recortes se suma el dataset completo (total del país). Cada fila trae, por cada grupo n: Value_n,
+	 * Total_n, Elements_n, Area_n y Population_n. Con Elements_n en 0 el ítem no tiene ese dato.
 	 */
-	public function Aggregate(string $datasetTable, array $terms, ?array $regionIds) : array
+	public function Aggregate(string $datasetTable, array $groups, ?array $regionIds) : array
 	{
-		$values = [];
-		$first = intval($terms[0]['VariableId']);
-		foreach ($terms as $term)
-		{
-			$values[] = intval($term['Factor']) . " * IFNULL(sna_" . intval($term['VariableId']) . "_value, 0)";
-		}
-		$select = "SUM(" . implode(' + ', $values) . ") AS Value, SUM(sna_{$first}_total) AS Total, COUNT(*) AS Elements";
 		$table = $this->SnapshotTable($datasetTable);
-
 		if ($regionIds === null)
 		{
-			return App::Db()->fetchAll("SELECT 0 AS ItemId, $select, SUM(sna_area_m2) AS Area, NULL AS Population
-				FROM $table WHERE sna_{$first}_total IS NOT NULL HAVING COUNT(*) > 0");
+			$columns = $this->AggregateColumns($groups, 'sna_area_m2', 'NULL');
+			return App::Db()->fetchAll("SELECT 0 AS ItemId, $columns FROM $table");
 		}
-		return App::Db()->fetchAll("SELECT cgv_clipping_region_item_id AS ItemId, $select, SUM(cgv_area_m2) AS Area,
-				SUM(cgv_population) AS Population
+		$columns = $this->AggregateColumns($groups, 'cgv_area_m2', 'cgv_population');
+		return App::Db()->fetchAll("SELECT cgv_clipping_region_item_id AS ItemId, $columns
 			FROM $table
 			JOIN snapshot_clipping_region_item_geography_item ON cgv_geography_item_id = sna_geography_item_id
-			WHERE cgv_clipping_region_id IN (" . PlaceModel::Marks($regionIds) . ") AND sna_{$first}_total IS NOT NULL
+			WHERE cgv_clipping_region_id IN (" . PlaceModel::Marks($regionIds) . ")
 			GROUP BY cgv_clipping_region_item_id", $regionIds);
+	}
+
+	private function AggregateColumns(array $groups, string $areaColumn, string $populationColumn) : string
+	{
+		$columns = [];
+		foreach ($groups as $position => $group)
+		{
+			$values = [];
+			foreach ($group['Terms'] as $term)
+				$values[] = intval($term['Factor']) . " * IFNULL(sna_" . intval($term['VariableId']) . "_value, 0)";
+			$total = "sna_" . intval($group['Terms'][0]['VariableId']) . "_total";
+			$present = "$total IS NOT NULL" . $this->ValueLabelFilter($group['Terms'][0]);
+			$columns[] = "SUM(IF($present, " . implode(' + ', $values) . ", NULL)) AS Value_$position";
+			$columns[] = "SUM(IF($present, $total, NULL)) AS Total_$position";
+			$columns[] = "SUM($present) AS Elements_$position";
+			$columns[] = "SUM(IF($present, $areaColumn, NULL)) AS Area_$position";
+			$columns[] = "SUM(IF($present, $populationColumn, NULL)) AS Population_$position";
+		}
+		return implode(', ', $columns);
+	}
+
+	private function ValueLabelFilter(array $term) : string
+	{
+		if (!isset($term['ValueLabelId']))
+			return '';
+		return ' AND sna_' . intval($term['VariableId']) . '_value_label_id = ' . intval($term['ValueLabelId']);
 	}
 
 	private function SnapshotTable(string $datasetTable) : string
@@ -134,20 +153,41 @@ class PlaceCalculationModel
 	}
 
 	/**
+	 * Deja en dos temporales las filas que leen SharedPopulation e ItemPopulations. Sin geografías superiores
+	 * (cgv_level < 1), que repiten cada provincia en todos sus ítems. Dos: MySQL 5.7 no cruza una temporal consigo misma.
+	 */
+	public function CreatePopulationTables() : void
+	{
+		$regionIds = [0];
+		foreach ($this->EnabledLevels() as $level)
+		{
+			if (intval($level['IsCountry']) === 0)
+				$regionIds = array_merge($regionIds, $this->RegionIdsOfBoundary($level['BoundaryId']));
+		}
+		App::Db()->execute("DROP TEMPORARY TABLE IF EXISTS tmp_content_container, tmp_content_member");
+		App::Db()->execute("CREATE TEMPORARY TABLE tmp_content_container (KEY (region_id), KEY (geography_item_id)) ENGINE=MyISAM
+			SELECT cgv_clipping_region_id AS region_id, cgv_clipping_region_item_id AS item_id,
+				cgv_geography_item_id AS geography_item_id, cgv_geography_id AS geography_id, cgv_population AS population
+			FROM snapshot_clipping_region_item_geography_item
+			WHERE cgv_clipping_region_id IN (" . PlaceModel::Marks($regionIds) . ") AND cgv_level >= 1", $regionIds);
+		App::Db()->execute("CREATE TEMPORARY TABLE tmp_content_member (KEY (region_id), KEY (geography_item_id, region_id))
+			ENGINE=MyISAM SELECT * FROM tmp_content_container");
+	}
+
+	/**
 	 * Población que comparten los ítems de unos recortes con los de otros. Cada censo es una geografía
 	 * distinta: se toma la mayor de ellas, sin sumarlas.
 	 */
 	public function SharedPopulation(array $containerRegionIds, array $memberRegionIds) : array
 	{
 		return App::Db()->fetchAll("SELECT GroupItemId, MemberItemId, MAX(Shared) AS Shared FROM (
-				SELECT container.cgv_clipping_region_item_id AS GroupItemId, member.cgv_clipping_region_item_id AS MemberItemId,
-					member.cgv_geography_id, SUM(member.cgv_population) AS Shared
-				FROM snapshot_clipping_region_item_geography_item AS container
-				JOIN snapshot_clipping_region_item_geography_item AS member
-					ON member.cgv_geography_item_id = container.cgv_geography_item_id
-				WHERE container.cgv_clipping_region_id IN (" . PlaceModel::Marks($containerRegionIds) . ")
-					AND member.cgv_clipping_region_id IN (" . PlaceModel::Marks($memberRegionIds) . ")
-				GROUP BY container.cgv_clipping_region_item_id, member.cgv_clipping_region_item_id, member.cgv_geography_id) AS by_geography
+				SELECT container.item_id AS GroupItemId, member.item_id AS MemberItemId,
+					member.geography_id, SUM(member.population) AS Shared
+				FROM tmp_content_container AS container
+				JOIN tmp_content_member AS member ON member.geography_item_id = container.geography_item_id
+				WHERE container.region_id IN (" . PlaceModel::Marks($containerRegionIds) . ")
+					AND member.region_id IN (" . PlaceModel::Marks($memberRegionIds) . ")
+				GROUP BY container.item_id, member.item_id, member.geography_id) AS by_geography
 			GROUP BY GroupItemId, MemberItemId", array_merge($containerRegionIds, $memberRegionIds));
 	}
 
@@ -155,10 +195,10 @@ class PlaceCalculationModel
 	public function ItemPopulations(array $regionIds) : array
 	{
 		return App::Db()->fetchAll("SELECT ItemId, MAX(Population) AS Population FROM (
-				SELECT cgv_clipping_region_item_id AS ItemId, cgv_geography_id, SUM(cgv_population) AS Population
-				FROM snapshot_clipping_region_item_geography_item
-				WHERE cgv_clipping_region_id IN (" . PlaceModel::Marks($regionIds) . ")
-				GROUP BY cgv_clipping_region_item_id, cgv_geography_id) AS by_geography
+				SELECT item_id AS ItemId, geography_id, SUM(population) AS Population
+				FROM tmp_content_member
+				WHERE region_id IN (" . PlaceModel::Marks($regionIds) . ")
+				GROUP BY item_id, geography_id) AS by_geography
 			GROUP BY ItemId", $regionIds);
 	}
 }

@@ -23,7 +23,7 @@ class HomeService extends BaseService
 		}
 		foreach ($model->RecentBoundaries(self::RECENT_COUNT) as $boundary)
 			$items[] = ['Type' => 'boundary', 'Id' => intval($boundary['Id']), 'Caption' => $boundary['Caption'],
-				'OnlineSince' => $boundary['OnlineSince'], 'Cover' => null, 'HasImage' => false, 'Topic' => null, 'Period' => null];
+				'OnlineSince' => $boundary['OnlineSince'], 'Cover' => null, 'HasImage' => false, 'Image' => null, 'Topic' => null, 'Period' => null];
 		usort($items, fn ($a, $b) => strcmp((string) $b['OnlineSince'], (string) $a['OnlineSince']));
 		Profiling::EndTimer();
 		return array_slice($items, 0, self::RECENT_COUNT);

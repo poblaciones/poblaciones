@@ -2,9 +2,14 @@
 
 namespace helena\services\backoffice;
 
+use helena\db\content\VideographyDefinitionsModel;
+use helena\db\content\VideographyScriptModel;
+use helena\services\content\videographies\Regeneration;
+use helena\services\content\videographies\VideographyStore;
 use helena\services\common\BaseService;
 use helena\services\content\ContentInvalidation;
 use helena\services\content\calculation\PlaceCalculation;
+use helena\services\content\slides\SlideProposer;
 use helena\services\content\calculation\PlaceFinisher;
 use helena\services\content\calculation\SourceProposer;
 use helena\classes\VersionUpdater;
@@ -190,6 +195,12 @@ class PublishService extends BaseService
 			$this->state->NextSlice();
 		}
 		if ($this->state->Slice() >= count($tasks))
+			$this->FinishContent($workId, $tasks);
+	}
+
+	private function FinishContent($workId, array $tasks)
+	{
+		if (!$this->state->Get('contentValuesDone', false))
 		{
 			if (count($tasks) > 0)
 			{
@@ -197,8 +208,37 @@ class PublishService extends BaseService
 				(new PlaceFinisher())->Finish();
 				VersionUpdater::Increment('CONTENT_PLACES');
 			}
-			$this->state->NextStep('Listo');
+			(new SlideProposer())->ProposeForWork(PublishDataTables::Shardified($workId));
+			$this->state->Set('contentValuesDone', true);
 		}
+		if ($this->StepUpdateVideographies())
+			$this->state->NextStep('Listo');
+	}
+
+	/** Primero simula: si cambian demasiadas videografías de un tema, queda pendiente de confirmación.
+	 *  Avanza de a tramos y devuelve si terminó. */
+	private function StepUpdateVideographies() : bool
+	{
+		if (!(new VideographyDefinitionsModel())->HasDefinitions())
+			return true;
+		$apply = $this->state->Get('videographyApply', false);
+		$report = $this->state->Get('videographyReport', Regeneration::EmptyReport());
+		$report = (new Regeneration(new VideographyStore()))->RunBatch($report, $apply);
+		if (!$report['done'])
+		{
+			$this->state->Set('videographyReport', $report);
+			return false;
+		}
+		if ($apply)
+			return true;
+		if (Regeneration::NeedsConfirmation($report))
+		{
+			(new VideographyScriptModel())->SetPendingReview(VideographyStore::Json($report));
+			return true;
+		}
+		$this->state->Set('videographyApply', true);
+		$this->state->Set('videographyReport', Regeneration::EmptyReport());
+		return false;
 	}
 
 	private function AppendPublicLink($workId, $publicUrl)

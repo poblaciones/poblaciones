@@ -1,0 +1,59 @@
+{
+  "_ayuda": "Recursos visuales por necesidad. El cliente implementa todos los «bloque» (cliente/sintesis/escenas.jsx). Entre los que cumplen sus condiciones se sortea uno, sin repetir los ya usados en la misma síntesis mientras quede otro disponible. «peso»: probabilidad relativa. «requiere»: condición sobre los datos de la ficha.",
+  "proporcion": [
+    {"recurso": "siluetas", "bloque": "repetidas", "peso": 3, "descripcion": "Diez casas o personas, con las que corresponden pintadas."},
+    {"recurso": "cien_casillas", "bloque": "cien", "peso": 2, "descripcion": "Cuadrícula de cien casillas."},
+    {"recurso": "anillo", "bloque": "anillo", "peso": 2, "descripcion": "Anillo de dos partes con la cifra en el centro."},
+    {"recurso": "cifra", "bloque": "cifra", "peso": 1, "descripcion": "Ícono y cifra grande con su base de cálculo."}
+  ],
+  "evolucion_de_proporcion": [
+    {"recurso": "linea", "bloque": "linea", "peso": 3, "requiere": {"censos": 3}, "descripcion": "Línea con área, censo por censo."},
+    {"recurso": "columnas", "bloque": "columnas", "peso": 3, "requiere": {"censos": 3}, "descripcion": "Una columna por censo, con la última resaltada."},
+    {"recurso": "antes_y_despues", "bloque": "antes_y_despues", "peso": 2, "descripcion": "Dos años frente a frente, con una flecha."}
+  ],
+  "evolucion_de_cantidad": [
+    {"recurso": "columnas", "bloque": "columnas", "peso": 3, "requiere": {"censos": 3}, "descripcion": "Una columna por censo."},
+    {"recurso": "linea", "bloque": "linea", "peso": 2, "requiere": {"censos": 3}, "descripcion": "Línea con área desde cero."},
+    {"recurso": "antes_y_despues", "bloque": "antes_y_despues", "peso": 2, "descripcion": "Dos años frente a frente."},
+    {"recurso": "superficies", "bloque": "superficies", "peso": 1, "requiere": {"razon_minima": 1.6}, "descripcion": "Dos cuadrados a escala."}
+  ],
+  "comparacion": [
+    {"recurso": "regla", "bloque": "regla", "peso": 3, "descripcion": "Los tres ámbitos sobre una regla de cero a cien."},
+    {"recurso": "barras", "bloque": "barras", "peso": 2, "descripcion": "Barras horizontales."},
+    {"recurso": "columnas", "bloque": "columnas", "peso": 1, "descripcion": "Columnas."}
+  ],
+  "posicion": [
+    {"recurso": "nube_de_pares", "bloque": "posicion", "peso": 1, "descripcion": "Un punto por cada lugar del mismo tipo, con el propio señalado."}
+  ],
+  "cruce": [
+    {"recurso": "dos_lineas", "bloque": "linea", "peso": 1, "descripcion": "Dos líneas, censo por censo."}
+  ],
+  "composicion": [
+    {"recurso": "columna_apilada", "bloque": "apilada", "peso": 3, "descripcion": "Una columna dividida, con cada parte rotulada."},
+    {"recurso": "anillo", "bloque": "anillo", "peso": 2, "descripcion": "Anillo de partes con la principal en el centro."},
+    {"recurso": "barras", "bloque": "barras", "peso": 1, "descripcion": "Barras horizontales con ícono."}
+  ],
+  "partes": [
+    {"recurso": "mapa_de_partes", "bloque": "rotulos_del_mapa", "peso": 3, "requiere": {"partes_minimas": 3}, "descripcion": "Mapa del lugar con sus partes pintadas según el valor, y rótulos en las que se señalan."},
+    {"recurso": "barras", "bloque": "barras", "peso": 1, "descripcion": "Barras de las partes principales."}
+  ],
+  "tamano": [
+    {"recurso": "mapa_y_ficha", "bloque": "ficha", "peso": 1, "descripcion": "El lugar en su provincia o en el país, con una ficha de población."}
+  ],
+  "etapas": [
+    {"recurso": "columnas", "bloque": "columnas", "peso": 1, "descripcion": "Crecimiento de cada período, con el mayor resaltado."}
+  ],
+  "establecimientos": [
+    {"recurso": "puntos_en_el_mapa", "bloque": "ficha", "peso": 1, "descripcion": "Ubicación real de los establecimientos sobre el contorno del lugar."}
+  ],
+  "medida": [
+    {"recurso": "cifra", "bloque": "cifra", "peso": 1, "descripcion": "Ícono y cifra grande."}
+  ],
+  "estilos": {
+    "color": ["petroleo", "noche", "selva", "indigo", "laguna", "ocaso"],
+    "titulos": ["pincel", "placa", "etiqueta"],
+    "paleta": ["celeste_verde", "celeste_lila", "verde_lila", "lila_rosa", "verde_durazno"],
+    "portada": ["contorno", "mapa", "emblema", "bandas"],
+    "musica": ["Motivator", "Nonstop", "Funky Chunk", "Newer Wave", "Brightly Fancy"]
+  }
+}

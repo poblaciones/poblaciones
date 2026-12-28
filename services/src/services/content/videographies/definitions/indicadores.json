@@ -1,0 +1,1016 @@
+{
+ "_ayuda": "Indicadores de proporción. «numerador» y «denominador» suman variables de las bases censales; con «-» adelante, restan. «titulo»: rótulo de la escena cuando el nombre es largo. «voz»: cómo se nombra al hablar. «cambio_minimo»: puntos de diferencia por debajo de los cuales un cambio no se presenta como tal. «sensible»: no se ubica en posiciones entre lugares ni se desagrega por barrio o localidad. «series_excluidas»: censos que no son comparables con los siguientes (ver pruebas/revisar_series.py). «destacar»: qué extremo se nombra al ubicar al lugar entre sus pares; el otro, que señalaría una carencia, no se dice. «id» es el del catálogo de Poblaciones.",
+ "ninez": {
+  "tema": "poblacion",
+  "id": 8501,
+  "nombre": "Población de 0 a 17 años",
+  "corto": "0 a 17 años",
+  "base": "personas",
+  "unidad": "personas",
+  "icono": "baby",
+  "silueta": "persona",
+  "numerador": [
+   "p_a17"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "personas",
+   "singular": "tiene menos de 18 años",
+   "plural": "tienen menos de 18 años",
+   "sujeto": "la proporción de niñas, niños y adolescentes"
+  },
+  "medida": "edades|0 a 17"
+ },
+ "jovenes": {
+  "tema": "poblacion",
+  "id": 12301,
+  "nombre": "Población de 18 a 29 años",
+  "corto": "18 a 29 años",
+  "base": "personas",
+  "unidad": "personas",
+  "icono": "users",
+  "silueta": "persona",
+  "numerador": [
+   "p_18a29"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "cambio_minimo": 2,
+  "voz": {
+   "unidad": "personas",
+   "singular": "tiene entre 18 y 29 años",
+   "plural": "tienen entre 18 y 29 años",
+   "sujeto": "la proporción de jóvenes de 18 a 29 años"
+  },
+  "medida": "edades|18 a 29"
+ },
+ "adultos_55": {
+  "tema": "poblacion",
+  "id": 12301,
+  "nombre": "Población de 55 años y más",
+  "corto": "55 años y más",
+  "base": "personas",
+  "unidad": "personas",
+  "icono": "user",
+  "silueta": "persona",
+  "numerador": [
+   "p_55a69",
+   "p_70a"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "cambio_minimo": 2,
+  "voz": {
+   "unidad": "personas",
+   "singular": "tiene 55 años o más",
+   "plural": "tienen 55 años o más",
+   "sujeto": "la proporción de personas de 55 años y más"
+  },
+  "medida": "mayores_55"
+ },
+ "mayores_70": {
+  "tema": "poblacion",
+  "id": 12301,
+  "nombre": "Población de 70 años y más",
+  "titulo": "De 70 años y más",
+  "base": "personas",
+  "unidad": "personas",
+  "icono": "user",
+  "silueta": "persona",
+  "numerador": [
+   "p_70a"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "cambio_minimo": 1.2,
+  "voz": {
+   "unidad": "personas",
+   "singular": "tiene 70 años o más",
+   "plural": "tienen 70 años o más",
+   "sujeto": "la proporción de personas de 70 años y más"
+  },
+  "medida": "edades|70 y más"
+ },
+ "mujeres_70": {
+  "tema": "poblacion",
+  "id": 9501,
+  "nombre": "Mujeres entre las personas de 70 años y más",
+  "titulo": "Mujeres de 70 y más",
+  "base": "personas de 70 años y más",
+  "unidad": "personas",
+  "icono": "users",
+  "silueta": "persona",
+  "numerador": [
+   "m_70a"
+  ],
+  "denominador": [
+   "p_70a"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "personas",
+   "singular": "es mujer",
+   "plural": "son mujeres",
+   "sujeto": "la proporción de mujeres entre las personas de 70 años y más"
+  },
+  "medida": null
+ },
+ "solas": {
+  "tema": "hogares",
+  "id": 494601,
+  "nombre": "Hogares de una persona",
+  "corto": "Una persona",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "user",
+  "silueta": "casa",
+  "numerador": [
+   "h_estructura_7"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "es de una persona sola",
+   "plural": "son de una persona sola",
+   "sujeto": "la proporción de hogares de una persona sola"
+  },
+  "medida": "solas"
+ },
+ "parejas_con_hijos": {
+  "tema": "hogares",
+  "id": 494601,
+  "nombre": "Parejas con hijos",
+  "corto": "Parejas con hijos",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "users-round",
+  "silueta": "casa",
+  "numerador": [
+   "h_estructura_2"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "es de una pareja con hijos",
+   "plural": "son de parejas con hijos",
+   "sujeto": "la proporción de hogares de parejas con hijos"
+  },
+  "medida": "parejas_con_hijos"
+ },
+ "parejas_solas": {
+  "tema": "hogares",
+  "id": 494601,
+  "nombre": "Parejas sin hijos",
+  "corto": "Parejas sin hijos",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "users",
+  "silueta": "casa",
+  "numerador": [
+   "h_estructura_1"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 2,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "es de una pareja sin hijos en el hogar",
+   "plural": "son de parejas sin hijos en el hogar",
+   "sujeto": "la proporción de hogares de parejas sin hijos en el hogar"
+  },
+  "medida": "parejas_solas"
+ },
+ "monoparentales": {
+  "tema": "hogares",
+  "id": 494601,
+  "nombre": "Hogares monoparentales",
+  "corto": "Monoparentales",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "baby",
+  "silueta": "casa",
+  "numerador": [
+   "h_estructura_3"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 2,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "es monoparental",
+   "plural": "son monoparentales",
+   "sujeto": "la proporción de hogares monoparentales"
+  },
+  "medida": "monoparentales"
+ },
+ "jefatura_femenina": {
+  "tema": "hogares",
+  "id": 6501,
+  "nombre": "Hogares con jefatura femenina",
+  "titulo": "Jefatura femenina",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "user",
+  "silueta": "casa",
+  "numerador": [
+   "h_jefe_mujer"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tiene jefatura femenina",
+   "plural": "tienen jefatura femenina",
+   "sujeto": "la proporción de hogares con jefatura femenina"
+  },
+  "medida": "jefatura_femenina"
+ },
+ "cinco_o_mas": {
+  "tema": "hogares",
+  "id": 494701,
+  "nombre": "Hogares de cinco personas o más",
+  "titulo": "Hogares numerosos",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "users-round",
+  "silueta": "casa",
+  "numerador": [
+   "h_tamanio_5_o_mas"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tiene cinco integrantes o más",
+   "plural": "tienen cinco integrantes o más",
+   "sujeto": "la proporción de hogares de cinco integrantes o más"
+  },
+  "medida": "cinco_o_mas"
+ },
+ "propietarios": {
+  "tema": "vivienda",
+  "id": 6401,
+  "nombre": "Hogares propietarios",
+  "corto": "Propietarios",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "key-round",
+  "silueta": "casa",
+  "numerador": [
+   "h_propietarios"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "series_excluidas": [
+   "1991"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "es propietario de la vivienda",
+   "plural": "son propietarios de la vivienda",
+   "sujeto": "la proporción de hogares propietarios"
+  },
+  "medida": "tenencia|Propietarios"
+ },
+ "inquilinos": {
+  "tema": "vivienda",
+  "id": 6401,
+  "nombre": "Hogares inquilinos",
+  "corto": "Inquilinos",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "file-text",
+  "silueta": "casa",
+  "numerador": [
+   "h_inquilinos"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "series_excluidas": [
+   "1991"
+  ],
+  "cambio_minimo": 2.5,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "alquila la vivienda",
+   "plural": "alquilan la vivienda",
+   "sujeto": "la proporción de hogares inquilinos"
+  },
+  "medida": "tenencia|Inquilinos"
+ },
+ "agua": {
+  "tema": "vivienda",
+  "destacar": "altos",
+  "id": 6301,
+  "nombre": "Agua de red",
+  "corto": "Agua de red",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "droplet",
+  "silueta": "casa",
+  "numerador": [
+   "h_total",
+   "-h_agua_red"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tiene agua de red",
+   "plural": "tienen agua de red",
+   "sujeto": "la proporción de hogares con agua de red"
+  },
+  "medida": "agua"
+ },
+ "cloaca": {
+  "tema": "vivienda",
+  "series_excluidas": [
+   "1991"
+  ],
+  "destacar": "altos",
+  "id": 3701,
+  "nombre": "Cloaca",
+  "corto": "Cloaca",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "waves",
+  "silueta": "casa",
+  "numerador": [
+   "h_total",
+   "-h_cloaca"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tiene cloaca",
+   "plural": "tienen cloaca",
+   "sujeto": "la proporción de hogares con cloaca"
+  },
+  "medida": "cloaca"
+ },
+ "gas": {
+  "tema": "vivienda",
+  "destacar": "altos",
+  "id": 6201,
+  "nombre": "Gas de red",
+  "corto": "Gas de red",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "flame",
+  "silueta": "casa",
+  "numerador": [
+   "h_total",
+   "-h_combustible"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tiene gas de red",
+   "plural": "tienen gas de red",
+   "sujeto": "la proporción de hogares con gas de red"
+  },
+  "medida": "gas"
+ },
+ "hacinamiento": {
+  "tema": "vivienda",
+  "id": 6801,
+  "nombre": "Más de dos personas por cuarto",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "bed",
+  "silueta": "casa",
+  "numerador": [
+   "h_hacinamiento"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 3,
+  "sensible": true,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tiene más de dos personas por cuarto",
+   "plural": "tienen más de dos personas por cuarto",
+   "sujeto": "la proporción de hogares con más de dos personas por cuarto"
+  },
+  "medida": "hacinamiento"
+ },
+ "computadora": {
+  "tema": "vivienda",
+  "destacar": "altos",
+  "id": 6601,
+  "nombre": "Hogares con computadora",
+  "titulo": "Computadora",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "laptop",
+  "silueta": "casa",
+  "numerador": [
+   "h_computadora"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tiene computadora",
+   "plural": "tienen computadora",
+   "sujeto": "la proporción de hogares con computadora"
+  },
+  "medida": "computadora"
+ },
+ "alumbrado": {
+  "tema": "vivienda",
+  "destacar": "altos",
+  "id": 137101,
+  "nombre": "Alumbrado público",
+  "corto": "Alumbrado público",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "lightbulb",
+  "silueta": "casa",
+  "numerador": [
+   "e_alumbrado"
+  ],
+  "denominador": [
+   "e_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tenía alumbrado público en la cuadra",
+   "plural": "tenían alumbrado público en la cuadra",
+   "sujeto": "la proporción de hogares con alumbrado público en la cuadra"
+  },
+  "medida": "alumbrado"
+ },
+ "pavimento": {
+  "tema": "vivienda",
+  "destacar": "altos",
+  "id": 137401,
+  "nombre": "Cuadra pavimentada",
+  "corto": "Pavimento",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "road",
+  "silueta": "casa",
+  "numerador": [
+   "e_pavimento"
+  ],
+  "denominador": [
+   "e_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tenía al menos una cuadra pavimentada",
+   "plural": "tenían al menos una cuadra pavimentada",
+   "sujeto": "la proporción de hogares con al menos una cuadra pavimentada"
+  },
+  "medida": "pavimento"
+ },
+ "transporte": {
+  "tema": "vivienda",
+  "destacar": "altos",
+  "id": 137201,
+  "nombre": "Transporte público a menos de 300 metros",
+  "corto": "Transporte a 300 m",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "bus",
+  "silueta": "casa",
+  "numerador": [
+   "e_transporte"
+  ],
+  "denominador": [
+   "e_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tenía transporte público a menos de 300 metros",
+   "plural": "tenían transporte público a menos de 300 metros",
+   "sujeto": "la proporción de hogares con transporte público a menos de 300 metros"
+  },
+  "medida": "transporte"
+ },
+ "residuos": {
+  "tema": "vivienda",
+  "destacar": "altos",
+  "id": 137301,
+  "nombre": "Recolección regular de residuos",
+  "corto": "Recolección",
+  "base": "hogares",
+  "unidad": "hogares",
+  "icono": "truck",
+  "silueta": "casa",
+  "numerador": [
+   "e_residuos"
+  ],
+  "denominador": [
+   "e_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "hogares",
+   "singular": "tenía recolección regular de residuos",
+   "plural": "tenían recolección regular de residuos",
+   "sujeto": "la proporción de hogares con recolección regular de residuos"
+  },
+  "medida": "residuos"
+ },
+ "secundaria": {
+  "tema": "educacion",
+  "destacar": "altos",
+  "id": 8701,
+  "nombre": "Secundaria completa o más",
+  "titulo": "Secundaria completa",
+  "base": "personas de 18 años y más",
+  "unidad": "personas",
+  "icono": "graduation-cap",
+  "silueta": "persona",
+  "numerador": [
+   "p18a_secundaria"
+  ],
+  "denominador": [
+   "p_18a"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "personas adultas",
+   "singular": "completó la secundaria",
+   "plural": "completaron la secundaria",
+   "sujeto": "la proporción de personas adultas con secundaria completa"
+  },
+  "medida": "secundaria"
+ },
+ "universitaria": {
+  "tema": "educacion",
+  "destacar": "altos",
+  "id": 8701,
+  "nombre": "Título universitario",
+  "base": "personas de 18 años y más",
+  "unidad": "personas",
+  "icono": "scroll-text",
+  "silueta": "persona",
+  "numerador": [
+   "p18a_universitaria"
+  ],
+  "denominador": [
+   "p_18a"
+  ],
+  "cambio_minimo": 1.5,
+  "voz": {
+   "unidad": "personas adultas",
+   "singular": "tiene título universitario",
+   "plural": "tienen título universitario",
+   "sujeto": "la proporción de personas adultas con título universitario"
+  },
+  "medida": "universitaria"
+ },
+ "inicial": {
+  "tema": "educacion",
+  "series_excluidas": [
+   "1991"
+  ],
+  "destacar": "altos",
+  "id": 8601,
+  "nombre": "Asistencia de 4 y 5 años",
+  "titulo": "El jardín",
+  "base": "niñas y niños de 4 y 5 años",
+  "unidad": "niñas y niños",
+  "icono": "blocks",
+  "silueta": "nino",
+  "numerador": [
+   "p4a5_asiste"
+  ],
+  "denominador": [
+   "p_4a5"
+  ],
+  "cambio_minimo": 5,
+  "voz": {
+   "unidad": "niñas y niños de 4 y 5 años",
+   "singular": "asiste al jardín",
+   "plural": "asisten al jardín",
+   "sujeto": "la proporción de niñas y niños de 4 y 5 años que asisten al jardín"
+  },
+  "medida": "asistencia_inicial"
+ },
+ "adolescentes": {
+  "tema": "educacion",
+  "destacar": "altos",
+  "id": 8601,
+  "nombre": "Asistencia de 13 a 17 años",
+  "titulo": "De 13 a 17 años",
+  "base": "adolescentes de 13 a 17 años sin secundaria completa",
+  "unidad": "adolescentes sin secundaria completa",
+  "icono": "book-open",
+  "silueta": "nino",
+  "numerador": [
+   "p1317_asiste"
+  ],
+  "denominador": [
+   "p1317_sin_secundaria"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "adolescentes de 13 a 17 años",
+   "singular": "asiste a la escuela",
+   "plural": "asisten a la escuela",
+   "sujeto": "la proporción de adolescentes que asisten a la escuela"
+  },
+  "medida": "adolescentes"
+ },
+ "empleo": {
+  "tema": "trabajo",
+  "destacar": "altos",
+  "id": 328801,
+  "nombre": "Tasa de empleo",
+  "base": "personas de 14 años y más",
+  "unidad": "personas",
+  "icono": "briefcase",
+  "silueta": "persona",
+  "numerador": [
+   "t_ocupados"
+  ],
+  "denominador": [
+   "t_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "personas de 14 años y más",
+   "singular": "tiene trabajo",
+   "plural": "tienen trabajo",
+   "sujeto": "la proporción de personas con trabajo"
+  },
+  "medida": "empleo"
+ },
+ "actividad": {
+  "tema": "trabajo",
+  "destacar": "altos",
+  "id": 328601,
+  "nombre": "Tasa de actividad",
+  "base": "personas de 14 años y más",
+  "unidad": "personas",
+  "icono": "briefcase",
+  "silueta": "persona",
+  "numerador": [
+   "t_activos"
+  ],
+  "denominador": [
+   "t_total"
+  ],
+  "cambio_minimo": 4,
+  "voz": {
+   "unidad": "personas de 14 años y más",
+   "singular": "trabaja o busca trabajo",
+   "plural": "trabajan o buscan trabajo",
+   "sujeto": "la proporción de personas que trabajan o buscan trabajo"
+  },
+  "medida": "actividad"
+ },
+ "desocupacion": {
+  "tema": "trabajo",
+  "id": 328701,
+  "nombre": "Tasa de desocupación",
+  "base": "personas activas",
+  "unidad": "personas",
+  "icono": "search",
+  "silueta": "persona",
+  "numerador": [
+   "t_desocupados"
+  ],
+  "denominador": [
+   "t_activos"
+  ],
+  "cambio_minimo": 3,
+  "sensible": true,
+  "voz": {
+   "unidad": "personas activas",
+   "singular": "buscaba trabajo",
+   "plural": "buscaban trabajo",
+   "sujeto": "la tasa de desocupación"
+  },
+  "medida": "desocupacion"
+ },
+ "jubilacion": {
+  "tema": "trabajo",
+  "destacar": "altos",
+  "id": 137601,
+  "nombre": "Jubilación o pensión, 65 años y más",
+  "corto": "Jubilación o pensión",
+  "titulo": "Jubilación y pensión",
+  "base": "personas de 65 años y más",
+  "unidad": "personas",
+  "icono": "hand-coins",
+  "silueta": "persona",
+  "numerador": [
+   "p65_jubilacion_o_pension"
+  ],
+  "denominador": [
+   "p65_total"
+  ],
+  "cambio_minimo": 2,
+  "minimo": 300,
+  "voz": {
+   "unidad": "personas de 65 años y más",
+   "singular": "percibe jubilación o pensión",
+   "plural": "perciben jubilación o pensión",
+   "sujeto": "la proporción de personas de 65 años y más con jubilación o pensión"
+  },
+  "medida": "jubilacion",
+  "base_de": "mayores_65"
+ },
+ "cobertura": {
+  "tema": "salud",
+  "destacar": "altos",
+  "id": 137701,
+  "nombre": "Obra social o prepaga",
+  "corto": "Obra social o prepaga",
+  "base": "personas",
+  "unidad": "personas",
+  "icono": "shield",
+  "silueta": "persona",
+  "numerador": [
+   "p_cobertura_123"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "personas",
+   "singular": "tiene obra social o prepaga",
+   "plural": "tienen obra social o prepaga",
+   "sujeto": "la proporción de personas con obra social o prepaga"
+  },
+  "medida": "cobertura"
+ },
+ "solo_publica": {
+  "tema": "salud",
+  "destacar": "bajos",
+  "id": 137701,
+  "nombre": "Cobertura del sistema público",
+  "corto": "Solo sistema público",
+  "base": "personas",
+  "unidad": "personas",
+  "icono": "hospital",
+  "silueta": "persona",
+  "numerador": [
+   "p_cobertura_5"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "cambio_minimo": 3,
+  "voz": {
+   "unidad": "personas",
+   "singular": "cuenta solo con el sistema público de salud",
+   "plural": "cuentan solo con el sistema público de salud",
+   "sujeto": "la proporción de personas que cuentan solo con el sistema público de salud"
+  },
+  "medida": "solo_publica"
+ },
+ "adultos_30_54": {
+  "auxiliar": true,
+  "nombre": "30 a 54 años",
+  "base": "personas",
+  "icono": "users",
+  "numerador": [
+   "p_30a54"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "medida": "edades|30 a 54"
+ },
+ "otros_hogares": {
+  "auxiliar": true,
+  "nombre": "Otros hogares",
+  "base": "hogares",
+  "icono": "users",
+  "numerador": [
+   "h_estructura_4",
+   "h_estructura_5",
+   "h_estructura_6"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "medida": "otros_hogares"
+ },
+ "otra_tenencia": {
+  "auxiliar": true,
+  "nombre": "Otras formas",
+  "base": "hogares",
+  "icono": "handshake",
+  "numerador": [
+   "h_ni_propietarios_ni_inquilinos"
+  ],
+  "denominador": [
+   "h_total"
+  ],
+  "medida": "tenencia|Otra situación"
+ },
+ "ocupados": {
+  "auxiliar": true,
+  "nombre": "Con trabajo",
+  "base": "personas de 14 años y más",
+  "icono": "briefcase",
+  "numerador": [
+   "t_ocupados"
+  ],
+  "denominador": [
+   "t_total"
+  ],
+  "medida": "empleo"
+ },
+ "desocupados": {
+  "auxiliar": true,
+  "nombre": "Buscan trabajo",
+  "base": "personas de 14 años y más",
+  "icono": "search",
+  "numerador": [
+   "t_desocupados"
+  ],
+  "denominador": [
+   "t_total"
+  ],
+  "medida": "desocupados"
+ },
+ "inactivos": {
+  "auxiliar": true,
+  "nombre": "Estudio, jubilación y otras tareas",
+  "base": "personas de 14 años y más",
+  "icono": "book-open",
+  "numerador": [
+   "t_inactivos"
+  ],
+  "denominador": [
+   "t_total"
+  ],
+  "medida": "inactivos"
+ },
+ "ocupados_18_29": {
+  "auxiliar": true,
+  "nombre": "18 a 29 años",
+  "base": "personas con trabajo",
+  "icono": "users",
+  "numerador": [
+   "t_ocupados_18_29"
+  ],
+  "denominador": [
+   "t_ocupados"
+  ],
+  "medida": "ocupados_por_edad|18 a 29",
+  "base_de": "ocupados"
+ },
+ "ocupados_30_49": {
+  "auxiliar": true,
+  "nombre": "30 a 49 años",
+  "base": "personas con trabajo",
+  "icono": "users",
+  "numerador": [
+   "t_ocupados_30_49"
+  ],
+  "denominador": [
+   "t_ocupados"
+  ],
+  "medida": "ocupados_por_edad|30 a 49",
+  "base_de": "ocupados"
+ },
+ "ocupados_50_64": {
+  "auxiliar": true,
+  "nombre": "50 a 64 años",
+  "base": "personas con trabajo",
+  "icono": "users",
+  "numerador": [
+   "t_ocupados_50_64"
+  ],
+  "denominador": [
+   "t_ocupados"
+  ],
+  "medida": "ocupados_por_edad|50 a 64",
+  "base_de": "ocupados"
+ },
+ "ocupados_65": {
+  "auxiliar": true,
+  "nombre": "65 años y más",
+  "base": "personas con trabajo",
+  "icono": "user",
+  "numerador": [
+   "t_ocupados_65"
+  ],
+  "denominador": [
+   "t_ocupados"
+  ],
+  "medida": "ocupados_por_edad|65 y más",
+  "base_de": "ocupados"
+ },
+ "planes_estatales": {
+  "auxiliar": true,
+  "nombre": "Programas o planes estatales",
+  "corto": "Planes estatales",
+  "base": "personas",
+  "icono": "hand-helping",
+  "numerador": [
+   "p_cobertura_4"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "medida": "planes_estatales"
+ },
+ "escuelas_estatales": {
+  "auxiliar": true,
+  "nombre": "Estatales",
+  "base": "escuelas",
+  "icono": "school",
+  "numerador": [
+   "c_escuelas_estatales"
+  ],
+  "denominador": [
+   "c_escuelas"
+  ],
+  "medida": null,
+  "calculo": {
+   "cantidad": [
+    "primarias_estatales",
+    "secundarias_estatales"
+   ],
+   "base": [
+    "primarias",
+    "secundarias"
+   ],
+   "complemento": false
+  }
+ },
+ "escuelas_privadas": {
+  "auxiliar": true,
+  "nombre": "Privadas",
+  "base": "escuelas",
+  "icono": "school",
+  "numerador": [
+   "c_escuelas_privadas"
+  ],
+  "denominador": [
+   "c_escuelas"
+  ],
+  "medida": null,
+  "calculo": {
+   "cantidad": [
+    "primarias_estatales",
+    "secundarias_estatales"
+   ],
+   "base": [
+    "primarias",
+    "secundarias"
+   ],
+   "complemento": true
+  }
+ },
+ "mayores_65": {
+  "nombre": "Población de 65 años y más",
+  "base": "personas",
+  "unidad": "personas",
+  "icono": "users",
+  "numerador": [
+   "p65_total"
+  ],
+  "denominador": [
+   "p_total"
+  ],
+  "auxiliar": true,
+  "medida": "mayores_65"
+ }
+}

@@ -31,7 +31,7 @@
 			<DataTable :key="boundary.VersionId" :columns="columns" :rows="rows" :file-name="boundary.Caption" :source-text="sourceText" />
 			<section v-if="boundary.MetadataId" class="ct-sources">
 				<h2>Fuentes</h2>
-				<p>{{ boundary.SourceCaption }}.
+				<p>{{ boundary.Citation }}.
 					<a :href="address(boundary.Url)" target="_blank" rel="noopener">{{ address(boundary.Url) }}</a></p>
 				<ul>
 					<li><a :href="metadataPdf" target="_blank" rel="noopener">Metadatos (PDF)</a></li>
@@ -48,6 +48,7 @@
 <script>
 import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
+import { markSeen } from '../classes/seen';
 import { absoluteServerUrl } from '../classes/paths';
 import DataTable from '../components/DataTable.vue';
 import PageCrumbs from '../components/PageCrumbs.vue';
@@ -106,7 +107,7 @@ export default {
 			});
 		},
 		sourceText() {
-			return 'Fuente: ' + this.boundary.SourceCaption + '. ' + absoluteServerUrl(this.boundary.Url);
+			return 'Fuente: ' + this.boundary.Citation + '. ' + absoluteServerUrl(this.boundary.Url);
 		}
 	},
 	created() {
@@ -115,6 +116,7 @@ export default {
 	methods: {
 		load(versionId) {
 			Api.getBoundary(this.boundaryId, versionId).then((boundary) => {
+				markSeen('boundary/' + this.boundaryId);
 				this.boundary = boundary;
 			}).catch((error) => {
 				this.hasFailed = true;

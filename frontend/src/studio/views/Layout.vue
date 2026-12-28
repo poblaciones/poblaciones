@@ -39,6 +39,14 @@
 							<places v-if="isPath('/places')"></places>
 						</md-tab>
 
+						<md-tab class="transparentTab" id="slides-tab" to="/slides" :md-active="isPath('/slides')" md-label="Láminas">
+							<slides v-if="isPath('/slides')"></slides>
+						</md-tab>
+
+						<md-tab class="transparentTab" id="videographies-tab" to="/videographies" :md-active="isPath('/videographies')" md-label="Videografías">
+							<videographies v-if="isPath('/videographies')"></videographies>
+						</md-tab>
+
 						<md-tab class="transparentTab" id="statistics-tab" to="/statistics" :md-active="isPath('/statistics')" md-label="Estadísticas">
 							<statistics v-if="isPath('/statistics')"></statistics>
 						</md-tab>
@@ -58,6 +66,8 @@
 	import Redirects from './Links/Redirects';
 	import Statistics from './Statistics/Statistics';
 	import Places from './Places/Places';
+	import Slides from './Slides/Slides';
+	import Videographies from './Videographies/Videographies';
 
 	export default {
 		name: 'Layout',
@@ -69,7 +79,9 @@
 			Links,
 			Redirects,
 			Statistics,
-			Places
+			Places,
+			Slides,
+			Videographies
 		},
 		computed: {
 			isAdmin() {

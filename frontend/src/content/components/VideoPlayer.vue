@@ -9,8 +9,7 @@
 import site from '../classes/site';
 import Api from '../classes/Api';
 import { createUsageTracker } from '../classes/usage';
-
-const MUTED_KEY = 'contentMuted';
+import { markSeen, isSoundMuted, saveSoundPreference } from '../classes/seen';
 
 export default {
 	name: 'VideoPlayer',
@@ -28,14 +27,19 @@ export default {
 	},
 	mounted() {
 		this.tracker = createUsageTracker(this.video.Id,
-			(id, event, fraction) => Api.registerUse(id, event, fraction),
+			(id, event, fraction) => {
+				if (event === 'half') {
+					markSeen('video/' + id);
+				}
+				Api.registerUse(id, event, fraction);
+			},
 			(id, event, fraction) => Api.registerUseOnExit(id, event, fraction));
 		this.onPageHide = () => this.tracker.close(true);
 		window.addEventListener('pagehide', this.onPageHide);
 
 		this.isForcedMute = false;
 		const player = this.$refs.video;
-		player.muted = localStorage.getItem(MUTED_KEY) === '1';
+		player.muted = isSoundMuted();
 		player.src = site.media.url(this.video.File, this.video.FileVersion);
 		if (this.autoplay) {
 			this.play();
@@ -90,7 +94,9 @@ export default {
 				return;
 			}
 			this.isForcedMute = false;
-			localStorage.setItem(MUTED_KEY, String(Number(isMuted)));
+			if (isMuted !== isSoundMuted()) {
+				saveSoundPreference(isMuted);
+			}
 		},
 		useFallbackSource() {
 			const player = this.$refs.video;

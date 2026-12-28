@@ -19,80 +19,83 @@
 				<div v-if="work.Video" class="ct-work-video">
 					<VideoCard :video="work.Video" />
 				</div>
-				<img v-else-if="work.HasImage" class="ct-work-image" :src="imageAddress" alt="">
+				<img v-else-if="imageAddress" class="ct-work-image" :src="imageAddress" alt="">
 			</div>
 		</div>
 
-		<div class="ct-wrap ct-section">
-			<section v-if="work.Metrics.length > 0">
-				<h2>Indicadores</h2>
-				<div class="ct-indicators">
-					<button v-for="metric in work.Metrics" :key="metric.Id" type="button" class="ct-indicator"
-						:class="{ 'ct-current': metric.Id === metricId }" :aria-pressed="String(metric.Id === metricId)" @click="choose(metric.Id)">
-						<CountryMap :shapes="shapes" :values="mapValues[metric.Id]" :colors="mapColors" />
-						<span>
-							<strong v-if="headlines[metric.Id]">{{ headlines[metric.Id].value }}</strong>
-							{{ metric.Name }}
-							<small v-if="headlines[metric.Id]">{{ headlines[metric.Id].edition }}</small>
-						</span>
-					</button>
-				</div>
+		<div class="ct-wrap ct-section ct-with-suggestions">
+			<div>
+				<section v-if="work.Metrics.length > 0">
+					<h2>Indicadores</h2>
+					<div class="ct-indicators">
+						<button v-for="metric in work.Metrics" :key="metric.Id" type="button" class="ct-indicator"
+							:class="{ 'ct-current': metric.Id === metricId }" :aria-pressed="String(metric.Id === metricId)" @click="choose(metric.Id)">
+							<CountryMap :shapes="shapes" :values="mapValues[metric.Id]" :colors="mapColors" />
+							<span>
+								<strong v-if="headlines[metric.Id]">{{ headlines[metric.Id].value }}</strong>
+								{{ metric.Name }}
+								<small v-if="headlines[metric.Id]">{{ headlines[metric.Id].edition }}</small>
+							</span>
+						</button>
+					</div>
 
-				<div v-if="indicator">
-					<h3>{{ indicator.Caption }}</h3>
-					<nav v-if="indicator.Editions.length > 1" class="ct-pills" aria-label="Edición">
-						<button v-for="edition in indicator.Editions" :key="edition.VersionId" type="button" class="ct-pill"
-							:class="{ 'ct-current': edition.VersionId === indicator.VersionId }" @click="load({ version: edition.VersionId })">{{ edition.Caption }}</button>
-					</nav>
-					<label v-if="indicator.Variables.length > 1" class="ct-field">Variable
-						<select :value="indicator.VariableId" @change="load({ version: indicator.VersionId, variable: $event.target.value })">
-							<option v-for="variable in indicator.Variables" :key="variable.Id" :value="variable.Id">{{ variable.Caption }}</option>
-						</select>
-					</label>
-					<template v-if="indicator.Table">
-						<div class="ct-summaries">
-							<div v-if="total" class="ct-summary-card">
-								<h4>Total país</h4>
-								<p v-for="(item, index) in total" :key="index"><strong>{{ item.value }}</strong> {{ item.label }}</p>
+					<div v-if="indicator" class="ct-indicator-data">
+						<h3>{{ indicator.Caption }}</h3>
+						<nav v-if="indicator.Editions.length > 1" class="ct-pills" aria-label="Edición">
+							<button v-for="edition in indicator.Editions" :key="edition.VersionId" type="button" class="ct-pill"
+								:class="{ 'ct-current': edition.VersionId === indicator.VersionId }" @click="load({ version: edition.VersionId })">{{ edition.Caption }}</button>
+						</nav>
+						<label v-if="indicator.Variables.length > 1" class="ct-field">Variable
+							<select :value="indicator.VariableId" @change="load({ version: indicator.VersionId, variable: $event.target.value })">
+								<option v-for="variable in indicator.Variables" :key="variable.Id" :value="variable.Id">{{ variable.Caption }}</option>
+							</select>
+						</label>
+						<template v-if="indicator.Table">
+							<div class="ct-summaries">
+								<div v-if="total" class="ct-summary-card">
+									<h4>Total país</h4>
+									<p v-for="(item, index) in total" :key="index"><strong>{{ item.value }}</strong> {{ item.label }}</p>
+								</div>
+								<div v-if="extremes" class="ct-summary-card">
+									<h4>{{ indicator.Table.LevelCaptionPlural }}</h4>
+									<p v-for="(item, index) in extremes" :key="index"><strong>{{ item.value }}</strong> {{ item.label }}</p>
+								</div>
 							</div>
-							<div v-if="extremes" class="ct-summary-card">
-								<h4>{{ indicator.Table.LevelCaptionPlural }}</h4>
-								<p v-for="(item, index) in extremes" :key="index"><strong>{{ item.value }}</strong> {{ item.label }}</p>
-							</div>
-						</div>
-						<DataTable :key="tableKey" :columns="columns" :rows="rows" :total="totalCells" :file-name="indicator.Caption"
-							:source-text="sourceText" />
-					</template>
-					<p v-else class="ct-soft">Este indicador no tiene datos desagregados para esta tabla.</p>
-					<p>Fuente: <router-link :to="'/cartografia/' + indicator.Source.Id">{{ indicator.Source.Caption }}</router-link>.
-						<a :href="address(indicator.Source.Url)" target="_blank" rel="noopener">{{ address(indicator.Source.Url) }}</a></p>
-					<p class="ct-actions">
-						<a class="ct-button ct-light" :href="address(indicator.MapUrl)" target="_blank" rel="noopener">Ver el indicador en el mapa</a>
-					</p>
-				</div>
-				<p v-else class="ct-soft">Cargando…</p>
-			</section>
+							<DataTable :key="tableKey" :columns="columns" :rows="rows" :total="totalCells" :file-name="indicator.Caption"
+								:source-text="sourceText" />
+						</template>
+						<p v-else class="ct-soft">Este indicador no tiene datos desagregados para esta tabla.</p>
+						<p>Fuente: {{ indicator.Source.Citation }}.
+							<a :href="address(indicator.Source.Url)" target="_blank" rel="noopener">{{ address(indicator.Source.Url) }}</a></p>
+						<p class="ct-actions">
+							<a class="ct-button ct-light" :href="address(indicator.MapUrl)" target="_blank" rel="noopener">Ver el indicador en el mapa</a>
+						</p>
+					</div>
+					<DataLoading v-else class="ct-indicator-data" />
+				</section>
 
-			<section class="ct-work-data">
-				<!-- eslint-disable-next-line vue/no-v-html -->
-				<div v-if="work.LongAbstract" class="ct-rich" v-html="work.LongAbstract"></div>
-				<dl>
-					<template v-for="item in facts">
-						<dt :key="item.label">{{ item.label }}</dt>
-						<!-- eslint-disable-next-line vue/no-v-html -->
-						<dd v-if="item.isHtml" :key="item.label + 'value'" class="ct-rich" v-html="item.value"></dd>
-						<dd v-else :key="item.label + 'value'">{{ item.value }}</dd>
-					</template>
-				</dl>
-				<creativeCommons v-if="work.License" :license="work.License" />
-				<ul>
-					<li><a :href="metadataPdf" target="_blank" rel="noopener">Metadatos (PDF)</a></li>
-					<li v-for="file in work.Files" :key="file.Id"><a :href="fileAddress(file)" target="_blank" rel="noopener">{{ file.Caption }}</a></li>
-				</ul>
-				<h3>Cómo citar</h3>
-				<!-- eslint-disable-next-line vue/no-v-html -->
-				<p v-html="citation"></p>
-			</section>
+				<section class="ct-work-data">
+					<!-- eslint-disable-next-line vue/no-v-html -->
+					<div v-if="work.LongAbstract" class="ct-rich" v-html="work.LongAbstract"></div>
+					<dl>
+						<template v-for="item in facts">
+							<dt :key="item.label">{{ item.label }}</dt>
+							<!-- eslint-disable-next-line vue/no-v-html -->
+							<dd v-if="item.isHtml" :key="item.label + 'value'" class="ct-rich" v-html="item.value"></dd>
+							<dd v-else :key="item.label + 'value'">{{ item.value }}</dd>
+						</template>
+					</dl>
+					<creativeCommons v-if="work.License" :license="work.License" />
+					<ul>
+						<li><a :href="metadataPdf" target="_blank" rel="noopener">Metadatos (PDF)</a></li>
+						<li v-for="file in work.Files" :key="file.Id"><a :href="fileAddress(file)" target="_blank" rel="noopener">{{ file.Caption }}</a></li>
+					</ul>
+					<h3>Cómo citar</h3>
+					<!-- eslint-disable-next-line vue/no-v-html -->
+					<p v-html="citation"></p>
+				</section>
+			</div>
+			<Suggestions page="work" :id="work.Id" />
 		</div>
 	</div>
 	<p v-else class="ct-message">Cargando…</p>
@@ -104,13 +107,16 @@ import str from '@/common/framework/str';
 import site from '../classes/site';
 import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
+import { markSeen } from '../classes/seen';
 import { paletteOf } from '../classes/palette';
 import { absoluteServerUrl } from '../classes/paths';
 import { tableColumns, tableCells, totalSummary, extremesSummary } from '../classes/workTable';
+import Suggestions from '../components/Suggestions.vue';
 import VideoCard from '../components/VideoCard.vue';
 import CountryMap from '../components/CountryMap.vue';
 import PageCrumbs from '../components/PageCrumbs.vue';
 import DataTable from '../components/DataTable.vue';
+import DataLoading from '../components/DataLoading.vue';
 import creativeCommons from '@/map/components/controls/creativeCommons';
 import NotFoundPage from './NotFoundPage.vue';
 
@@ -119,7 +125,7 @@ const MAPS_LOADED_AHEAD = 8;
 
 export default {
 	name: 'WorkPage',
-	components: { VideoCard, CountryMap, DataTable, PageCrumbs, creativeCommons, NotFoundPage },
+	components: { Suggestions, VideoCard, CountryMap, DataTable, DataLoading, PageCrumbs, creativeCommons, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return {
@@ -144,7 +150,13 @@ export default {
 			return window.host + this.work.MapUrl + '/';
 		},
 		imageAddress() {
-			return window.host + '/services/works/GetWorkImage?w=' + this.work.Id;
+			if (this.work.Image) {
+				return site.media.url(this.work.Image);
+			}
+			if (this.work.HasImage) {
+				return window.host + '/services/works/GetWorkImage?w=' + this.work.Id;
+			}
+			return null;
 		},
 		mapColors() {
 			const palette = paletteOf('celeste');
@@ -174,7 +186,7 @@ export default {
 			return extremesSummary(this.indicator.Table);
 		},
 		sourceText() {
-			return 'Fuente: ' + this.indicator.Source.Caption + '. ' + absoluteServerUrl(this.indicator.Source.Url);
+			return 'Fuente: ' + this.indicator.Source.Citation + '. ' + absoluteServerUrl(this.indicator.Source.Url);
 		},
 		facts() {
 			const facts = [
@@ -196,6 +208,7 @@ export default {
 	created() {
 		Api.getWork(this.workId).then((work) => {
 			this.work = work;
+			markSeen('work/' + work.Id);
 			if (work.Metrics.length > 0) {
 				this.choose(work.Metrics[0].Id);
 				this.loadMaps();
