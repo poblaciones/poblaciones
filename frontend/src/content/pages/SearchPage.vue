@@ -6,11 +6,13 @@
 		<template v-else>
 			<section v-if="result.Places.length > 0">
 				<h2>Lugares</h2>
-				<ul class="ct-plain-list">
-					<li v-for="place in result.Places" :key="place.Id">
-						<router-link :to="'/lugar/' + place.Id">{{ place.Caption }}</router-link> <span class="ct-soft">{{ place.Description }}</span>
-					</li>
-				</ul>
+				<ShowMore v-slot="{ visible }" :key="'places-' + text" :items="result.Places">
+					<ul class="ct-plain-list">
+						<li v-for="place in visible" :key="place.Id">
+							<router-link :to="'/lugar/' + place.Id">{{ place.Caption }}</router-link> <span class="ct-soft">{{ place.Description }}</span>
+						</li>
+					</ul>
+				</ShowMore>
 			</section>
 			<section v-if="result.People.length > 0">
 				<h2>Autores e instituciones</h2>
@@ -30,11 +32,13 @@
 			<PlaceVideographies v-if="result.Places.length > 0" :key="result.Places[0].Id" :place-id="Number(result.Places[0].Id)" />
 			<section v-if="result.Indicators.length > 0">
 				<h2>Indicadores</h2>
-				<ul class="ct-plain-list">
-					<li v-for="indicator in result.Indicators" :key="indicator.Id">
-						<a :href="address(indicator.Url)" target="_blank" rel="noopener">{{ indicator.Caption }}</a> <span class="ct-soft">{{ indicator.Editions }}</span>
-					</li>
-				</ul>
+				<ShowMore v-slot="{ visible }" :key="'indicators-' + text" :items="result.Indicators">
+					<ul class="ct-plain-list">
+						<li v-for="indicator in visible" :key="indicator.Id">
+							<a :href="address(indicator.Url)" target="_blank" rel="noopener">{{ indicator.Caption }}</a> <span class="ct-soft">{{ indicator.Editions }}</span>
+						</li>
+					</ul>
+				</ShowMore>
 			</section>
 			<section v-if="result.Works.length > 0">
 				<h2>Cartografías</h2>
@@ -56,10 +60,11 @@ import { personPath, writeFigure } from '../classes/searchLinks';
 import WorkCard from '../components/WorkCard.vue';
 import VideoCard from '../components/VideoCard.vue';
 import PlaceVideographies from '../components/PlaceVideographies.vue';
+import ShowMore from '../components/ShowMore.vue';
 
 export default {
 	name: 'SearchPage',
-	components: { WorkCard, VideoCard, PlaceVideographies },
+	components: { WorkCard, VideoCard, PlaceVideographies, ShowMore },
 	mixins: [pageTitle],
 	data() {
 		return { text: this.$route.query.q || '', result: null };

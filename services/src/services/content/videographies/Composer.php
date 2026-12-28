@@ -413,6 +413,8 @@ class Composer
 	/** Dónde está el lugar dentro del recorrido de la página: «San Luis > Municipios», o «Provincias». */
 	private function Ubicacion(array $lugar, array $delimitacion): string
 	{
+		if ($lugar['id'] === $this->lugares->Pais()['id'])
+			return 'Todo el país';
 		$pares = Language::ConMayuscula($delimitacion['voz']['pares']);
 		if ($delimitacion['ambito'] === 'localidad')
 			return $this->lugares->CiudadDe($lugar)[1]['nombre'] . ' > ' . $pares;

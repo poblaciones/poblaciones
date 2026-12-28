@@ -28,7 +28,7 @@
 				<button v-for="version in boundary.Versions" :key="version.Id" type="button" class="ct-pill"
 					:class="{ 'ct-current': version.Id === boundary.VersionId }" @click="load(version.Id)">{{ version.Caption }}</button>
 			</nav>
-			<DataTable :key="boundary.VersionId" :columns="columns" :rows="rows" :file-name="boundary.Caption" :source-text="sourceText" />
+			<DataTable :key="boundary.VersionId" :columns="columns" :rows="rows" :file-name="boundary.Caption" :source-text="sourceText" :initial-rows="50" />
 			<section v-if="boundary.MetadataId" class="ct-sources">
 				<h2>Fuentes</h2>
 				<p>{{ boundary.Citation }}.

@@ -1,5 +1,18 @@
 <template>
-	<aside v-if="hasItems" class="ct-recommendations" aria-label="Sugerencias">
+	<!-- El marcador reserva la columna, para que el contenido principal no cambie de ancho al llegar las sugerencias. -->
+	<aside v-if="isLoading" class="ct-recommendations" aria-busy="true" aria-label="Cargando sugerencias">
+		<h2>Sugerencias</h2>
+		<div class="ct-recommendations-part">
+			<div v-for="position in placeholderCount" :key="position" class="ct-placeholder-card">
+				<span class="ct-placeholder ct-placeholder-image"></span>
+				<span class="ct-placeholder-lines">
+					<span class="ct-placeholder"></span>
+					<span class="ct-placeholder"></span>
+				</span>
+			</div>
+		</div>
+	</aside>
+	<aside v-else-if="hasItems" class="ct-recommendations" aria-label="Sugerencias">
 		<h2>Sugerencias</h2>
 		<div v-for="(part, position) in parts" :key="position" class="ct-recommendations-part">
 			<template v-for="item in part">
@@ -25,6 +38,7 @@ import WorkCard from './WorkCard.vue';
 import VideographyCard from './VideographyCard.vue';
 
 const SHOWN_PER_PART = 4;
+const PLACEHOLDER_CARDS = 4;
 // Lo recibido y lo elegido en cada página se conservan: al volver, o al cambiar de año en un lugar,
 // se muestran las mismas sugerencias sin pedirlas de nuevo.
 const candidatesByPage = new Map();
@@ -38,7 +52,7 @@ export default {
 		id: { type: Number, required: true }
 	},
 	data() {
-		return { parts: [], omittedKeys: [] };
+		return { parts: [], omittedKeys: [], isLoading: false, placeholderCount: PLACEHOLDER_CARDS };
 	},
 	computed: {
 		pageKey() {
@@ -64,12 +78,18 @@ export default {
 		load() {
 			const pageKey = this.pageKey;
 			if (candidatesByPage.has(pageKey)) {
+				this.isLoading = false;
 				this.show(candidatesByPage.get(pageKey));
 			} else {
+				this.isLoading = true;
 				Api.getSuggestions(this.page, this.id).then((result) => {
 					candidatesByPage.set(pageKey, result.Parts);
 					if (pageKey === this.pageKey) {
 						this.show(result.Parts);
+					}
+				}).finally(() => {
+					if (pageKey === this.pageKey) {
+						this.isLoading = false;
 					}
 				});
 			}

@@ -6,19 +6,26 @@ use helena\classes\Links;
 use helena\classes\metrics\ResolvedValue;
 use helena\db\content\PublicWorkModel;
 use helena\db\content\PlaceCalculationModel;
+use helena\db\content\PlaceModel;
 use helena\db\content\WorkTableModel;
 use helena\services\common\BaseService;
+use helena\services\content\places\PlaceContents;
+use helena\services\content\places\PlaceTree;
 use helena\services\frontend\SelectedMetricService;
 use helena\services\mcp\McpMapRoute;
 use minga\framework\Profiling;
 use minga\framework\PublicException;
 
-/** Un indicador de una cartografía, desagregado por el primer nivel de lugar (provincias). */
+/**
+ * Un indicador de una cartografía, desagregado por el primer nivel de lugar (provincias) o,
+ * si se indica un lugar, por los lugares que tiene adentro.
+ */
 class WorkTableService extends BaseService
 {
 	private WorkTableModel $model;
 
-	public function GetWorkMetricTable(int $workId, int $metricId, ?int $versionId, ?int $variableId) : array
+	public function GetWorkMetricTable(int $workId, int $metricId, ?int $versionId, ?int $variableId,
+		?int $placeItemId = null) : array
 	{
 		Profiling::BeginTimer();
 		$this->model = new WorkTableModel();
@@ -40,6 +47,8 @@ class WorkTableService extends BaseService
 			$variables[] = ['Id' => $item->Id, 'Caption' => $item->Name];
 
 		$sourceWorkId = $version->Version->WorkId;
+		$tree = new PlaceTree(new PlaceModel());
+		$scope = $this->Scope($tree, $placeItemId);
 		$ret = [
 			'MetricId' => $metricId,
 			'Caption' => $selected->Metric->Name,
@@ -49,7 +58,8 @@ class WorkTableService extends BaseService
 			'VariableId' => $variable->Id,
 			'Source' => $this->Source($sourceWorkId),
 			'MapUrl' => Links::GetWorkMetricUrl($workId, McpMapRoute::BuildMetric($metricId, $versionPosition, null, null, false)),
-			'Table' => $this->BuildTable($level, $variable),
+			'Place' => $scope['Place'],
+			'Table' => $this->BuildTable($level, $variable, $scope, $tree),
 		];
 		Profiling::EndTimer();
 		return $ret;
@@ -103,9 +113,52 @@ class WorkTableService extends BaseService
 		return intval($first['Value'] ?? $first['Id']);
 	}
 
-	private function BuildTable($level, $variable) : ?array
+	/** Qué lugares forman las filas y de qué se toma el total. */
+	private function Scope(PlaceTree $tree, ?int $placeItemId) : array
+	{
+		if ($placeItemId === null)
+			return $this->CountryScope();
+		return $this->PlaceScope($tree, $placeItemId);
+	}
+
+	private function CountryScope() : array
 	{
 		$tableLevel = $this->model->TableLevel();
+		$scope = ['Place' => null, 'Level' => $tableLevel, 'Items' => [], 'ItemIds' => null,
+			'TotalRegionIds' => null, 'TotalItemIds' => null];
+		if ($tableLevel !== null)
+			$scope['Items'] = (new PlaceModel())->ByLevel(intval($tableLevel['LevelId']));
+		return $scope;
+	}
+
+	private function PlaceScope(PlaceTree $tree, int $placeItemId) : array
+	{
+		$model = new PlaceModel();
+		$place = $model->FindByItem($placeItemId);
+		if ($place === null || intval($place['IsCountry']) === 1 || intval($place['IsGrouping']) === 1)
+			throw new PublicException('El lugar no está disponible.');
+
+		$contents = new PlaceContents($model, $place);
+		$levelId = $tree->InteriorLevelId($place, $contents->Counts(), false);
+		if ($levelId === null)
+			throw new PublicException('El lugar no tiene lugares adentro para desagregar.');
+
+		$containers = $tree->Containers($place);
+		$level = $tree->Levels()[$levelId];
+		$items = $contents->OfLevel($levelId);
+		$level = ['LevelId' => $levelId, 'BoundaryId' => $level['BoundaryId'], 'Slug' => $level['LevelSlug'],
+			'Caption' => $tree->ClassCaption($items[0], array_merge([$place], $containers)),
+			'CaptionPlural' => $tree->PluralCaption($levelId, $place, $containers)];
+
+		return ['Place' => ['Id' => intval($place['Id']), 'Caption' => $place['Caption']], 'Level' => $level,
+			'Items' => $items, 'ItemIds' => array_column($items, 'Id'),
+			'TotalRegionIds' => (new PlaceCalculationModel())->RegionIdsOfBoundary($tree->Levels()[intval($place['LevelId'])]['BoundaryId']),
+			'TotalItemIds' => [$place['Id']]];
+	}
+
+	private function BuildTable($level, $variable, array $scope, PlaceTree $tree) : ?array
+	{
+		$tableLevel = $scope['Level'];
 		if ($tableLevel === null)
 			return null;
 		$isCategorical = (bool) $variable->IsCategorical;
@@ -115,12 +168,13 @@ class WorkTableService extends BaseService
 		$partition = $this->Partition($level);
 
 		$rows = $this->model->Aggregate($level->Dataset->Table, intval($variable->Id), $partition,
-			(new PlaceCalculationModel())->RegionIdsOfBoundary($tableLevel['BoundaryId']), $isCategorical);
+			(new PlaceCalculationModel())->RegionIdsOfBoundary($tableLevel['BoundaryId']), $isCategorical, $scope['ItemIds']);
 		if (count($rows) === 0)
 			return null;
-		$total = $this->model->Aggregate($level->Dataset->Table, intval($variable->Id), $partition, null, $isCategorical);
+		$total = $this->model->Aggregate($level->Dataset->Table, intval($variable->Id), $partition,
+			$scope['TotalRegionIds'], $isCategorical, $scope['TotalItemIds']);
 
-		$items = $this->model->ItemsOfLevel(intval($tableLevel['LevelId']));
+		$items = $this->MarkDrillable($tree, $scope['Items']);
 		$table = ['LevelSlug' => $tableLevel['Slug'], 'LevelCaption' => $tableLevel['Caption'],
 			'LevelCaptionPlural' => $tableLevel['CaptionPlural'], 'IsCategorical' => $isCategorical,
 			'IsNormalized' => $isNormalized, 'IsSummable' => $isSummable, 'Decimals' => intval($variable->Decimals),
@@ -129,6 +183,24 @@ class WorkTableService extends BaseService
 		if ($isCategorical)
 			return $this->FillCategories($table, $variable, $items, $rows, $total);
 		return $this->FillValues($table, $variable, $items, $rows, $total);
+	}
+
+	/** Indica en cada lugar si tiene otros adentro con los que armar una tabla. */
+	private function MarkDrillable(PlaceTree $tree, array $items) : array
+	{
+		if (count($items) === 0)
+			return [];
+		$levelIds = $tree->DrillLevelIds(intval($items[0]['LevelId']));
+		$parents = (new PlaceModel())->ParentsWithChildren(array_column($items, 'PlaceId'), $levelIds);
+		foreach ($items as &$item)
+			$item['CanDrill'] = in_array(intval($item['PlaceId']), $parents, true);
+		unset($item);
+		return $items;
+	}
+
+	private function RowHeader(array $item) : array
+	{
+		return ['Id' => intval($item['Id']), 'Caption' => $item['Caption'], 'CanDrill' => $item['CanDrill']];
 	}
 
 	private function Scale($variable) : float
@@ -146,8 +218,7 @@ class WorkTableService extends BaseService
 		foreach ($items as $item)
 		{
 			if (array_key_exists($item['Id'], $byItem))
-				$table['Rows'][] = array_merge(['Id' => intval($item['Id']), 'Caption' => $item['Caption']],
-					$this->ValueOf($byItem[$item['Id']], $table));
+				$table['Rows'][] = array_merge($this->RowHeader($item), $this->ValueOf($byItem[$item['Id']], $table));
 		}
 		if ($table['IsSummable'] && count($total) === 1)
 			$table['Total'] = $this->ValueOf($total[0], $table);
@@ -186,7 +257,7 @@ class WorkTableService extends BaseService
 		foreach ($items as $item)
 		{
 			if (array_key_exists($item['Id'], $counts))
-				$table['Rows'][] = ['Id' => intval($item['Id']), 'Caption' => $item['Caption'], 'Counts' => $counts[$item['Id']]];
+				$table['Rows'][] = array_merge($this->RowHeader($item), ['Counts' => $counts[$item['Id']]]);
 		}
 		$totals = $empty;
 		foreach ($total as $row)

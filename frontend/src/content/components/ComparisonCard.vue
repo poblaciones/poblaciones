@@ -18,21 +18,20 @@
 				</template>
 			</li>
 		</ul>
-		<ul v-if="interiorRows.length > 0" class="ct-comparison-rows ct-interiors">
-			<li v-for="row in visibleInteriors" :key="row.Id">
-				<button type="button" @click="choose(row, $event)">{{ row.Caption }}</button>
-				<template v-if="isComposition">
-					<div class="ct-stack"><i v-for="(part, index) in parts(row)" :key="index" :style="part.style" :title="part.title">{{ part.label }}</i></div>
-				</template>
-				<template v-else>
-					<div class="ct-bar"><b :style="barStyle(row)"></b></div>
-					<em>{{ write(row) }}</em>
-				</template>
-			</li>
-		</ul>
-		<button v-if="!isExpanded && interiorRows.length > shownInteriors" type="button" class="ct-link-button" @click="isExpanded = true">
-			Ver los {{ interiorRows.length }}
-		</button>
+		<ShowMore v-if="interiorRows.length > 0" v-slot="{ visible }" :items="interiorRows">
+			<ul class="ct-comparison-rows ct-interiors">
+				<li v-for="row in visible" :key="row.Id">
+					<button type="button" @click="choose(row, $event)">{{ row.Caption }}</button>
+					<template v-if="isComposition">
+						<div class="ct-stack"><i v-for="(part, index) in parts(row)" :key="index" :style="part.style" :title="part.title">{{ part.label }}</i></div>
+					</template>
+					<template v-else>
+						<div class="ct-bar"><b :style="barStyle(row)"></b></div>
+						<em>{{ write(row) }}</em>
+					</template>
+				</li>
+			</ul>
+		</ShowMore>
 		<p v-if="missingText" class="ct-soft">{{ missingText }}</p>
 	</article>
 </template>
@@ -40,17 +39,14 @@
 <script>
 import { paletteOf } from '../classes/palette';
 import { formatNumber, formatPercent, formatShare } from '../classes/formats';
-
-const SHOWN_INTERIORS = 8;
+import ShowMore from './ShowMore.vue';
 
 export default {
 	name: 'ComparisonCard',
+	components: { ShowMore },
 	props: {
 		measure: { type: Object, required: true },
 		edition: { type: String, required: true }
-	},
-	data() {
-		return { isExpanded: false, shownInteriors: SHOWN_INTERIORS };
 	},
 	computed: {
 		isComposition() {
@@ -98,12 +94,6 @@ export default {
 				rows.sort((a, b) => this.numberOf(b) - this.numberOf(a));
 			}
 			return rows;
-		},
-		visibleInteriors() {
-			if (this.isExpanded) {
-				return this.interiorRows;
-			}
-			return this.interiorRows.slice(0, SHOWN_INTERIORS);
 		},
 		maximum() {
 			return Math.max(...this.chainRows.concat(this.interiorRows).map((row) => this.numberOf(row)), 0);

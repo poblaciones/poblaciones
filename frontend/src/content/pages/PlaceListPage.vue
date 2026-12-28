@@ -10,7 +10,8 @@
 				</select>
 			</h1>
 			<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
-			<DataTable :columns="columns" :rows="rows" :file-name="fileName" :source-text="sourceText" />
+			<DataTable :columns="columns" :rows="rows" :file-name="fileName" :source-text="sourceText"
+				:initial-rows="50" />
 			<SourceList :sources="data.Sources" />
 		</div>
 		<Suggestions page="placeList" :id="data.Container.Id" />

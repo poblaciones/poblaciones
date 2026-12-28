@@ -53,10 +53,17 @@
 								<option v-for="variable in indicator.Variables" :key="variable.Id" :value="variable.Id">{{ variable.Caption }}</option>
 							</select>
 						</label>
+						<div v-if="places.length > 0" class="ct-filters">
+							<button v-for="(place, position) in places" :key="place.Id" type="button" class="ct-chip"
+								:aria-label="'Quitar el filtro ' + place.Caption" @click="removeFilter(position)">
+								{{ place.Caption }} <i aria-hidden="true">×</i>
+							</button>
+							<router-link :to="'/lugar/' + places[places.length - 1].Id" target="_blank">Ver síntesis</router-link>
+						</div>
 						<template v-if="indicator.Table">
 							<div class="ct-summaries">
 								<div v-if="total" class="ct-summary-card">
-									<h4>Total país</h4>
+									<h4>{{ totalCaption }}</h4>
 									<p v-for="(item, index) in total" :key="index"><strong>{{ item.value }}</strong> {{ item.label }}</p>
 								</div>
 								<div v-if="extremes" class="ct-summary-card">
@@ -64,8 +71,8 @@
 									<p v-for="(item, index) in extremes" :key="index"><strong>{{ item.value }}</strong> {{ item.label }}</p>
 								</div>
 							</div>
-							<DataTable :key="tableKey" :columns="columns" :rows="rows" :total="totalCells" :file-name="indicator.Caption"
-								:source-text="sourceText" />
+							<DataTable :key="tableKey" :columns="columns" :rows="rows" :total="totalCells" :file-name="fileName"
+								:source-text="sourceText" @drill="addFilter" />
 						</template>
 						<p v-else class="ct-soft">Este indicador no tiene datos desagregados para esta tabla.</p>
 						<p>Fuente: {{ indicator.Source.Citation }}.
@@ -136,6 +143,8 @@ export default {
 			work: null,
 			metricId: null,
 			indicator: null,
+			// Lugares con que se filtra la tabla, del más amplio al más acotado.
+			places: [],
 			shapes: [],
 			mapValues: {},
 			headlines: {},
@@ -173,17 +182,35 @@ export default {
 		},
 		rows() {
 			const table = this.indicator.Table;
-			return table.Rows.map((row) => ({ id: row.Id, link: '/lugar/' + row.Id, cells: tableCells(table, row.Caption, row) }));
+			// Un lugar sin desagregación abre su síntesis aparte, para no perder la cartografía.
+			return table.Rows.map((row) => ({ id: row.Id, link: '/lugar/' + row.Id, target: '_blank', isDrillable: row.CanDrill,
+				caption: row.Caption, cells: tableCells(table, row.Caption, row) }));
+		},
+		totalCaption() {
+			if (this.indicator.Place) {
+				return 'Total ' + this.indicator.Place.Caption;
+			}
+			return 'Total país';
+		},
+		fileName() {
+			if (this.indicator.Place) {
+				return this.indicator.Caption + ' - ' + this.indicator.Place.Caption;
+			}
+			return this.indicator.Caption;
 		},
 		totalCells() {
 			const table = this.indicator.Table;
 			if (!table.Total) {
 				return null;
 			}
-			return tableCells(table, 'Total país', table.Total);
+			return tableCells(table, this.totalCaption, table.Total);
 		},
 		tableKey() {
-			return this.indicator.MetricId + '-' + this.indicator.VersionId + '-' + this.indicator.VariableId;
+			const parts = [this.indicator.MetricId, this.indicator.VersionId, this.indicator.VariableId];
+			if (this.indicator.Place) {
+				parts.push(this.indicator.Place.Id);
+			}
+			return parts.join('-');
 		},
 		total() {
 			return totalSummary(this.indicator.Table);
@@ -212,6 +239,7 @@ export default {
 		}
 	},
 	created() {
+		this.lastRequest = 0;
 		Api.getWork(this.workId).then((work) => {
 			this.work = work;
 			markSeen('work/' + work.Id);
@@ -243,14 +271,36 @@ export default {
 			this.load({});
 		},
 		load(choice) {
-			const metricId = this.metricId;
-			Api.getWorkMetricTable(this.work.Id, metricId, choice).then((indicator) => {
-				// Mientras se leía se pudo elegir otro indicador.
-				if (metricId === this.metricId) {
+			this.lastRequest++;
+			const request = this.lastRequest;
+			Api.getWorkMetricTable(this.work.Id, this.metricId, this.filtered(choice)).then((indicator) => {
+				// Mientras se leía se pudo pedir otra tabla.
+				if (request === this.lastRequest) {
 					this.indicator = indicator;
 				}
-				this.keepMapValues(indicator);
+				// Los mapas y las cifras de los botones son del país entero.
+				if (!indicator.Place) {
+					this.keepMapValues(indicator);
+				}
 			});
+		},
+		filtered(choice) {
+			if (this.places.length === 0) {
+				return choice;
+			}
+			return { ...choice, place: this.places[this.places.length - 1].Id };
+		},
+		addFilter(row) {
+			this.places.push({ Id: row.id, Caption: row.caption });
+			this.reload();
+		},
+		// Quitar un filtro quita también los que dependen de él.
+		removeFilter(position) {
+			this.places.splice(position);
+			this.reload();
+		},
+		reload() {
+			this.load({ version: this.indicator.VersionId, variable: this.indicator.VariableId });
 		},
 		async loadMaps() {
 			for (const metric of this.work.Metrics.slice(1, MAPS_LOADED_AHEAD)) {

@@ -22,11 +22,13 @@
 				</section>
 				<section v-if="person.Metrics.length > 0">
 					<h2>Indicadores</h2>
-					<ul class="ct-plain-list">
-						<li v-for="metric in person.Metrics" :key="metric.Id + '-' + metric.WorkId">
-							<router-link :to="'/cartografia/' + metric.WorkId">{{ metric.Caption }}</router-link>
-						</li>
-					</ul>
+					<ShowMore v-slot="{ visible }" :items="person.Metrics" :initial="50">
+						<ul class="ct-plain-list">
+							<li v-for="metric in visible" :key="metric.Id + '-' + metric.WorkId">
+								<router-link :to="'/cartografia/' + metric.WorkId">{{ metric.Caption }}</router-link>
+							</li>
+						</ul>
+					</ShowMore>
 				</section>
 			</template>
 			<div v-else class="ct-grid">
@@ -53,10 +55,11 @@ import ViewSelector from '../components/ViewSelector.vue';
 import { readViewPreference } from '../classes/viewPreference';
 import NotFoundPage from './NotFoundPage.vue';
 import DataLoading from '../components/DataLoading.vue';
+import ShowMore from '../components/ShowMore.vue';
 
 export default {
 	name: 'PersonPage',
-	components: { DataLoading, WorkCard, VideoCard, ViewSelector, NotFoundPage },
+	components: { ShowMore, DataLoading, WorkCard, VideoCard, ViewSelector, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return {

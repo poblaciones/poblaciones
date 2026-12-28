@@ -108,6 +108,22 @@ class PlaceModel
 		return $result;
 	}
 
+	/** Cuáles de estos lugares tienen adentro, directamente, alguno de los niveles indicados. */
+	public function ParentsWithChildren(array $placeIds, array $levelIds) : array
+	{
+		Profiling::BeginTimer();
+		$parents = [];
+		if (count($placeIds) > 0 && count($levelIds) > 0)
+		{
+			$parents = App::Db()->fetchAllColumn("SELECT DISTINCT cpc_parent_place_id FROM content_place
+				WHERE cpc_has_page = 1 AND cpc_parent_place_id IN (" . self::Marks($placeIds) . ")
+				AND cpc_place_level_id IN (" . self::Marks($levelIds) . ")", array_merge($placeIds, $levelIds));
+		}
+		$result = array_map('intval', $parents);
+		Profiling::EndTimer();
+		return $result;
+	}
+
 	/** Cantidad de lugares con ficha de cada nivel en todo el país. */
 	public function CountByLevel() : array
 	{
@@ -124,7 +140,7 @@ class PlaceModel
 		Profiling::BeginTimer();
 		$result = App::Db()->fetchAll("SELECT cpl_id AS LevelId, cpl_slug AS LevelSlug, cpl_caption AS LevelCaption,
 				cpl_caption_plural AS LevelCaptionPlural, cpl_is_country AS IsCountry, cpl_is_grouping AS IsGrouping,
-				cpl_order AS LevelOrder
+				cpl_order AS LevelOrder, cpl_boundary_id AS BoundaryId
 			FROM content_place_level WHERE cpl_is_enabled = 1 ORDER BY cpl_order");
 		Profiling::EndTimer();
 		return $result;

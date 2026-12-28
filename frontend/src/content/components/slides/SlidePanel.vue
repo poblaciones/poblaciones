@@ -23,7 +23,7 @@
 			</p>
 			<p v-if="slide.Detail" class="ct-slide-detail">{{ slide.Detail }}</p>
 			<div class="ct-actions">
-				<router-link v-if="path" class="ct-button" :to="path">Ver la síntesis completa</router-link>
+				<router-link v-if="path" class="ct-button" :to="path">Ver la síntesis</router-link>
 				<a v-if="slide.MapUrl" class="ct-button ct-light" :href="slide.MapUrl">Abrir en el mapa</a>
 			</div>
 			<p v-if="slide.Source" class="ct-slide-source">Fuente: {{ slide.Source }}.</p>

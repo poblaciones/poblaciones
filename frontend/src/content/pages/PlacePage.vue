@@ -11,15 +11,15 @@
 				</div>
 				<div class="ct-place-intro">
 					<div class="ct-place-facts">
-						<h1>{{ data.Place.Caption }}</h1>
-						<p class="ct-soft">{{ data.Place.Description }}</p>
+						<div class="ct-place-title">
+							<h1>{{ data.Place.Caption }}</h1>
+							<p class="ct-soft">{{ data.Place.Description }}</p>
+						</div>
 						<div v-if="data.Summary.Population !== null" class="ct-summary">
-							<strong>{{ number(data.Summary.Population) }}</strong>
-							<p>
-								habitantes<template v-if="data.Summary.Households !== null"> en {{ number(data.Summary.Households) }} hogares</template>
-								<template v-if="data.Summary.Change !== null"><br>{{ percent(data.Summary.Change) }} de variación desde {{ data.Summary.PreviousEdition }}</template>
-								<br><span class="ct-soft">{{ data.Summary.Caption }}<template v-if="data.Summary.Note">, {{ data.Summary.Note }}</template></span>
-							</p>
+							<p class="ct-population"><strong>{{ number(data.Summary.Population) }}</strong> habitantes</p>
+							<p v-if="data.Summary.Households !== null" class="ct-households">en {{ number(data.Summary.Households) }} hogares</p>
+							<p v-if="data.Summary.Change !== null" class="ct-change">{{ percent(data.Summary.Change) }} de variación desde {{ data.Summary.PreviousEdition }}</p>
+							<p class="ct-soft">{{ data.Summary.Caption }}<template v-if="data.Summary.Note">, {{ data.Summary.Note }}</template></p>
 						</div>
 						<p v-else class="ct-summary">Sin datos de {{ data.Edition }} para este lugar.</p>
 						<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
@@ -54,17 +54,19 @@
 			<section v-if="data.Interiors" class="ct-subsection">
 				<router-link class="ct-row-link" :to="listPath(data.Interiors.LevelSlug)">
 					<h2>{{ data.Interiors.Caption }}, por población en {{ data.Edition }}</h2>
-					<span>Ver más ›</span>
+					<span>Ver tabla ›</span>
 				</router-link>
-				<ol class="ct-ranking">
-					<li v-for="item in interiors" :key="item.Id">
-						<router-link :to="path(item.Id)">
-							<span>{{ item.Caption }}</span>
-							<i><b :style="{ width: share(item) }"></b></i>
-							<span>{{ number(item.Population) }}</span>
-						</router-link>
-					</li>
-				</ol>
+				<ShowMore v-slot="{ visible }" :items="data.Interiors.Places" :initial="shownInteriors">
+					<ol class="ct-ranking">
+						<li v-for="item in visible" :key="item.Id">
+							<router-link :to="path(item.Id)">
+								<span>{{ item.Caption }}</span>
+								<i><b :style="{ width: share(item) }"></b></i>
+								<span>{{ number(item.Population) }}</span>
+							</router-link>
+						</li>
+					</ol>
+				</ShowMore>
 			</section>
 			<div v-if="data.Tables.length > 0" class="ct-pills">
 				<router-link v-for="table in data.Tables" :key="table.LevelSlug" class="ct-pill" :to="listPath(table.LevelSlug)">
@@ -97,14 +99,13 @@ import PlaceSilhouette from '../components/PlaceSilhouette.vue';
 import EditionPicker from '../components/EditionPicker.vue';
 import ComparisonCard from '../components/ComparisonCard.vue';
 import SourceList from '../components/SourceList.vue';
+import ShowMore from '../components/ShowMore.vue';
 import NotFoundPage from './NotFoundPage.vue';
 import DataLoading from '../components/DataLoading.vue';
 
-const PLACES_IN_LIST = 12;
-
 export default {
 	name: 'PlacePage',
-	components: { DataLoading, PlaceVideographies, PlaceGeneralVideography, Suggestions, PlaceBreadcrumb, PlaceSilhouette, EditionPicker, ComparisonCard, SourceList, NotFoundPage },
+	components: { ShowMore, DataLoading, PlaceVideographies, PlaceGeneralVideography, Suggestions, PlaceBreadcrumb, PlaceSilhouette, EditionPicker, ComparisonCard, SourceList, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		const id = this.$route.params.id;
@@ -140,12 +141,12 @@ export default {
 		remainingMeasures() {
 			return this.data.Measures.slice(this.leadingCount);
 		},
-		interiors() {
-			// El país muestra todas sus provincias.
+		// En el país la lista de provincias es lo último de la página.
+		shownInteriors() {
 			if (this.data.Place.IsCountry) {
-				return this.data.Interiors.Places;
+				return 50;
 			}
-			return this.data.Interiors.Places.slice(0, PLACES_IN_LIST);
+			return 10;
 		}
 	},
 	watch: {

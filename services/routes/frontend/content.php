@@ -76,7 +76,7 @@ App::Get('/services/content/GetWorkMetricTable', function () {
 		return $denied;
 	$controller = new services\WorkTableService();
 	return App::Json($controller->GetWorkMetricTable($workId, Params::GetIntMandatory('metric'), Params::GetInt('version'),
-		Params::GetInt('variable')));
+		Params::GetInt('variable'), Params::GetInt('place')));
 });
 
 App::Get('/services/content/GetBoundary', function () {

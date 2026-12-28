@@ -72,6 +72,19 @@ class PlaceTree
 		return null;
 	}
 
+	/** Niveles en que se desagrega uno y que tienen delimitación propia para calcular. */
+	public function DrillLevelIds(int $levelId) : array
+	{
+		$ids = [];
+		foreach ($this->childLevels[$levelId] ?? [] as $childId)
+		{
+			if (array_key_exists($childId, $this->levels) && intval($this->levels[$childId]['IsGrouping']) === 0
+				&& $this->levels[$childId]['BoundaryId'] !== null)
+				$ids[] = $childId;
+		}
+		return $ids;
+	}
+
 	/** Nombre del nivel de un lugar, con las excepciones según dónde está. */
 	public function ClassCaption(array $place, array $containers, bool $plural = false) : string
 	{

@@ -149,7 +149,7 @@ it('si el método no devuelve una promesa lanza un error que lo explica', () => 
 	}
 });
 
-it('si la promesa falla propaga el error y deja el diálogo para que lo cierre la señal de error (comportamiento actual)', async () => {
+it('si la promesa falla propaga el error y oculta el diálogo', async () => {
 	const { vm } = mountInvoker();
 	const record = makeRecordingMethod();
 	const promise = vm.do({}, record.method);
@@ -161,7 +161,34 @@ it('si la promesa falla propaga el error y deja el diálogo para que lo cierre l
 		caught = e;
 	}
 	expect(caught.message).toBe('boom');
+	expect(vm.showDialog).toBeFalsy();
+});
+
+it('con dos pedidos en curso el diálogo permanece hasta que responde el último', async () => {
+	const { vm } = mountInvoker();
+	const slow = makeRecordingMethod();
+	const fast = makeRecordingMethod();
+	const first = vm.doMessage('Obteniendo indicadores', {}, slow.method);
+	const second = vm.doMessage('Obteniendo cambios', {}, fast.method);
+	fast.resolve(1);
+	await second;
 	expect(vm.showDialog).toBeTruthy();
+	slow.resolve(1);
+	await first;
+	expect(vm.showDialog).toBeFalsy();
+});
+
+it('un pedido en segundo plano no oculta el diálogo de otro en curso', async () => {
+	const { vm } = mountInvoker();
+	const visible = makeRecordingMethod();
+	const background = makeRecordingMethod();
+	const first = vm.do({}, visible.method);
+	const second = vm.doBackground({}, background.method);
+	background.resolve(1);
+	await second;
+	expect(vm.showDialog).toBeTruthy();
+	visible.resolve(1);
+	await first;
 });
 
 describe('Invoker: call');

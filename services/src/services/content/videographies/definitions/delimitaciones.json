@@ -1,5 +1,11 @@
 {
   "_ayuda": "Tipos de delimitación. «id» es el de Poblaciones. «ambito»: dentro de qué se listan y se comparan sus pares (provincia, localidad o pais). «referencias»: contra qué se compara. «con_articulo»: los nombres no son topónimos y dentro del título llevan artículo. «sin_contorno»: la base no trae su geometría y se arma con los departamentos. «partes»: en qué se descompone. «sintesis»: temas pertinentes, decididos a priori: las divisiones temáticas (climas, cuencas, justicia) solo llevan población y, si corresponde, entorno físico.",
+  "paises": {
+    "nombre": "Países", "rotulo": "País", "ambito": "pais", "genero": "m",
+    "voz": {"lugar": "el país", "del_lugar": "del país", "en_lugar": "en el país", "pares": "países"},
+    "referencias": [], "partes": {"tipo": "provincias", "plural": "provincias", "genero": "f"},
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "cultura", "retrato"]
+  },
   "provincias": {
     "id": 1, "nombre": "Provincias", "rotulo": "Provincia", "ambito": "pais", "genero": "f",
     "voz": {"lugar": "la provincia", "del_lugar": "de la provincia", "en_lugar": "en la provincia", "pares": "provincias"},
@@ -45,7 +51,7 @@
     "con_articulo": true, "id": 3, "sin_contorno": true, "nombre": "Regiones", "rotulo": "Región", "ambito": "pais", "genero": "f",
     "voz": {"lugar": "la región", "del_lugar": "de la región", "en_lugar": "en la región", "pares": "regiones"},
     "referencias": ["pais"], "partes": {"tipo": "provincias", "plural": "provincias", "genero": "f"},
-    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "entorno"]
+    "sintesis": ["poblacion", "hogares", "vivienda", "educacion", "trabajo", "salud", "entorno", "retrato"]
   },
   "conurbano": {
     "con_articulo": true, "id": 23, "sin_contorno": true, "nombre": "Zonas del conurbano bonaerense", "rotulo": "Conurbano bonaerense", "ambito": "pais", "genero": "f",

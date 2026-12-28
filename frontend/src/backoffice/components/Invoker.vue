@@ -3,7 +3,7 @@
 		<mp-confirm ref="confirmDialog" :title="confirmTitle"
 								:text="confirmQuestion"
 								@confirm="confirmed"></mp-confirm>
-		<md-snackbar id="snackbar" class="" :md-active.sync="showDialog" md-position="left">
+		<md-snackbar id="snackbar" class="" :md-active.sync="showDialog" :md-duration="Infinity" md-position="left">
 			<div>
 				<img :src="asset" style="position: absolute; top: 11px">
 				<div style="width: 220px; margin-left: 35px;">
@@ -25,6 +25,7 @@
 				confirmQuestion: '',
 				confirmCallback: null,
 				message: 'Aguarde por favor...',
+				pendingCount: 0,
 			};
 		},
 		computed: {
@@ -82,32 +83,50 @@
 			},
 			doInvoke(showDialog, context, method, paramtersFromArgs) {
 				const loc = this;
-				this.showDialog = showDialog;
 				var promise = method.apply(context, paramtersFromArgs);
 				if (promise === null || promise === undefined || promise.then === undefined) {
 					throw new Error("La llamada no devolvió un objeto 'promise'. Invoker.do() espera que el método devuelve un 'promise'. AxiosClient.getPromise y AxiosClient.postPromise son recomendados para generar esto en forma automática.");
 				}
+				if (!showDialog) {
+					return promise;
+				}
+				this.startWaiting();
 				return promise.then(function (res) {
-					loc.showDialog = false;
+					loc.finishWaiting();
 					return res;
+				}, function (error) {
+					loc.finishWaiting();
+					throw error;
 				});
+			},
+			startWaiting() {
+				this.pendingCount++;
+				this.showDialog = true;
+			},
+			// El cartel permanece hasta que responde el último pedido que lo mostró.
+			finishWaiting() {
+				this.pendingCount = Math.max(this.pendingCount - 1, 0);
+				if (this.pendingCount === 0) {
+					this.showDialog = false;
+				}
 			},
 			call(method, args) {
 				const loc = this;
-				this.showDialog = true;
+				this.startWaiting();
 				if (args !== null && args !== undefined) {
 					method(args, () => {
-						loc.showDialog = false;
+						loc.finishWaiting();
 					});
 				} else {
 					method(() => {
-						loc.showDialog = false;
+						loc.finishWaiting();
 					});
 				}
 			},
 		},
 		watch: {
 			ErrorSignaled(signaled) {
+				this.pendingCount = 0;
 				this.showDialog = false;
 			},
 		}

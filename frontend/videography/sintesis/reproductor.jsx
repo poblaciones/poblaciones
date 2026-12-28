@@ -97,18 +97,83 @@ const Boton = ({trazo, rotulo, visible, alPulsar}) => (
   </button>
 );
 
-const BarraDeEscenas = ({escenas, cuadro, irA}) => (
-  <div class="sintesis-barra">
-    {escenas.map((escena, posicion) => {
-      const avance = Math.min(Math.max((cuadro - escena.desde) / escena.cuadros, 0), 1);
-      return (
-        <button type="button" key={escena.escena} style={{flexGrow: escena.cuadros}} aria-label={`Ir a la escena ${posicion + 1}`} onClick={() => irA(escena.desde)}>
-          <span style={{width: `${avance * 100}%`}} />
-        </button>
-      );
-    })}
-  </div>
-);
+// Por debajo de este desplazamiento, apretar y soltar es un clic sobre la escena y no un arrastre.
+const PIXELES_DE_ARRASTRE = 4;
+
+/** El cuadro que corresponde a una posición horizontal de la barra. */
+const cuadroEn = (barra, escenas, x) => {
+  const tramos = [...barra.children];
+  let posicion = tramos.findIndex((tramo) => x < tramo.getBoundingClientRect().right);
+  if (posicion === -1) {
+    posicion = tramos.length - 1;
+  }
+  const {left, width} = tramos[posicion].getBoundingClientRect();
+  const avance = Math.min(Math.max((x - left) / width, 0), 1);
+  const escena = escenas[posicion];
+  return {escena, cuadro: escena.desde + avance * escena.cuadros};
+};
+
+const useArrastre = (escenas, irA, enMarcha, reproducir) => {
+  const arrastre = useRef(null);
+  const total = totalDe(escenas);
+  const apretar = (evento) => {
+    if (evento.button === 0) {
+      evento.currentTarget.setPointerCapture(evento.pointerId);
+      arrastre.current = {inicio: evento.clientX, seMovio: false, estabaEnMarcha: enMarcha};
+    }
+  };
+  const mover = (evento) => {
+    if (arrastre.current !== null) {
+      if (Math.abs(evento.clientX - arrastre.current.inicio) >= PIXELES_DE_ARRASTRE) {
+        arrastre.current.seMovio = true;
+      }
+      if (arrastre.current.seMovio) {
+        const {cuadro} = cuadroEn(evento.currentTarget, escenas, evento.clientX);
+        // No se llega al último cuadro: al arrastrar, la pieza no se da por terminada.
+        irA(Math.min(cuadro, total - 2));
+        // Si quedó quieto en el final y la pieza terminó, al volver atrás sigue reproduciendo.
+        if (arrastre.current.estabaEnMarcha) {
+          reproducir();
+        }
+      }
+    }
+  };
+  const soltar = (evento) => {
+    if (arrastre.current !== null) {
+      if (!arrastre.current.seMovio) {
+        irA(cuadroEn(evento.currentTarget, escenas, evento.clientX).escena.desde);
+      }
+      arrastre.current = null;
+    }
+  };
+  const cancelar = () => {
+    arrastre.current = null;
+  };
+  return {onPointerDown: apretar, onPointerMove: mover, onPointerUp: soltar, onPointerCancel: cancelar};
+};
+
+const BarraDeEscenas = ({escenas, cuadro, irA, enMarcha, reproducir}) => {
+  const gestos = useArrastre(escenas, irA, enMarcha, reproducir);
+  // Con el puntero resuelve el arrastre; el clic queda para el teclado, que no informa cantidad de pulsaciones.
+  const elegirConTeclado = (evento, escena) => {
+    if (evento.detail === 0) {
+      irA(escena.desde);
+    }
+  };
+  return (
+    <div class="sintesis-barra" {...gestos}>
+      {escenas.map((escena, posicion) => {
+        const avance = Math.min(Math.max((cuadro - escena.desde) / escena.cuadros, 0), 1);
+        return (
+          <button type="button" key={escena.escena} style={{flexGrow: escena.cuadros}} aria-label={`Ir a la escena ${posicion + 1}`}
+            onClick={(evento) => elegirConTeclado(evento, escena)}>
+            <span style={{width: `${avance * 100}%`}} />
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 const Reproductor = ({guion, opciones}) => {
   const escenas = useMemo(() => tiemposDe(guion, FPS), [guion]);
@@ -179,7 +244,7 @@ const Reproductor = ({guion, opciones}) => {
       </div>
       {opciones.controles !== false && (
         <div class="sintesis-controles">
-          <BarraDeEscenas escenas={escenas} cuadro={cuadro} irA={irA} />
+          <BarraDeEscenas escenas={escenas} cuadro={cuadro} irA={irA} enMarcha={enMarcha} reproducir={() => setEnMarcha(true)} />
           <div class="sintesis-botones">
             <Boton {...accion} alPulsar={alternar} />
             <Boton {...sonido} alPulsar={alternarSonido} />

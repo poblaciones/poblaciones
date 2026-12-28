@@ -31,6 +31,9 @@
 .sintesis-barra {
   display: flex;
   gap: 3px;
+  cursor: pointer;
+  /* En pantallas táctiles, el arrastre sobre la barra no desplaza la página. */
+  touch-action: none;
 }
 .sintesis-barra button {
   flex-basis: 0;

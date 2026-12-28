@@ -1,5 +1,8 @@
 <template>
-	<div v-if="general" class="ct-place-reel">
+	<div v-if="videographies === null" class="ct-place-reel">
+		<span class="ct-placeholder ct-placeholder-reel" aria-hidden="true"></span>
+	</div>
+	<div v-else-if="general" class="ct-place-reel">
 		<div v-if="isPlayingInline" class="ct-reel-player">
 			<VideographyPlayer :videography="general" starts-muted :loop="false" />
 		</div>
@@ -24,10 +27,13 @@ export default {
 		placeId: { type: Number, required: true }
 	},
 	data() {
-		return { videographies: [], isPlayingInline: false };
+		return { videographies: null, isPlayingInline: false };
 	},
 	computed: {
 		general() {
+			if (this.videographies === null) {
+				return undefined;
+			}
 			return this.videographies.find((videography) => videography.IsGeneral);
 		},
 		isViewerOpen() {

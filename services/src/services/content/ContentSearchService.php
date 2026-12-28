@@ -97,7 +97,7 @@ class ContentSearchService extends BaseService
 	{
 		if (count($words) === 0)
 			return [];
-		$country = SearchQuery::Normalize(App::Settings()->Content()->CountryName);
+		$country = SearchQuery::Normalize($this->CountryCaption());
 		$isOnlyCountry = implode(' ', $words) === $country;
 		if (!$isOnlyCountry)
 			$words = array_values(array_diff($words, explode(' ', $country)));
@@ -133,6 +133,17 @@ class ContentSearchService extends BaseService
 				'Score' => $place['Score']];
 		}
 		return $places;
+	}
+
+	/** Se toma del lugar país, porque el ajuste CountryName es opcional. */
+	private function CountryCaption() : string
+	{
+		$countryLevelId = (new PlaceTree($this->placeModel))->CountryLevelId();
+		if ($countryLevelId === null)
+			return '';
+		foreach ($this->placeModel->ByLevel($countryLevelId) as $country)
+			return $country['Caption'];
+		return '';
 	}
 
 	/** Cifras del primer lugar encontrado; si se nombra un dato, solo ese. */

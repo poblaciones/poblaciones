@@ -14,8 +14,12 @@ class WorkTableModel
 {
 	private const COVERAGE_JOIN = 'JOIN snapshot_clipping_region_item_geography_item ON cgv_geography_item_id = sna_geography_item_id';
 
-	/** Sin recortes devuelve una sola fila con el total del dataset. */
-	public function Aggregate(string $datasetTable, int $variableId, ?int $partition, ?array $regionIds, bool $byCategory) : array
+	/**
+	 * Sin recortes devuelve una sola fila con el total del dataset.
+	 * @param ?array $itemIds limita a estos ítems de los recortes
+	 */
+	public function Aggregate(string $datasetTable, int $variableId, ?int $partition, ?array $regionIds, bool $byCategory,
+		?array $itemIds = null) : array
 	{
 		Profiling::BeginTimer();
 		$column = 'sna_' . intval($variableId);
@@ -32,6 +36,11 @@ class WorkTableModel
 			$join = self::COVERAGE_JOIN;
 			$conditions[] = 'cgv_clipping_region_id IN (' . PlaceModel::Marks($regionIds) . ')';
 			$params = array_merge($params, $regionIds);
+			if ($itemIds !== null)
+			{
+				$conditions[] = 'cgv_clipping_region_item_id IN (' . PlaceModel::Marks($itemIds) . ')';
+				$params = array_merge($params, $itemIds);
+			}
 		}
 		if ($byCategory)
 		{

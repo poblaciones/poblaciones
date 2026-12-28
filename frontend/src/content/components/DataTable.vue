@@ -1,5 +1,6 @@
 <template>
 	<div class="ct-table-box">
+		<ShowMore v-slot="{ visible }" :items="sortedRows" :initial="initialRows" :step="rowsPerStep">
 		<div class="ct-table-scroll">
 			<table class="ct-table">
 				<thead>
@@ -16,10 +17,11 @@
 							<td v-else :key="index">{{ write(column, total[index]) }}</td>
 						</template>
 					</tr>
-					<tr v-for="row in visibleRows" :key="row.id">
+					<tr v-for="row in visible" :key="row.id">
 						<template v-for="(column, index) in columns">
 							<th v-if="index === 0" :key="index" scope="row">
-								<router-link v-if="row.link" :to="row.link">{{ row.cells[index] }}</router-link>
+								<button v-if="row.isDrillable" type="button" class="ct-link-button" @click="$emit('drill', row)">{{ row.cells[index] }}</button>
+								<router-link v-else-if="row.link" :to="row.link" :target="row.target">{{ row.cells[index] }}</router-link>
 								<template v-else>{{ row.cells[index] }}</template>
 							</th>
 							<td v-else :key="index" :style="barStyle(index, row.cells[index])">
@@ -31,11 +33,8 @@
 				</tbody>
 			</table>
 		</div>
+		</ShowMore>
 		<div class="ct-actions">
-			<template v-if="rows.length > visibleCount">
-				<button type="button" class="ct-button ct-light" @click="showMore">Mostrar más</button>
-				<span class="ct-soft">{{ visibleCount }} de {{ rows.length }}</span>
-			</template>
 			<button type="button" class="ct-button ct-light ct-export" @click="exportToExcel">Exportar a Excel</button>
 		</div>
 	</div>
@@ -44,23 +43,24 @@
 <script>
 import SimpleTableWriter from '@/common/js/SimpleTableWriter';
 import { formatNumber, formatPercent } from '../classes/formats';
-
-const PAGE_SIZE = 30;
+import ShowMore from './ShowMore.vue';
 
 export default {
 	name: 'DataTable',
+	components: { ShowMore },
 	props: {
 		// { caption, type: 'text' | 'number' | 'percent', decimals }
 		columns: { type: Array, required: true },
-		// { id, link, cells }
+		// { id, link, target, cells, isDrillable }; las desagregables emiten «drill» en lugar de enlazar.
 		rows: { type: Array, required: true },
 		// Celdas de la fila fija, o null.
 		total: { type: Array, default: null },
 		fileName: { type: String, required: true },
-		sourceText: { type: String, default: '' }
+		sourceText: { type: String, default: '' },
+		initialRows: { type: Number, default: 10 }
 	},
 	data() {
-		return { sortColumn: 0, isAscending: true, visibleCount: PAGE_SIZE };
+		return { sortColumn: 0, isAscending: true, rowsPerStep: 50 };
 	},
 	computed: {
 		sortedRows() {
@@ -73,9 +73,6 @@ export default {
 			const withData = this.rows.filter((row) => row.cells[index] !== null);
 			withData.sort((a, b) => this.compare(a.cells[index], b.cells[index]) * direction);
 			return withData.concat(this.rows.filter((row) => row.cells[index] === null));
-		},
-		visibleRows() {
-			return this.sortedRows.slice(0, this.visibleCount);
 		},
 		sortMaximum() {
 			let maximum = 0;
@@ -139,9 +136,6 @@ export default {
 				return formatNumber(value, column.decimals);
 			}
 			return value;
-		},
-		showMore() {
-			this.visibleCount += PAGE_SIZE;
 		},
 		exportToExcel() {
 			const columns = this.columns.map((column) => ({ caption: column.caption, isNumber: column.type !== 'text' }));

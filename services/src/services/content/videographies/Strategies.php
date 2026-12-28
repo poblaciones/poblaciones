@@ -617,6 +617,9 @@ class Strategies
 				return null;
 			$items[] = ['nombre' => $referencia['nombre'], 'ambito' => $referencia['ambito'], 'valor' => $this->Variacion($otra, $desde)];
 		}
+		// El país no tiene contra quién compararse.
+		if (count($items) < 2)
+			return null;
 		$diferencia = $propia - $items[1]['valor'];
 		$caso = 'similar';
 		if ($diferencia > 6)
