@@ -41,6 +41,7 @@ class ConfigurationService extends BaseService
 								'UsePerimeter' => App::Settings()->Map()->UsePerimeter,
 								'UsePivot' => App::Settings()->Map()->UsePivot,
 								'UseAnnotations' => App::Settings()->Map()->UseAnnotations,
+								'ContentEnabled' => App::Settings()->Content()->Enabled,
 								'Help' => App::Settings()->Help(),
 								'DefaultRelocateLocation' => App::Settings()->Map()->DefaultRelocateLocation,
 								'Signatures' => $signatures,

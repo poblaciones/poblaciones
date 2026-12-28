@@ -3,6 +3,7 @@
 namespace helena\services\backoffice;
 
 use helena\services\common\BaseService;
+use helena\services\content\ContentInvalidation;
 
 use helena\services\backoffice\publish\WorkStateBag;
 use helena\services\backoffice\publish\PublishDataTables;
@@ -46,6 +47,7 @@ class RevokeService extends BaseService
 		switch($this->state->Step())
 		{
 			case self::STEP_DELETE_DATASETS:
+				ContentInvalidation::WorkHidden(PublishDataTables::Shardified($workId));
 				$publisher = new PublishDataTables();
 				$publisher->DeleteDatasetsTables($workId);
 				$this->state->NextStep('Eliminando datos públicos');

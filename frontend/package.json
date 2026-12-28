@@ -11,13 +11,15 @@
 		"upload": "node build/upload.js",
 		"beta": "node build/beta.js",
 		"lint": "eslint --ext .js,.vue src",
-		"test": "npm run test:map && npm run test:common && npm run test:credentials && npm run test:backoffice && npm run test:packs && npm run test:admins",
+		"test": "npm run test:map && npm run test:common && npm run test:credentials && npm run test:backoffice && npm run test:packs && npm run test:admins && npm run test:content && npm run test:studio",
 		"test:map": "node --import ./src/map/tests/_register-alias.mjs src/map/tests/run-all.mjs",
 		"test:common": "node --import ./src/common/tests/_register-alias.mjs src/common/tests/run-all.mjs",
 		"test:backoffice": "node --import ./src/backoffice/tests/_register-alias.mjs src/backoffice/tests/run-all.mjs",
 		"test:admins": "node --import ./src/admins/tests/_register-alias.mjs src/admins/tests/run-all.mjs",
 		"test:packs": "node --import ./src/packs/tests/_register-alias.mjs src/packs/tests/run-all.mjs",
-		"test:credentials": "node --import ./src/credentials/tests/_register-alias.mjs src/credentials/tests/run-all.mjs"
+		"test:credentials": "node --import ./src/credentials/tests/_register-alias.mjs src/credentials/tests/run-all.mjs",
+		"test:content": "node --import ./src/content/tests/_register-alias.mjs src/content/tests/run-all.mjs",
+		"test:studio": "node --import ./src/studio/tests/_register-alias.mjs src/studio/tests/run-all.mjs"
 	},
 	"dependencies": {
 		"@babel/runtime": "^7.12.5",
@@ -35,6 +37,7 @@
 		"@luma.gl/shadertools": "^9.3.3",
 		"@luma.gl/webgl": "^9.3.3",
 		"@maplibre/maplibre-gl-leaflet": "^0.1.4",
+		"@mediabunny/aac-encoder": "^1.66.8",
 		"@tweenjs/tween.js": "^17.6.0",
 		"axios": "^0.21.4",
 		"axios-progress-bar": "^1.2.0",
@@ -72,6 +75,7 @@
 		"lodash": "^4.17.21",
 		"lodash.debounce": "^4.0.8",
 		"maplibre-gl": "^5.24.0",
+		"mediabunny": "^1.66.8",
 		"moment": "^2.29.4",
 		"net": "^1.0.2",
 		"normalize.css": "^8.0.1",

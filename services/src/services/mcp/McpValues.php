@@ -2,6 +2,8 @@
 
 namespace helena\services\mcp;
 
+use helena\classes\metrics\ResolvedValue;
+
 /**
  * Cálculo de los valores que el asistente recibe ya resueltos. No accede a la base.
  *
@@ -14,15 +16,7 @@ class McpValues
 
 	public static function ResolveRatio($value, $total, $scale): ?float
 	{
-		if ($value === null || $total === null)
-			return null;
-		$totalNumber = floatval($total);
-		if ($totalNumber == 0.0)
-			return null;
-		$scaleNumber = 1.0;
-		if ($scale !== null && floatval($scale) != 0.0)
-			$scaleNumber = floatval($scale);
-		return floatval($value) * $scaleNumber / $totalNumber;
+		return ResolvedValue::ResolveRatio($value, $total, $scale);
 	}
 
 	/**

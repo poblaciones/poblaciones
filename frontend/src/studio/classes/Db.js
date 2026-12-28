@@ -1,0 +1,240 @@
+import axiosClient from '@/common/js/axiosClient';
+import session from '@/common/framework/session';
+import err from '@/common/framework/err';
+import DbAdminBase from '@/common/classes/DbAdminBase';
+import axios from 'axios';
+
+export default Db;
+
+function Db() {
+	DbAdminBase.call(this);
+}
+
+Db.prototype = Object.create(DbAdminBase.prototype);
+Db.prototype.constructor = Db;
+
+function serviceUrl(service) {
+	return window.host + '/services/studio/' + service;
+}
+
+function get(service, args, action) {
+	return axiosClient.getPromise(serviceUrl(service), args, action);
+}
+
+function post(service, args, action) {
+	return axiosClient.postPromise(serviceUrl(service), args, action);
+}
+
+Db.prototype.GetSummary = function () {
+	return get('GetSummary', {}, 'obtener el resumen de contenidos');
+};
+
+Db.prototype.GetVideoUsage = function (month) {
+	const args = {};
+	if (month) {
+		args.month = month;
+	}
+	return get('GetVideoUsage', args, 'obtener las estadísticas');
+};
+
+Db.prototype.GetHistory = function (table, id) {
+	return get('GetHistory', { table: table, id: id }, 'obtener los cambios anteriores');
+};
+
+Db.prototype.RestoreHistory = function (entryId) {
+	return post('RestoreHistory', { entryId: entryId }, 'restaurar el cambio');
+};
+
+Db.prototype.GetLinks = function () {
+	return get('GetLinks', {}, 'obtener los enlaces');
+};
+
+Db.prototype.UpdateLink = function (link) {
+	return post('UpdateLink', { link: link }, 'guardar el enlace');
+};
+
+Db.prototype.DeleteLink = function (link) {
+	return post('DeleteLink', { id: link.Id }, 'eliminar el enlace');
+};
+
+Db.prototype.SetLinksOrder = function (linkIds) {
+	return post('SetLinksOrder', { ids: linkIds }, 'guardar el orden de los enlaces');
+};
+
+Db.prototype.GetRedirects = function () {
+	return get('GetRedirects', {}, 'obtener las redirecciones');
+};
+
+Db.prototype.UpdateRedirect = function (redirect) {
+	return post('UpdateRedirect', { redirect: redirect }, 'guardar la redirección');
+};
+
+Db.prototype.DeleteRedirect = function (redirect) {
+	return post('DeleteRedirect', { id: redirect.Id }, 'eliminar la redirección');
+};
+
+Db.prototype.GetPages = function (type) {
+	return get('GetPages', { type: type }, 'obtener las páginas');
+};
+
+Db.prototype.GetPage = function (id) {
+	return get('GetPage', { id: id }, 'obtener la página');
+};
+
+Db.prototype.UpdatePage = function (page, image, removeImage) {
+	return post('UpdatePage', { page: page, image: image, removeImage: removeImage }, 'guardar la página');
+};
+
+Db.prototype.UploadPageImage = function (image, name) {
+	return post('UploadPageImage', { image: image, name: name }, 'subir la imagen');
+};
+
+Db.prototype.DeletePage = function (page) {
+	return post('DeletePage', { id: page.Id }, 'eliminar la página');
+};
+
+Db.prototype.GetVideos = function () {
+	return get('GetVideos', {}, 'obtener los videos');
+};
+
+Db.prototype.GetVideo = function (id) {
+	return get('GetVideo', { id: id }, 'obtener el video');
+};
+
+Db.prototype.UpdateVideo = function (video) {
+	return post('UpdateVideo', { video: video }, 'guardar el video');
+};
+
+Db.prototype.PublishVideos = function (videoIds) {
+	return post('PublishVideos', { ids: videoIds }, 'publicar los videos');
+};
+
+Db.prototype.DeleteVideo = function (video) {
+	return post('DeleteVideo', { id: video.Id }, 'eliminar el video');
+};
+
+Db.prototype.StartUpload = function () {
+	return post('StartUpload', {}, 'iniciar la subida');
+};
+
+/** El offset permite reintentar un fragmento sin duplicarlo. */
+Db.prototype.UploadChunk = function (bucketId, offset, chunk) {
+	const url = serviceUrl('UploadChunk') + '?b=' + encodeURIComponent(bucketId) + '&offset=' + offset;
+	const data = new FormData();
+	data.append('file', chunk, 'video.mp4');
+	const config = { headers: { 'Full-Url': document.location.href } };
+	return axios.post(url, data, session.AddSession(url, config)).then(function (response) {
+		session.ReceiveSession(url, response);
+		return response.data;
+	}, function (error) {
+		err.errDialog('Post', 'subir el video', error);
+		throw error;
+	});
+};
+
+Db.prototype.CompleteUpload = function (videoId, bucketId, cover, metadata) {
+	const args = { videoId: videoId, metadata: metadata };
+	if (bucketId) {
+		args.bucketId = bucketId;
+	}
+	if (cover) {
+		args.cover = cover;
+	}
+	return post('CompleteUpload', args, 'completar la subida');
+};
+
+Db.prototype.GetStorageUsage = function () {
+	return get('GetStorageUsage', {}, 'obtener el espacio usado');
+};
+
+Db.prototype.GetTopics = function () {
+	return get('GetTopics', {}, 'obtener los temas');
+};
+
+Db.prototype.SearchSources = function (text) {
+	return get('SearchSources', { text: text }, 'buscar cartografías y delimitaciones');
+};
+
+Db.prototype.GetVideoTypes = function () {
+	return get('GetVideoTypes', {}, 'obtener los tipos de video');
+};
+
+Db.prototype.UpdateVideoType = function (type) {
+	return post('UpdateVideoType', { type: type }, 'guardar el tipo de video');
+};
+
+Db.prototype.DeleteVideoType = function (type) {
+	return post('DeleteVideoType', { id: type.Id }, 'eliminar el tipo de video');
+};
+
+Db.prototype.GetPlaceLevels = function () {
+	return get('GetPlaceLevels', {}, 'obtener los niveles');
+};
+
+Db.prototype.SearchRegionItems = function (text) {
+	return get('SearchRegionItems', { q: text }, 'buscar el lugar');
+};
+
+Db.prototype.UpdatePlaceLevel = function (level) {
+	return post('UpdatePlaceLevel', { level: JSON.stringify(level) }, 'guardar el nivel');
+};
+
+Db.prototype.UpdatePlaceException = function (exception) {
+	return post('UpdatePlaceException', { exception: JSON.stringify(exception) }, 'guardar la excepción');
+};
+
+Db.prototype.DeletePlaceException = function (exception) {
+	return post('DeletePlaceException', { id: exception.Id }, 'eliminar la excepción');
+};
+
+Db.prototype.GetEditions = function () {
+	return get('GetEditions', {}, 'obtener las ediciones');
+};
+
+Db.prototype.UpdateEdition = function (edition) {
+	return post('UpdateEdition', { edition: JSON.stringify(edition) }, 'guardar la edición');
+};
+
+Db.prototype.DeleteEdition = function (edition) {
+	return post('DeleteEdition', { id: edition.Id }, 'eliminar la edición');
+};
+
+Db.prototype.GetMeasures = function () {
+	return get('GetMeasures', {}, 'obtener las medidas');
+};
+
+Db.prototype.SearchMetrics = function (text) {
+	return get('SearchMetrics', { q: text }, 'buscar el indicador');
+};
+
+Db.prototype.UpdateMeasure = function (measure) {
+	return post('UpdateMeasure', { measure: JSON.stringify(measure) }, 'guardar la medida');
+};
+
+Db.prototype.DeleteMeasure = function (measure) {
+	return post('DeleteMeasure', { id: measure.Id }, 'eliminar la medida');
+};
+
+Db.prototype.GetMeasureSources = function (measureId) {
+	return get('GetMeasureSources', { id: measureId }, 'obtener las variables de la medida');
+};
+
+Db.prototype.UpdateMeasureSources = function (cell) {
+	return post('UpdateMeasureSources', { categoryId: cell.categoryId, versionId: cell.versionId, terms: JSON.stringify(cell.terms) }, 'guardar las variables');
+};
+
+Db.prototype.ConfirmMeasureProposals = function (measureId) {
+	return post('ConfirmMeasureProposals', { id: measureId }, 'confirmar las propuestas');
+};
+
+Db.prototype.SetMeasureExclusion = function (exclusion) {
+	return post('SetMeasureExclusion', exclusion, 'guardar la exclusión');
+};
+
+Db.prototype.SearchPlacesToCheck = function (text) {
+	return get('SearchPlacesToCheck', { q: text }, 'buscar el lugar');
+};
+
+Db.prototype.CheckPlace = function (itemId) {
+	return get('CheckPlace', { id: itemId }, 'comprobar el lugar');
+};

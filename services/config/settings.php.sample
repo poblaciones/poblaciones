@@ -34,6 +34,25 @@ Context::Settings()->Servers()->RegisterServers("http://mapa.institucional.org",
 // Ids de geografía (por ejemplo, la de radios) cuyos niveles no se listan en el conector:
 // App::Settings()->Mcp()->ListingRestrictedGeographyIds = [];
 
+// **** Contenidos del sitio (/content y /studio)
+// Se habilita en el servidor principal y en el transaccional.
+// App::Settings()->Content()->Enabled = true;
+// App::Settings()->Content()->BasePath = '/content';
+// Videos, carátulas e imágenes están en storage/content. El servidor web puede publicar esa carpeta en MediaUrl.
+// App::Settings()->Content()->MediaUrl = '/media';
+// Copias de la carpeta en otros servidores (opcional).
+// App::Settings()->Content()->MediaMirrorUrls = ['https://ejemplo.org/media'];
+// App::Settings()->Content()->MaxStorageGB = 5;
+// App::Settings()->Content()->CountryName = '';
+// App::Settings()->Content()->ReferenceMeasure = 'poblacion';
+// App::Settings()->Content()->MinPopulation = 500;
+// App::Settings()->Content()->MinHouseholds = 120;
+// App::Settings()->Content()->ComparableAreaRange = [0.72, 1.38];
+// App::Settings()->Content()->ComparableGrowthRange = [-0.035, 0.12];
+// App::Settings()->Content()->SlidesPerDay = 12;
+// App::Settings()->Content()->ContactEmail = '';
+// App::Settings()->Content()->MailingListAddress = '';
+
 // **** Keys de terceros
 Context::Settings()->Keys()->GoogleMapsKey = "GOOGLE_MAPS_KEY";
 

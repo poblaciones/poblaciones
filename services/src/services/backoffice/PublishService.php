@@ -3,6 +3,11 @@
 namespace helena\services\backoffice;
 
 use helena\services\common\BaseService;
+use helena\services\content\ContentInvalidation;
+use helena\services\content\calculation\PlaceCalculation;
+use helena\services\content\calculation\PlaceFinisher;
+use helena\services\content\calculation\SourceProposer;
+use helena\classes\VersionUpdater;
 
 use helena\services\backoffice\notifications\NotificationManager;
 use helena\services\backoffice\publish\WorkStateBag;
@@ -29,7 +34,8 @@ class PublishService extends BaseService
 	const STEP_CREATE_SNAPSHOTS_DATASETS = 5;
 	const STEP_UPDATE_EXTENTS = 6;
 	const STEP_RESET_FLAGS = 7;
-	const STEP_COMPLETED = 8;
+	const STEP_UPDATE_CONTENT = 8;
+	const STEP_COMPLETED = 9;
 
 	private $state = null;
 
@@ -146,7 +152,11 @@ class PublishService extends BaseService
 				$nm = new NotificationManager();
 				$nm->NotifyPublish($workId);
 				$this->state->SetVisitUrl($publicUrl, 'Ver mapa');
-				$this->state->NextStep('Listo');
+				ContentInvalidation::WorkChanged(PublishDataTables::Shardified($workId));
+				$this->state->NextStep('Actualizando el sitio de contenidos');
+				break;
+			case self::STEP_UPDATE_CONTENT:
+				$this->StepUpdateContent(PublishDataTables::Shardified($workId));
 				break;
 			default:
 				throw new PublicException('Paso inválido.');
@@ -154,6 +164,41 @@ class PublishService extends BaseService
 
 		$done = ($this->state->Step() == self::STEP_COMPLETED);
 		return $this->state->ReturnState($done);
+	}
+
+	/** Recalcula las cifras del sitio que salen de la cartografía, de a un dato por pedido. */
+	private function StepUpdateContent($workId)
+	{
+		if (!App::Settings()->Content()->Enabled)
+		{
+			$this->state->NextStep('Listo');
+			return;
+		}
+		$calculation = new PlaceCalculation();
+		$tasks = $this->state->Get('contentTasks', null);
+		if ($tasks === null)
+		{
+			(new SourceProposer())->ProposeForWork($workId);
+			$tasks = $calculation->ValueTasks(PlaceCalculation::MODE_PENDING, 0);
+			$this->state->Set('contentTasks', $tasks);
+			$this->state->SetTotalSlices(count($tasks));
+		}
+		$position = $this->state->Slice();
+		if ($position < count($tasks))
+		{
+			$calculation->RunValueTask($tasks[$position]);
+			$this->state->NextSlice();
+		}
+		if ($this->state->Slice() >= count($tasks))
+		{
+			if (count($tasks) > 0)
+			{
+				$calculation->RegisterCalculatedVersions($tasks);
+				(new PlaceFinisher())->Finish();
+				VersionUpdater::Increment('CONTENT_PLACES');
+			}
+			$this->state->NextStep('Listo');
+		}
 	}
 
 	private function AppendPublicLink($workId, $publicUrl)

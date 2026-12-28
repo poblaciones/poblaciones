@@ -43,6 +43,27 @@ class MetricGroup
     private $Order;
 
     /**
+     * @var string|null
+     *
+     * @ORM\Column(name="lgr_short_caption", type="string", length=60, precision=0, scale=0, nullable=true, unique=false)
+     */
+    private $ShortCaption;
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="lgr_slug", type="string", length=60, precision=0, scale=0, nullable=true, unique=false)
+     */
+    private $Slug;
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="lgr_palette", type="string", length=20, precision=0, scale=0, nullable=true, unique=false)
+     */
+    private $Palette;
+
+    /**
      * Get id
      *
      * @return integer
@@ -134,6 +155,42 @@ class MetricGroup
     public function getOrder()
     {
         return $this->Order;
+    }
+
+    public function setShortCaption($shortCaption)
+    {
+        $this->ShortCaption = $shortCaption;
+
+        return $this;
+    }
+
+    public function getShortCaption()
+    {
+        return $this->ShortCaption;
+    }
+
+    public function setSlug($slug)
+    {
+        $this->Slug = $slug;
+
+        return $this;
+    }
+
+    public function getSlug()
+    {
+        return $this->Slug;
+    }
+
+    public function setPalette($palette)
+    {
+        $this->Palette = $palette;
+
+        return $this;
+    }
+
+    public function getPalette()
+    {
+        return $this->Palette;
     }
 }
 

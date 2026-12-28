@@ -1,0 +1,123 @@
+import axios from 'axios';
+import session from '@/common/framework/session';
+
+export default {
+	// Con la firma en la dirección, la respuesta se guarda en caché hasta la próxima edición.
+	signature: 0,
+
+	getConfiguration() {
+		return this.get('/services/content/GetConfiguration', {});
+	},
+	getVideos(filters, offset) {
+		const params = { offset: offset, w: this.signature };
+		if (filters.type) {
+			params.type = filters.type;
+		}
+		if (filters.topic) {
+			params.topic = filters.topic;
+		}
+		if (filters.vertical !== undefined) {
+			params.vertical = Number(filters.vertical);
+		}
+		return this.get('/services/content/GetVideos', params);
+	},
+	getVideo(slug) {
+		return this.get('/services/content/GetVideo', { slug: slug, w: this.signature });
+	},
+	getNews() {
+		return this.get('/services/content/GetPages', { w: this.signature });
+	},
+	getPage(type, slug) {
+		return this.get('/services/content/GetPage', { type: type, slug: slug, w: this.signature });
+	},
+	getRecent() {
+		return this.get('/services/content/GetRecent', { w: this.signature });
+	},
+	getPlace(id, edition) {
+		const params = { id: id, w: this.signature };
+		if (edition) {
+			params.edition = edition;
+		}
+		return this.get('/services/content/GetPlace', params);
+	},
+	getPlaceList(level, id, edition) {
+		const params = { level: level, id: id, w: this.signature };
+		if (edition) {
+			params.edition = edition;
+		}
+		return this.get('/services/content/GetPlaceList', params);
+	},
+	getCountryShapes() {
+		return this.get('/services/content/GetCountryShapes', { w: this.signature });
+	},
+	getWork(id) {
+		return this.getWithSession('/services/content/GetWork', { id: id });
+	},
+	getWorkMetricTable(id, metricId, choice) {
+		return this.getWithSession('/services/content/GetWorkMetricTable', { id: id, metric: metricId, ...choice });
+	},
+	getBoundary(id, versionId) {
+		const params = { id: id };
+		if (versionId) {
+			params.version = versionId;
+		}
+		return this.getWithSession('/services/content/GetBoundary', params);
+	},
+	getAuthor(slug) {
+		return this.get('/services/content/GetAuthor', { slug: slug, w: this.signature });
+	},
+	getInstitution(slug) {
+		return this.get('/services/content/GetInstitution', { slug: slug, w: this.signature });
+	},
+	search(text, isSuggestion) {
+		const params = { q: text };
+		if (isSuggestion) {
+			params.suggest = 1;
+		}
+		return this.get('/services/content/Search', params);
+	},
+	getCatalogIndicators() {
+		// «w» con un valor distinto de -1 permite guardar la respuesta en caché.
+		return this.get('/services/metrics/GetFabIndicators', { w: 1 });
+	},
+	getCatalogBoundaries() {
+		return this.get('/services/metrics/GetFabBoundaryVersions', { w: 1 });
+	},
+	getSelectedMetric(metricId) {
+		return this.getWithSession('/services/metrics/GetSelectedMetric', { l: metricId });
+	},
+	// Las cartografías privadas solo se entregan a quien inició sesión.
+	getWithSession(service, params) {
+		const url = window.host + service;
+		return axios.get(url, session.AddSession(url, { params: params })).then(function (response) {
+			session.ReceiveSession(url, response);
+			session.ReceiveErrorHeader(response);
+			return response.data;
+		});
+	},
+	getAccount() {
+		const url = window.host + '/services/backoffice/GetConfiguration';
+		return axios.get(url, session.AddSession(url, {})).then(function (response) {
+			session.ReceiveSession(url, response);
+			return response.data;
+		});
+	},
+	registerUse(videoId, event, fraction) {
+		const url = window.host + '/services/content/RegisterUse';
+		return axios.post(url, useBody(videoId, event, fraction), session.AddSession(url, {}));
+	},
+	// Al abandonar la página un pedido común se cancela.
+	registerUseOnExit(videoId, event, fraction) {
+		navigator.sendBeacon(window.host + '/services/content/RegisterUse', useBody(videoId, event, fraction));
+	},
+	get(service, params) {
+		return axios.get(window.host + service, { params: params }).then(function (response) {
+			session.ReceiveErrorHeader(response);
+			return response.data;
+		});
+	}
+};
+
+function useBody(videoId, event, fraction) {
+	return new URLSearchParams({ videoId: videoId, event: event, fraction: fraction });
+}

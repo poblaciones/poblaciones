@@ -1,0 +1,205 @@
+<template>
+	<NotFoundPage v-if="hasFailed" />
+	<div v-else-if="data" class="ct-wrap ct-section ct-place">
+		<PlaceBreadcrumb :steps="data.Breadcrumb" :edition="data.Edition" :latest-edition="latestEdition" />
+		<header class="ct-place-header">
+			<div class="ct-place-map">
+				<PlaceSilhouette v-if="data.Silhouette" :silhouette="data.Silhouette" :caption="data.Place.Caption"
+					:is-country="data.Place.IsCountry" :edition="data.Edition" :latest-edition="latestEdition" />
+				<a class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a>
+			</div>
+			<div>
+				<h1>{{ data.Place.Caption }}</h1>
+				<p class="ct-soft">{{ data.Place.Description }}</p>
+				<div v-if="data.Summary.Population !== null" class="ct-summary">
+					<strong>{{ number(data.Summary.Population) }}</strong>
+					<p>
+						habitantes<template v-if="data.Summary.Households !== null"> en {{ number(data.Summary.Households) }} hogares</template>
+						<template v-if="data.Summary.Change !== null"><br>{{ percent(data.Summary.Change) }} de variación desde {{ data.Summary.PreviousEdition }}</template>
+						<br><span class="ct-soft">{{ data.Summary.Caption }}<template v-if="data.Summary.Note">, {{ data.Summary.Note }}</template></span>
+					</p>
+				</div>
+				<p v-else class="ct-summary">Sin datos de {{ data.Edition }} para este lugar.</p>
+				<EditionPicker :editions="data.Editions" :edition="data.Edition" @choose="chooseEdition" />
+			</div>
+		</header>
+
+		<p v-if="!data.Summary.IsComparable" class="ct-notice">
+			Los valores de {{ data.Edition }} no son comparables con los de {{ latestEdition }}: cambiaron los límites del lugar o la superficie relevada.
+		</p>
+
+		<div class="ct-comparisons">
+			<ComparisonCard v-for="measure in data.Measures" :key="measure.Key" :measure="measure" :edition="data.Edition"
+				@choose="moveToPlace" />
+		</div>
+
+		<section v-if="data.Regions.length > 0">
+			<h2>Regiones</h2>
+			<div class="ct-pills">
+				<router-link v-for="region in data.Regions" :key="region.Id" class="ct-pill" :to="path(region.Id)">{{ region.Caption }}</router-link>
+			</div>
+		</section>
+
+		<section v-if="data.Interiors">
+			<router-link class="ct-row-link" :to="listPath(data.Interiors.LevelSlug)">
+				<h2>{{ data.Interiors.Caption }}, por población en {{ data.Edition }}</h2>
+				<span>Ver más ›</span>
+			</router-link>
+			<ol class="ct-ranking">
+				<li v-for="item in interiors" :key="item.Id">
+					<router-link :to="path(item.Id)">
+						<span>{{ item.Caption }}</span>
+						<i><b :style="{ width: share(item) }"></b></i>
+						<span>{{ number(item.Population) }}</span>
+					</router-link>
+				</li>
+			</ol>
+		</section>
+		<div v-if="data.Tables.length > 0" class="ct-pills">
+			<router-link v-for="table in data.Tables" :key="table.LevelSlug" class="ct-pill" :to="listPath(table.LevelSlug)">
+				{{ table.Caption }} <b>{{ number(table.Count) }}</b>
+			</router-link>
+		</div>
+
+		<SourceList :sources="data.Sources" />
+	</div>
+	<p v-else class="ct-message">Cargando…</p>
+</template>
+
+<script>
+import Vue from 'vue';
+import site from '../classes/site';
+import pageTitle from '../classes/pageTitle';
+import placeStore from '../classes/placeStore';
+import { placePath, placeListPath, mapUrlOfRegion } from '../classes/paths';
+import { formatNumber, formatPercent } from '../classes/formats';
+import PlaceBreadcrumb from '../components/PlaceBreadcrumb.vue';
+import PlaceSilhouette from '../components/PlaceSilhouette.vue';
+import EditionPicker from '../components/EditionPicker.vue';
+import ComparisonCard from '../components/ComparisonCard.vue';
+import SourceList from '../components/SourceList.vue';
+import NotFoundPage from './NotFoundPage.vue';
+
+const PLACES_IN_LIST = 12;
+
+export default {
+	name: 'PlacePage',
+	components: { PlaceBreadcrumb, PlaceSilhouette, EditionPicker, ComparisonCard, SourceList, NotFoundPage },
+	mixins: [pageTitle],
+	data() {
+		const id = this.$route.params.id;
+		const edition = this.$route.params.first || null;
+		return { placeId: id, data: placeStore.get(id, edition), requestedEdition: edition, hasFailed: false };
+	},
+	computed: {
+		title() {
+			if (this.data) {
+				return this.data.Place.Caption;
+			}
+			return '';
+		},
+		latestEdition() {
+			return this.data.Summary.LatestEdition;
+		},
+		mapUrl() {
+			return mapUrlOfRegion(this.data.Place.Id);
+		},
+		interiors() {
+			// El país muestra todas sus provincias.
+			if (this.data.Place.IsCountry) {
+				return this.data.Interiors.Places;
+			}
+			return this.data.Interiors.Places.slice(0, PLACES_IN_LIST);
+		}
+	},
+	created() {
+		if (!this.data) {
+			placeStore.load(this.placeId, this.requestedEdition).then((data) => {
+				this.data = data;
+			}).catch((error) => {
+				this.hasFailed = true;
+				throw error;
+			});
+		}
+	},
+	mounted() {
+		this.applyTitle();
+	},
+	methods: {
+		number(value) {
+			return formatNumber(value);
+		},
+		percent(value) {
+			return formatPercent(value);
+		},
+		path(id) {
+			return placePath(id, this.data.Edition, this.latestEdition);
+		},
+		listPath(levelSlug) {
+			return placeListPath(levelSlug, this.data.Place.Id, this.data.Edition, this.latestEdition);
+		},
+		share(item) {
+			const maximum = this.data.Interiors.Places[0].Population;
+			return (item.Population / maximum * 100) + '%';
+		},
+		chooseEdition(edition) {
+			const location = placePath(this.data.Place.Id, edition, this.latestEdition);
+			this.showKeepingPosition(this.data.Place.Id, this.editionParam(edition), location, null);
+		},
+		moveToPlace({ id, zone, row }) {
+			this.showKeepingPosition(id, this.editionParam(this.data.Edition), this.path(id), { zone: zone, row: row });
+		},
+		editionParam(edition) {
+			if (edition === this.latestEdition) {
+				return null;
+			}
+			return edition;
+		},
+		// La página de destino se pide antes, y se muestra con la tarjeta elegida a la misma altura.
+		showKeepingPosition(id, edition, location, card) {
+			placeStore.load(String(id), edition).then(() => {
+				let previousTop = null;
+				if (card) {
+					const zone = card.row.closest('[data-zone]');
+					previousTop = zone.getBoundingClientRect().top;
+					zone.style.viewTransitionName = 'ct-card';
+					card.row.style.viewTransitionName = 'ct-row';
+				}
+				const show = () => this.pushAndAlign(location, card, previousTop);
+				const reducesMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				if (document.startViewTransition && !reducesMotion) {
+					document.startViewTransition(show).finished.then(clearTransitionNames);
+				} else {
+					show();
+				}
+			});
+		},
+		async pushAndAlign(location, card, previousTop) {
+			const scrollTop = window.scrollY;
+			site.keepScroll = true;
+			await this.$router.push(location);
+			await Vue.nextTick();
+			window.scrollTo({ top: scrollTop, behavior: 'instant' });
+			if (card) {
+				const zones = document.querySelectorAll('[data-zone="' + card.zone + '"]');
+				const zone = zones[zones.length - 1];
+				if (zone) {
+					window.scrollBy({ top: zone.getBoundingClientRect().top - previousTop, behavior: 'instant' });
+					zone.style.viewTransitionName = 'ct-card';
+					const selected = zone.querySelector('.ct-selected');
+					if (selected) {
+						selected.style.viewTransitionName = 'ct-row';
+					}
+				}
+			}
+			site.keepScroll = false;
+		}
+	}
+};
+
+function clearTransitionNames() {
+	document.querySelectorAll('[style*="view-transition-name"]').forEach(function (element) {
+		element.style.viewTransitionName = '';
+	});
+}
+</script>

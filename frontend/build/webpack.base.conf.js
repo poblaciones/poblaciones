@@ -19,6 +19,8 @@ module.exports = {
 		appAdmin: './src/admins/main.js',
 		appPacks: './src/packs/main.js',
 		appCred: './src/credentials/main.js',
+		appContent: './src/content/main.js',
+		appStudio: './src/studio/main.js',
 	},
 	output: {
 		path: config.build.assetsRoot,

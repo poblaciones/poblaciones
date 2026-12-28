@@ -1,0 +1,69 @@
+<template>
+	<section v-if="videos.length > 0 || works.length > 0" class="ct-row">
+		<div class="ct-wrap ct-row-title">
+			<router-link class="ct-row-link" :to="collection.path">
+				<h2>{{ collection.caption }}</h2>
+				<span>Ver más ›</span>
+			</router-link>
+			<div v-show="overflows" class="ct-arrows">
+				<button class="ct-arrow" type="button" aria-label="Anteriores" @click="move(-1)">‹</button>
+				<button class="ct-arrow" type="button" aria-label="Siguientes" @click="move(1)">›</button>
+			</div>
+		</div>
+		<div ref="rail" class="ct-rail">
+			<WorkCard v-for="work in works" :key="work.Type + work.Id" :work="work" />
+			<VideoCard v-for="video in videos" :key="video.Id" :video="video" />
+		</div>
+	</section>
+</template>
+
+<script>
+import Api from '../classes/Api';
+import VideoCard from './VideoCard.vue';
+import WorkCard from './WorkCard.vue';
+
+export default {
+	name: 'CardRow',
+	components: { VideoCard, WorkCard },
+	props: {
+		collection: { type: Object, required: true }
+	},
+	data() {
+		return { videos: [], works: [], overflows: false };
+	},
+	created() {
+		if (this.collection.isRecent) {
+			Api.getRecent().then((works) => {
+				this.works = works;
+				this.$nextTick(this.measure);
+			});
+		} else {
+			Api.getVideos(this.collection.filters, 0).then((result) => {
+				this.videos = result.Videos;
+				this.$nextTick(this.measure);
+			});
+		}
+	},
+	mounted() {
+		window.addEventListener('resize', this.measure);
+	},
+	activated() {
+		this.measure();
+	},
+	beforeDestroy() {
+		window.removeEventListener('resize', this.measure);
+	},
+	methods: {
+		measure() {
+			const rail = this.$refs.rail;
+			if (rail) {
+				this.overflows = rail.scrollWidth > rail.clientWidth + 1;
+			}
+		},
+		move(direction) {
+			const rail = this.$refs.rail;
+			rail.scrollBy({ left: direction * rail.clientWidth, behavior: 'smooth' });
+		}
+	}
+};
+</script>

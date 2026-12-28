@@ -17,6 +17,21 @@
 						<mp-simple-text label="Ícono" :canEdit="canEdit" helper="Clase de FontAwesome, ej. fas fa-users"
 														v-model="metricGroup.Icon" @enter="save" />
 					</div>
+					<template v-if="showSiteFields">
+						<div class="md-layout-item md-size-50">
+							<mp-simple-text label="Nombre corto" :canEdit="canEdit" :maxlength="60" helper="Si queda vacío se usa el nombre"
+															v-model="metricGroup.ShortCaption" @enter="save" />
+						</div>
+						<div class="md-layout-item md-size-50">
+							<mp-select label="Color en el sitio" :list="paletteOptions" :canEdit="canEdit" :allowNull="true"
+												 :modelKey="true" v-model="metricGroup.Palette" />
+						</div>
+						<div class="md-layout-item md-size-100">
+							<mp-simple-text label="Dirección" :canEdit="canEdit" :maxlength="60"
+															helper="Parte final de /content/tema/. Si queda vacía, el tema no se muestra en el sitio"
+															v-model="metricGroup.Slug" @enter="save" />
+						</div>
+					</template>
 				</div>
 			</md-dialog-content>
 			<md-dialog-actions>
@@ -30,6 +45,7 @@
 <script>
 
 import f from '@/backoffice/classes/Formatter';
+import { PALETTE_OPTIONS } from '@/content/classes/palette';
 
 export default {
   name: "MetricGroupPopup",
@@ -40,6 +56,13 @@ export default {
     };
   },
   computed: {
+		showSiteFields() {
+			const configuration = window.Context.Configuration;
+			return Boolean(configuration && configuration.ContentEnabled);
+		},
+		paletteOptions() {
+			return PALETTE_OPTIONS;
+		},
 		canEdit() {
 			return window.Context.IsAdmin();
 		},

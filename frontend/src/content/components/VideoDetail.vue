@@ -1,0 +1,167 @@
+<template>
+	<div>
+		<div class="ct-watch" :class="{ 'ct-vertical': isVertical }">
+			<div class="ct-watch-main">
+				<PageCrumbs :steps="[collection]" />
+
+				<div class="ct-watch-head">
+					<div class="ct-watch-player">
+						<VideoPlayer ref="player" :video="video" :autoplay="openShort === null" @second="currentSecond = $event" />
+					</div>
+					<div class="ct-watch-summary">
+						<div class="ct-watch-title">
+							<h1>{{ video.Caption }}</h1>
+							<button v-if="video.Shorts.length > 0" type="button" class="ct-short-button" title="Ver video corto"
+								aria-label="Ver video corto" @click="showShort(video.Shorts[0])">
+								<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+									<rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+									<path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor" />
+								</svg>
+							</button>
+						</div>
+						<p class="ct-soft">{{ video.TypeCaption }} · {{ date }} · {{ duration }}</p>
+						<p v-if="video.Summary" class="ct-lead">{{ video.Summary }}</p>
+						<p class="ct-actions">
+							<a v-for="source in works" :key="source.WorkId" class="ct-button" :href="mapAddress(source.WorkId)" target="_blank" rel="noopener">
+								Abrir en el mapa: {{ source.WorkCaption }}</a>
+						</p>
+					</div>
+				</div>
+
+				<div class="ct-watch-info">
+					<p v-for="paragraph in paragraphs" :key="paragraph" class="ct-paragraph">{{ paragraph }}</p>
+					<div v-if="sources.length > 0" class="ct-source">
+						<strong>Fuente</strong>
+						<p v-for="source in sources" :key="source.path">
+							<router-link :to="source.path">{{ source.caption }}</router-link>
+							<a v-if="source.mapUrl" :href="source.mapUrl" target="_blank" rel="noopener">Ver en el mapa</a>
+						</p>
+					</div>
+					<div v-if="credits.length > 0" class="ct-credits">
+						<p v-for="paragraph in credits" :key="paragraph" class="ct-paragraph">{{ paragraph }}</p>
+					</div>
+
+					<template v-if="video.Chapters.length > 0">
+						<h2>Capítulos</h2>
+						<ol class="ct-chapters">
+							<li v-for="(chapter, index) in video.Chapters" :key="chapter.Second">
+								<button type="button" :class="{ 'ct-current': index === currentChapter }" @click="goTo(chapter)">
+									<span>{{ timeOf(chapter) }}</span> {{ chapter.Caption }}
+								</button>
+							</li>
+						</ol>
+					</template>
+				</div>
+			</div>
+
+			<aside v-if="video.Related.length > 0" class="ct-watch-suggestions">
+				<h2>Más videos</h2>
+				<div class="ct-related">
+					<VideoCard v-for="related in video.Related" :key="related.Id" :video="related" compact />
+				</div>
+			</aside>
+		</div>
+
+		<section v-if="video.SameTopic" class="ct-same-topic">
+			<router-link class="ct-row-link" :to="'/tema/' + video.SameTopic.Slug">
+				<h2>Más sobre {{ video.SameTopic.Caption }}</h2>
+				<span>Ver más ›</span>
+			</router-link>
+			<div class="ct-grid">
+				<WorkCard v-for="work in video.SameTopic.Works" :key="'work' + work.Id" :work="work" />
+				<VideoCard v-for="item in video.SameTopic.Videos" :key="item.Id" :video="item" />
+			</div>
+		</section>
+
+		<VideoOverlay v-if="openShort" :video="openShort" @close="closeShort" />
+	</div>
+</template>
+
+<script>
+import VideoPlayer from './VideoPlayer.vue';
+import VideoCard from './VideoCard.vue';
+import WorkCard from './WorkCard.vue';
+import PageCrumbs from './PageCrumbs.vue';
+import site from '../classes/site';
+import { collectionOfVideo } from '../classes/collections';
+import { chapterIndexAt, formatDate, formatDuration, paragraphsOf } from '../classes/formats';
+import VideoOverlay from './VideoOverlay.vue';
+
+export default {
+	name: 'VideoDetail',
+	components: { VideoPlayer, VideoCard, WorkCard, PageCrumbs, VideoOverlay },
+	props: {
+		video: { type: Object, required: true }
+	},
+	data() {
+		return { currentSecond: 0 };
+	},
+	computed: {
+		isVertical() {
+			return Number(this.video.IsVertical) === 1;
+		},
+		openShort() {
+			const short = this.video.Shorts.find((item) => item.Slug === this.$route.query.corto);
+			return short || null;
+		},
+		date() {
+			return formatDate(this.video.Date);
+		},
+		duration() {
+			return formatDuration(this.video.DurationSeconds);
+		},
+		collection() {
+			const configuration = site.configuration;
+			return collectionOfVideo(this.video, configuration.Links, configuration.VideoTypes);
+		},
+		works() {
+			return this.video.Sources.filter((source) => source.WorkId !== null);
+		},
+		sources() {
+			const sources = [];
+			for (const source of this.video.Sources) {
+				if (source.WorkId !== null) {
+					sources.push({ path: '/cartografia/' + source.WorkId, caption: source.WorkCaption, mapUrl: this.mapAddress(source.WorkId) });
+				} else if (source.BoundaryId !== null) {
+					sources.push({ path: '/delimitacion/' + source.BoundaryId, caption: source.BoundaryCaption, mapUrl: null });
+				}
+			}
+			return sources;
+		},
+		paragraphs() {
+			// El resumen suele ser el primer párrafo de la descripción: no se repite.
+			return paragraphsOf(this.video.Description).filter((paragraph) => paragraph !== this.video.Summary);
+		},
+		credits() {
+			return paragraphsOf(this.video.Credits);
+		},
+		currentChapter() {
+			return chapterIndexAt(this.video.Chapters, this.currentSecond);
+		}
+	},
+	watch: {
+		openShort(short) {
+			if (short !== null) {
+				this.$refs.player.pause();
+			}
+		}
+	},
+	methods: {
+		showShort(short) {
+			this.$router.replace({ query: { corto: short.Slug } });
+		},
+		closeShort() {
+			this.$router.replace({ query: {} });
+		},
+		mapAddress(workId) {
+			return window.host + '/map/' + workId;
+		},
+		timeOf(chapter) {
+			return formatDuration(chapter.Second);
+		},
+		goTo(chapter) {
+			this.$refs.player.seek(Number(chapter.Second));
+		}
+	}
+};
+</script>

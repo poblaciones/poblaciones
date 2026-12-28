@@ -15,6 +15,8 @@ module.exports = {
 		indexPacks: path.resolve(__dirname, '../../services/templates/packs.html.twig'),
 		indexCredentials: path.resolve(__dirname, '../../services/templates/credentials.html.twig'),
 		indexTable: path.resolve(__dirname, '../../services/templates/table.html.twig'),
+		indexContent: path.resolve(__dirname, '../../services/templates/content.html.twig'),
+		indexStudio: path.resolve(__dirname, '../../services/templates/studio.html.twig'),
 		assetsRoot: path.resolve(__dirname, '../../services/web'),
 		assetsSubDirectory: 'static',
 		assetsPublicPath: '/',

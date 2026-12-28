@@ -91,7 +91,8 @@ class Orm
 			$proxyDir = Paths::GetDoctrineProxiesPath();
 			// Caché PSR-6 en memoria (reemplaza a la ArrayCache propia basada en doctrine/cache).
 			$cache = new ArrayAdapter();
-			$config = ORMSetup::createAnnotationMetadataConfiguration(array($dir),
+			$contentDir = Paths::GetContentEntitiesPath();
+			$config = ORMSetup::createAnnotationMetadataConfiguration(array($dir, $contentDir),
 								$isDevMode, $proxyDir, $cache);
 
 

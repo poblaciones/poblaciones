@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="google" content="notranslate">
+	<meta http-equiv="Content-Language" content="es">
+	<meta name="content-base" content="<%= htmlWebpackPlugin.options.metadata.base_path %>">
+	<meta name="content-server" content="{{ server_url }}">
+	<meta name="description" content="{{ description }}">
+	<meta name="robots" content="{{ robots }}">
+	<meta property="og:site_name" content="{{ application_name }}">
+	<meta property="og:title" content="{{ page_title }}">
+	<meta property="og:description" content="{{ description }}">
+	<meta property="og:image" content="{{ image }}">
+	<meta property="og:url" content="{{ canonical_url }}">
+	<link rel="canonical" href="{{ canonical_url }}">
+	<link rel="shortcut icon" href="/favicon.ico">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Mulish:300,400,600,700,800&display=swap">
+	<link rel="alternate" type="application/rss+xml" title="Novedades" href="<%= htmlWebpackPlugin.options.metadata.base_path %>/novedades/rss">
+	<title>{{ page_title }}</title>
+	{% if structured_data %}<script type="application/ld+json">{{ structured_data|raw }}</script>{% endif %}
+</head>
+<body>
+	<div id="wrapper"></div>
+	<noscript>
+		<h1>{{ page_title }}</h1>
+		<p>{{ description }}</p>
+		{{ noscript_body|raw }}
+	</noscript>
+</body>
+</html>

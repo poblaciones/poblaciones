@@ -9,6 +9,7 @@ use minga\framework\Profiling;
 use minga\framework\ErrorException;
 
 use helena\classes\App;
+use helena\services\content\ContentInvalidation;
 use helena\classes\Links;
 use helena\classes\DbFile;
 use helena\classes\Session;
@@ -506,6 +507,10 @@ class WorkService extends BaseService
 		// Actualiza cachés
 		$publisher = new PublishSnapshots();
 		$publisher->UpdateWorkVisibility($workId);
+		if ($value || $link)
+			ContentInvalidation::WorkHidden($workIdShardified);
+		else
+			ContentInvalidation::WorkChanged($workIdShardified);
 		return ['result' => self::OK, 'link' => $link];
 	}
 	public function CheckAllWorksConsistency()

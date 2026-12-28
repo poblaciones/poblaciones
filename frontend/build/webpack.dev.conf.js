@@ -5,6 +5,7 @@ var config = require('../config');
 var merge = require('webpack-merge');
 var baseWebpackConfig = require('./webpack.base.conf');
 var HtmlWebpackPlugin = require('html-webpack-plugin');
+var TwigDevPlugin = require('./twig-dev-plugin');
 
 process.traceDeprecation = true;
 // add hot-reload related code to entry chunks
@@ -22,6 +23,7 @@ module.exports = merge(baseWebpackConfig, {
 	devtool: 'source-map',
 	plugins: [
 		new VueLoaderPlugin(),
+		new TwigDevPlugin('content.html'),
 		new webpack.DefinePlugin({
 			'process.env': config.dev.env,
 		}),
@@ -54,6 +56,22 @@ module.exports = merge(baseWebpackConfig, {
 				maps_api: ''
 			},
 			chunks: ['appPacks'],
+			inject: true
+		}),
+		new HtmlWebpackPlugin({
+			filename: 'studio.html',
+			template: 'studio.html',
+			metadata: {},
+			chunks: ['appStudio'],
+			inject: true
+		}),
+		new HtmlWebpackPlugin({
+			filename: 'content.html',
+			template: 'content.html',
+			metadata: {
+				base_path: '/content'
+			},
+			chunks: ['appContent'],
 			inject: true
 		}),
 		new HtmlWebpackPlugin({

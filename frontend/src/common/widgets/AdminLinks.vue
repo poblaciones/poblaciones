@@ -8,6 +8,10 @@
 							 :aria-current="ariaCurrent('packs')">
 			Paquetes
 		</md-button>
+		<md-button @click="goStudio" class="md-raised" v-if="showStudio" :class="{ 'md-primary': isCurrent('studio') }"
+							 :aria-current="ariaCurrent('studio')">
+			Contenidos
+		</md-button>
 		<md-button @click="goLogs" class="md-raised" v-if="isAdmin">
 			Logs
 		</md-button>
@@ -21,7 +25,7 @@ export default {
 	components: {
 	},
 	props: {
-		// Sitio en el que se muestran los botones ('admin' o 'packs'); su botón queda marcado como seleccionado.
+		// Sitio en el que se muestran los botones ('admin', 'packs' o 'studio'); su botón queda marcado como seleccionado.
 		current: { type: String, default: '' }
 	},
 	data() {
@@ -30,6 +34,10 @@ export default {
 	computed: {
 		isAdmin() {
 			return window.Context.IsAdmin();
+		},
+		showStudio() {
+			const configuration = window.Context.Configuration;
+			return this.isAdmin && Boolean(configuration && configuration.ContentEnabled);
 		}
 	},
 	methods: {
@@ -49,6 +57,9 @@ export default {
 		goPacks() {
 			var url = '/packs';
 			window.open(url, '_blank');
+		},
+		goStudio() {
+			window.open('/studio', '_blank');
 		},
 		goLogs() {
 				var url = window.host + '/logs';

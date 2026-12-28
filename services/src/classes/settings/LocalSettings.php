@@ -14,6 +14,7 @@ class LocalSettings extends Settings
 	private static $help = NULL;
 	private static $suggestions = NULL;
 	private static $mcp = NULL;
+	private static $content = NULL;
 
 	public function Map()
 	{
@@ -37,6 +38,14 @@ class LocalSettings extends Settings
 			self::$mcp = new McpSettings();
 
 		return self::$mcp;
+	}
+
+	public function Content() : ContentSettings
+	{
+		if (self::$content == NULL)
+			self::$content = new ContentSettings();
+
+		return self::$content;
 	}
 
 	public function ServiceCache()

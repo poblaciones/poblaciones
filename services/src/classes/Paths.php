@@ -32,6 +32,11 @@ class Paths
 		return Context::Paths()->GetRoot() . '/src/entities/backoffice';
 	}
 
+	public static function GetContentEntitiesPath()
+	{
+		return Context::Paths()->GetRoot() . '/src/entities/content';
+	}
+
 	public static function GetTemplatePaths()
 	{
 		return self::GetCommonPaths('templates');
@@ -65,6 +70,12 @@ class Paths
 			if (file_exists($path))
 				$ret[] = $path;
 		return $ret;
+	}
+
+	/** Videos, carátulas e imágenes del sitio de contenidos. */
+	public static function GetContentFolder()
+	{
+		return Context::Paths()->GetStorageRoot() . '/content';
 	}
 
 	public static function GetSitemapFolder()

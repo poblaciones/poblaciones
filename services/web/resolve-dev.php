@@ -24,6 +24,10 @@ else
 	// que este incluye (bootstrap, DB, sesión, etc.). Recordar revertir.
 	// echo 1; exit;
 
+	// El servidor embebido toma por guion las direcciones con extensión y el router no las reconoce.
+	$_SERVER['SCRIPT_NAME'] = '/index.php';
+	$_SERVER['PHP_SELF'] = '/index.php';
+	unset($_SERVER['PATH_INFO']);
 	require_once __DIR__.'/index.php';
 }
 

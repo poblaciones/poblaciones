@@ -157,6 +157,32 @@ var webpackConfig = merge(baseWebpackConfig, {
 				removeAttributeQuotes: true
 			}
 		}),
+		new HtmlWebpackPlugin({
+			filename: config.build.indexStudio,
+			template: 'studio.html',
+			metadata: {},
+			chunks: ['manifest', 'vendor', 'appStudio'],
+			inject: true,
+			minify: {
+				removeComments: true,
+				collapseWhitespace: true,
+				removeAttributeQuotes: true
+			}
+		}),
+		// Sin removeAttributeQuotes: los atributos llevan variables que completa el servidor.
+		new HtmlWebpackPlugin({
+			filename: config.build.indexContent,
+			template: 'content.html',
+			metadata: {
+				base_path: '{{ base_path }}'
+			},
+			chunks: ['manifest', 'vendor', 'appContent'],
+			inject: true,
+			minify: {
+				removeComments: true,
+				collapseWhitespace: true
+			}
+		}),
 		// copy custom static assets
 		new CopyWebpackPlugin({
 			patterns: [

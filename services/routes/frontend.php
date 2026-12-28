@@ -59,6 +59,24 @@ if (!$mapRegisterd)
 
 require_once('frontend/metadata.php');
 
+// CONTENIDOS
+if (App::Settings()->Content()->Enabled) {
+	if (App::Settings()->Servers()->IsTransactionServerRequest())
+	{
+		// Sus rutas van antes que la general de {path}.
+		require_once('frontend/content.php');
+		$contentController = controllers\cContent::class;
+	}
+	else
+	{
+		$contentController = controllers\cRemoteContent::class;
+		require_once('frontend/contentMedia.php');
+	}
+	$contentBasePath = App::Settings()->Content()->BasePath;
+	App::RegisterControllerGet($contentBasePath, $contentController);
+	App::RegisterControllerGet($contentBasePath . '/{path}', $contentController)->assert('path', '.*');
+}
+
 if (App::Settings()->Servers()->IsTransactionServerRequest()) {
 	App::RegisterControllerGet('/map/{any}', controllers\cMap::class)->assert("any", ".*");
 	if (App::Settings()->Map()->UsePivot)
@@ -82,7 +100,10 @@ if (App::Settings()->Servers()->IsTransactionServerRequest()) {
 	require_once('frontend/authentication.php');
 }
 App::$app->get('/robots.txt', function(Request $request) {
-	return "User-agent: *\nAllow: /ayuda\nAllow: /static/\nDisallow: /";
+	$allowed = "Allow: /ayuda\nAllow: /static/\n";
+	if (App::Settings()->Content()->Enabled)
+		$allowed .= "Allow: " . App::Settings()->Content()->BasePath . "\n";
+	return "User-agent: *\n" . $allowed . "Disallow: /";
 });
 
 // La ayuda. El alias ayuda.* es optativo: la dirección de siempre es /ayuda.

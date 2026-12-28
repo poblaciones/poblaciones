@@ -11,6 +11,8 @@ module.exports = {
 		indexPacks: path.resolve(__dirname, '../../build/release/templates/packs.html.twig'),
 		indexCredentials: path.resolve(__dirname, '../../build/release/templates/credentials.html.twig'),
 		indexTable: path.resolve(__dirname, '../../build/release/templates/table.html.twig'),
+		indexContent: path.resolve(__dirname, '../../build/release/templates/content.html.twig'),
+		indexStudio: path.resolve(__dirname, '../../build/release/templates/studio.html.twig'),
 		main: path.resolve(__dirname, '../src/map/main.js'),
 		mainBackoffice: path.resolve(__dirname, '../src/backoffice/main.js'),
 		mainAdmin: path.resolve(__dirname, '../src/admins/main.js'),

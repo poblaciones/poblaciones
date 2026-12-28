@@ -35,7 +35,7 @@ const autoOpenBrowser = !!config.dev.autoOpenBrowser;
 
 // Rutas que van al backend PHP
 const phpPaths = [
-	'/services', '/sitemap', '/handle', '/logs', '/ayuda',
+	'/services', '/sitemap', '/handle', '/logs', '/ayuda', '/media', '/content/novedades/rss',
 	'/oauthGoogle', '/oauthFacebook', '/authenticate',
 	'/static/css', '/static/js', '/static/help',
 	'/ark:/'
@@ -58,6 +58,8 @@ app.use((req, res, next) => {
 	else if (url === '/table'  || url.startsWith('/table/'))      req.url = '/table.html';
 	else if (url === '/cr'     || url === '/cr/')                 req.url = '/credentials.html';
 	else if (url === '/map'    || url.startsWith('/map/'))        req.url = '/index.html';
+	else if (url === '/studio' || url === '/studio/')             req.url = '/studio.html';
+	else if (url === '/content' || url.startsWith('/content?') || (url.startsWith('/content/') && url !== '/content/novedades/rss')) req.url = '/content.html';
 	next();
 });
 
