@@ -1,18 +1,22 @@
 <template>
 	<div class="columns">
 		<invoker ref="invoker"></invoker>
-		<div class="list">
-			<div v-for="topic in topics" :key="topic.Key">
-				<div class="md-subheading">{{ topic.Caption }}</div>
-				<div v-for="template in topic.Templates" :key="template.Id" class="template">
-					<md-checkbox :model="Boolean(Number(template.IsEnabled))" @change="setEnabled(template, $event)">
-						{{ template.Caption }}
-					</md-checkbox>
-					<md-button class="md-dense" :disabled="!place" @click="preview(topic.Key, template.Key)">Ver</md-button>
+		<div class="templates">
+			<mp-select label="Tema" :list="topics" :modelKey="true" :allowNull="true" nullLabel="Todo" v-model="topicKey"></mp-select>
+			<div class="list">
+				<div v-for="topic in shownTopics" :key="topic.Id">
+					<div class="md-subheading">{{ topic.Caption }}</div>
+					<div v-for="template in topic.Templates" :key="template.Id" class="template">
+						<md-switch class="md-primary" :model="isEnabled(template)" @change="setEnabled(template, $event)">
+							{{ template.Caption }}
+						</md-switch>
+						<md-button class="md-dense" :disabled="!place || !isEnabled(template)" @click="preview(topic.Id, template.Key)">Ver</md-button>
+					</div>
 				</div>
 			</div>
 		</div>
 		<div class="preview">
+			<div class="md-subheading">Vista previa</div>
 			<md-field>
 				<label>Lugar para la vista previa</label>
 				<md-input v-model="search" @keyup.enter="searchPlaces"></md-input>
@@ -24,7 +28,7 @@
 				</li>
 			</ul>
 			<p v-if="place">Lugar elegido: {{ place.Caption }}.</p>
-			<p v-else>Elija un lugar para poder ver las plantillas.</p>
+			<p v-else>Elija un lugar y después «Ver» en una plantilla habilitada.</p>
 			<div ref="stage" class="stage"></div>
 			<template v-if="shownTopic">
 				<md-button class="md-raised" @click="redo">Rehacer la guardada de este tema</md-button>
@@ -40,20 +44,26 @@ import { loadPlayer, musicAddress } from '@/content/classes/videography';
 export default {
 	name: 'Templates',
 	data() {
-		return { templates: [], search: '', places: [], place: null, shownTopic: null };
+		return { templates: [], topicKey: null, search: '', places: [], place: null, shownTopic: null };
 	},
 	computed: {
 		topics() {
 			const topics = [];
 			for (const template of this.templates) {
-				let topic = topics.find((item) => item.Key === template.TopicKey);
+				let topic = topics.find((item) => item.Id === template.TopicKey);
 				if (!topic) {
-					topic = { Key: template.TopicKey, Caption: template.Topic, Templates: [] };
+					topic = { Id: template.TopicKey, Caption: template.Topic, Templates: [] };
 					topics.push(topic);
 				}
 				topic.Templates.push(template);
 			}
 			return topics;
+		},
+		shownTopics() {
+			if (this.topicKey === null) {
+				return this.topics;
+			}
+			return this.topics.filter((topic) => topic.Id === this.topicKey);
 		}
 	},
 	mounted() {
@@ -65,6 +75,9 @@ export default {
 		}
 	},
 	methods: {
+		isEnabled(template) {
+			return Boolean(Number(template.IsEnabled));
+		},
 		loadData() {
 			var loc = this;
 			this.$refs.invoker.doMessage('Obteniendo plantillas', window.Db, window.Db.GetVideographyTemplates).then(function (result) {
@@ -74,7 +87,8 @@ export default {
 		setEnabled(template, isEnabled) {
 			var loc = this;
 			const change = { id: template.Id, enabled: isEnabled };
-			this.$refs.invoker.doSave(window.Db, window.Db.SetVideographyTemplateEnabled, change).then(function () {
+			// Si el cambio se rechaza, el interruptor vuelve a mostrar el estado guardado.
+			this.$refs.invoker.doSave(window.Db, window.Db.SetVideographyTemplateEnabled, change).finally(function () {
 				loc.loadData();
 			});
 		},
@@ -128,21 +142,35 @@ export default {
 		align-items: flex-start;
 	}
 
-	.list {
+	.templates {
 		flex: 1;
 		min-width: 280px;
+		max-width: 500px;
+	}
+
+	.list {
+		max-height: 60vh;
+		overflow-y: auto;
+		padding: 8px 12px;
+		border: 1px solid #d5dce0;
+		border-radius: 6px;
+		background: #fff;
 	}
 
 	.template {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 8px;
 	}
 
 	.preview {
-		width: 340px;
+		width: 372px;
 		position: sticky;
 		top: 16px;
+		padding: 16px;
+		border-radius: 8px;
+		background: #e8eef2;
 	}
 
 	.places button {

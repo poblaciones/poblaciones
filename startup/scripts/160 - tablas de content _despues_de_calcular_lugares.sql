@@ -1,3 +1,5 @@
+
+-- ============ 168 - (antes recalcular lugares) content_etapa4_complementarios.sql
 SET NAMES utf8mb4;
 INSERT INTO content_place_videography_data (cvd_place_id, cvd_data)
 SELECT cpc_id, x'1f8b08000000000002ffab564a2b4dcd2b492d56b2aa564acc29c92c294d51b252f274f753d2514acec9cc4d04f21c4b72128b159c81bcc30b4b3293f3155c32d3334b1273946a6b0121e2438240000000' FROM content_place JOIN content_place_level ON cpl_id = cpc_place_level_id WHERE cpl_is_country = 1
@@ -15257,4 +15259,5 @@ ON DUPLICATE KEY UPDATE cvd_data = VALUES(cvd_data);
 INSERT INTO content_place_videography_data (cvd_place_id, cvd_data)
 SELECT cpc_id, x'1f8b08000000000002ff4d8fcb6ac4300c45ff456b236cf99d9f09a2c922600f659a0c8521ff5ec9246d773e57bac7f61b3edad619a63770dbb7fd586022426f6e9c3b7f8f85e830ff4bb7c748339281d68ed7c6333f0e6e30399bec5ffaa56a0753cde80c38ab73c264204816d11ac8e2262ca7817ded9feb93f7e3f95b23afb78e5ac2305a72a0d1aae84e69ad0b2febd8efb3e5281df4b2d96757982a4c056d55f432943a594c5e39464e635c8b626227ce847650b6e37351defcbaad212b5cd68cb9285e56573005e5cb9ab02add524f4a431a90d279fe003182164378010000' FROM content_place WHERE cpc_clipping_region_item_id = 99714
 ON DUPLICATE KEY UPDATE cvd_data = VALUES(cvd_data);
-UPDATE version SET ver_value = '168' WHERE ver_name = 'DB';
+
+UPDATE version SET ver_value = '160' WHERE ver_name = 'DB';

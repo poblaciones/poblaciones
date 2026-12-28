@@ -3,7 +3,7 @@ import site from './site';
 
 const BASE = '/static/videography/';
 // Se cambia al recompilar el reproductor, para que el navegador no use la versión anterior.
-const PLAYER_VERSION = 2;
+const PLAYER_VERSION = 3;
 const MUSIC = {
 	Motivator: 'motivator.mp3',
 	Nonstop: 'nonstop.mp3',

@@ -1,6 +1,7 @@
 <template>
 	<div class="ct-wrap ct-section">
 		<h1>Novedades</h1>
+		<DataLoading v-if="news.length === 0 && !isEmpty" />
 		<p v-if="isEmpty" class="ct-message">Todavía no hay novedades.</p>
 		<section v-for="group in years" :key="group.year">
 			<h2>{{ group.year }}</h2>
@@ -15,10 +16,11 @@
 import Api from '../classes/Api';
 import { yearOf } from '../classes/formats';
 import NewsItem from '../components/NewsItem.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'NewsPage',
-	components: { NewsItem },
+	components: { DataLoading, NewsItem },
 	data() {
 		return { news: [], isEmpty: false };
 	},

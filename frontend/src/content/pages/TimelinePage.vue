@@ -43,6 +43,7 @@
 			</div>
 		</section>
 	</div>
+	<DataLoading v-else />
 </template>
 
 <script>
@@ -51,10 +52,11 @@ import pageTitle from '../classes/pageTitle';
 import { paletteOf } from '../classes/palette';
 import { seriesByYear, axisOf } from '../classes/timeline';
 import WorkCard from '../components/WorkCard.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'TimelinePage',
-	components: { WorkCard },
+	components: { DataLoading, WorkCard },
 	mixins: [pageTitle],
 	data() {
 		return { timeline: null, year: null, against: null, title: 'Línea de tiempo' };

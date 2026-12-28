@@ -5,7 +5,7 @@
 		<p>
 			Los indicadores sin fuente no tienen todavía una medida publicada de la que tomar los valores.
 		</p>
-		<mp-grid :items="rows" :columns="columns" :rowClick="onRowClick" :pageSize="null"
+		<mp-grid :items="rows" :columns="columns" :actions="actions" :rowClick="onRowClick" :pageSize="null"
 						 emptyMessage="No hay indicadores. Cargue las definiciones en «Estado»." />
 	</div>
 </template>
@@ -39,6 +39,9 @@ export default {
 		};
 	},
 	computed: {
+		actions() {
+			return [{ icon: 'edit', caption: 'Editar', onClick: this.onRowClick }];
+		},
 		rows() {
 			return this.indicators.map((indicator) => {
 				let source = 'Sin fuente';
@@ -63,7 +66,7 @@ export default {
 				loc.indicators = result.Indicators;
 			});
 		},
-		onRowClick(item) {
+		onRowClick(grid, item) {
 			this.$refs.popup.show(item, item.Caption);
 		},
 		save(change) {

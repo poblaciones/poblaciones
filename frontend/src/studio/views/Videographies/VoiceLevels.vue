@@ -2,8 +2,7 @@
 	<div>
 		<invoker ref="invoker"></invoker>
 		<fields-popup ref="popup" :fields="fields" @accept="save"></fields-popup>
-		<p>Cómo se nombra cada tipo de lugar en las frases y en los títulos.</p>
-		<mp-grid :items="rows" :columns="columns" :rowClick="onRowClick" :pageSize="null" emptyMessage="No hay niveles." />
+		<mp-grid :items="rows" :columns="columns" :actions="actions" :rowClick="onRowClick" :pageSize="null" emptyMessage="No hay niveles." />
 	</div>
 </template>
 
@@ -35,6 +34,9 @@ export default {
 		};
 	},
 	computed: {
+		actions() {
+			return [{ icon: 'edit', caption: 'Editar', onClick: this.onRowClick }];
+		},
 		rows() {
 			return this.levels.map((level) => {
 				let name = level.Level;
@@ -55,7 +57,7 @@ export default {
 				loc.levels = result.Levels;
 			});
 		},
-		onRowClick(item) {
+		onRowClick(grid, item) {
 			this.$refs.popup.show(item, item.Name);
 		},
 		save(change) {

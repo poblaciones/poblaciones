@@ -69,6 +69,6 @@ class ContentConfigurationService extends BaseService
 		foreach ($versions as $version)
 			$signature = $signature * 1000000 + intval($version);
 		Profiling::EndTimer();
-		return $signature;
+		return (int) $signature;
 	}
 }

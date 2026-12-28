@@ -7,6 +7,7 @@
 			</div>
 		</div>
 		<div class="ct-wrap ct-section">
+			<DataLoading v-if="isLoading && videos.length === 0" />
 			<p v-if="isEmpty" class="ct-message">Todavía no hay videos aquí.</p>
 			<div class="ct-grid">
 				<VideoCard v-for="video in videos" :key="video.Id" :video="video" />
@@ -25,11 +26,12 @@ import pageTitle from '../classes/pageTitle';
 import { describeCollection } from '../classes/collections';
 import { paletteOf } from '../classes/palette';
 import VideoCard from '../components/VideoCard.vue';
+import DataLoading from '../components/DataLoading.vue';
 import NotFoundPage from './NotFoundPage.vue';
 
 export default {
 	name: 'ListingPage',
-	components: { VideoCard, NotFoundPage },
+	components: { DataLoading, VideoCard, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		// La página queda en memoria: conserva la ruta con la que se abrió.

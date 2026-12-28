@@ -13,6 +13,10 @@
 	font: 17px/1.5 Mulish, 'Segoe UI', sans-serif;
 }
 body { margin: 0; background: #ffffff; }
+/* El borde inferior del pie nunca queda por encima del de la pantalla; mientras carga, el pie queda fuera de la vista. */
+.ct-site { display: flex; flex-direction: column; }
+.ct-site > main { flex: 1 0 auto; }
+.ct-site > main:empty, .ct-site > main:has(.ct-loading) { min-height: 100vh; }
 .ct-site * { box-sizing: border-box; min-width: 0; }
 .ct-site a { color: var(--link); }
 .ct-site button { font: inherit; color: inherit; cursor: pointer; }

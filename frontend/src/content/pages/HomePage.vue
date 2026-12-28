@@ -37,6 +37,8 @@
 				<NewsItem v-for="item in latestNews" :key="item.Id" :item="item" />
 			</div>
 		</section>
+
+		<DataLoading v-if="pendingRequests > 0" />
 	</div>
 </template>
 
@@ -50,18 +52,20 @@ import CardRow from '../components/CardRow.vue';
 import NewsItem from '../components/NewsItem.vue';
 import VideographyCard from '../components/VideographyCard.vue';
 import SlideCarousel from '../components/slides/SlideCarousel.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 const TIMELINE_ACCESSES = 6;
 const ACCESS_PALETTES = ['amarillo', 'celeste', 'verde', 'lila', 'durazno', 'turquesa'];
 
 export default {
 	name: 'HomePage',
-	components: { CardRow, NewsItem, SlideCarousel, VideographyCard },
+	components: { CardRow, DataLoading, NewsItem, SlideCarousel, VideographyCard },
 	data() {
 		return {
 			latestNews: [],
 			videographies: [],
 			timelineYears: [],
+			pendingRequests: 3,
 			// En pantallas angostas las láminas no se muestran ni se piden.
 			showsSlides: !window.matchMedia('(max-width: 860px)').matches
 		};
@@ -77,12 +81,15 @@ export default {
 	created() {
 		Api.getNews().then((news) => {
 			this.latestNews = news.slice(0, 4);
+			this.pendingRequests--;
 		});
 		Api.getDailyVideographies().then((result) => {
 			this.videographies = result.Covers;
+			this.pendingRequests--;
 		});
 		Api.getTimeline().then((timeline) => {
 			this.timelineYears = highlightedYears(timeline, TIMELINE_ACCESSES);
+			this.pendingRequests--;
 		});
 	},
 	methods: {

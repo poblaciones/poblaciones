@@ -1,7 +1,7 @@
 <template>
 	<div class="ct-wrap ct-section">
 		<h1>Resultados para «{{ text }}»</h1>
-		<p v-if="!result" class="ct-message">Buscando…</p>
+		<DataLoading v-if="!result" />
 		<p v-else-if="isEmpty" class="ct-message">No se encontraron resultados.</p>
 		<template v-else>
 			<section v-if="result.Places.length > 0">
@@ -61,10 +61,11 @@ import WorkCard from '../components/WorkCard.vue';
 import VideoCard from '../components/VideoCard.vue';
 import PlaceVideographies from '../components/PlaceVideographies.vue';
 import ShowMore from '../components/ShowMore.vue';
+import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'SearchPage',
-	components: { WorkCard, VideoCard, PlaceVideographies, ShowMore },
+	components: { DataLoading, WorkCard, VideoCard, PlaceVideographies, ShowMore },
 	mixins: [pageTitle],
 	data() {
 		return { text: this.$route.query.q || '', result: null };

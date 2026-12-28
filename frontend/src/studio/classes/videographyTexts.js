@@ -6,6 +6,20 @@ export const STYLE_GROUP_CAPTIONS = { color: 'Color de fondo', musica: 'Música'
 
 const STYLE_CAPTIONS = { petroleo: 'Petróleo', indigo: 'Índigo' };
 
+const STYLE_GROUP_ORDER = ['titulos', 'portada', 'paleta', 'musica', 'color'];
+
+/** Los estilos agrupados por clase, en el orden en que se muestran. */
+export function orderedStyleGroups(styles) {
+	const groups = [];
+	for (const kind of STYLE_GROUP_ORDER) {
+		const ofKind = styles.filter((style) => style.Kind === kind);
+		if (ofKind.length > 0) {
+			groups.push({ Kind: kind, Styles: ofKind });
+		}
+	}
+	return groups;
+}
+
 /** «celeste_verde» se lee «Celeste y verde». */
 export function styleCaption(key) {
 	if (STYLE_CAPTIONS[key]) {

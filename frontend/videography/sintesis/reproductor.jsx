@@ -276,14 +276,14 @@ export const desmontar = (elemento) => render(null, elemento);
 const CUADRO_DE_PORTADA = 60;
 const SEGUNDOS_DE_PORTADA = 4;
 
-const DibujoDePortada = ({guion}) => {
+const DibujoDetenido = ({guion, cuadro}) => {
   const escenas = useMemo(() => tiemposDe(guion, FPS), [guion]);
   const [marco, escala] = useEscala();
   return (
     <div class="sintesis sintesis-portada" aria-hidden="true">
       <div class="sintesis-marco" ref={marco}>
         <div class="sintesis-lamina" style={{width: ANCHO, height: ALTO, transform: `scale(${escala})`}}>
-          <ConVideo cuadro={CUADRO_DE_PORTADA} configuracion={{fps: FPS, width: ANCHO, height: ALTO, durationInFrames: totalDe(escenas)}}>
+          <ConVideo cuadro={cuadro} configuracion={{fps: FPS, width: ANCHO, height: ALTO, durationInFrames: totalDe(escenas)}}>
             <Sintesis guion={guion} escenas={escenas} conSubtitulos={false} />
           </ConVideo>
         </div>
@@ -301,6 +301,12 @@ export const dibujarPortada = async (elemento, portada) => {
     escenas.portada = portada.escena;
   }
   const guion = {...portada, escenas, graficos: {}, lineas: [{escena: 'portada', texto: '', minimo: SEGUNDOS_DE_PORTADA}]};
-  render(<DibujoDePortada guion={guion} />, elemento);
+  render(<DibujoDetenido guion={guion} cuadro={CUADRO_DE_PORTADA} />, elemento);
+};
+
+/** Dibuja detenido un cuadro de un guion completo, sin controles ni sonido. Lo usan las muestras de studio. */
+export const dibujarCuadro = async (elemento, guion, cuadro) => {
+  await Promise.all([document.fonts.load("700 40px 'Open Sans Variable'"), document.fonts.load("400 40px 'Archivo Black'")]);
+  render(<DibujoDetenido guion={guion} cuadro={cuadro} />, elemento);
 };
 export {registrarEstaticos};
