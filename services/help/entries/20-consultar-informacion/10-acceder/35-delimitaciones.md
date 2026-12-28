@@ -20,7 +20,7 @@ Al elegir una, sus límites se dibujan en el mapa y el panel suma un bloque con 
 ::: image delimitacion-en-el-mapa.webp
 summary: Límites de los departamentos dibujados sobre el mapa
 captured: 2026-12-22
-crop: 16 6 84 82
+crop: 16 0 84 88
 size: 800
 :::
 

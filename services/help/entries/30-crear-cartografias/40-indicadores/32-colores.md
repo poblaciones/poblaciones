@@ -80,7 +80,7 @@ Con una trama diagonal, el indicador se ve de esta manera.
 summary: Indicador representado con trama diagonal
 captured: 2026-12-22
 size: 630
-crop: 34 6 66 76
+crop: 34 0 66 82
 :::
 
 Las **tramas múltiples** (densidad y semáforo) combinan varias variables y se ofrecen para porcentajes en geografías.

@@ -24,7 +24,7 @@ El resultado es un punto por cada fila.
 ::: image resultado-por-ubicacion.webp
 summary: Mapa de puntos obtenido por latitud y longitud
 captured: 2026-12-22
-crop: 22 5 78 82
+crop: 22 8 78 79
 size: 750
 :::
 
@@ -43,7 +43,7 @@ El resultado son las líneas entre cada par de puntos, que admiten colores por c
 ::: image resultado-con-segmentos.webp
 summary: Mapa de segmentos desde cada ciudad de origen hasta un destino
 captured: 2026-12-22
-crop: 28 7 72 84
+crop: 28 10 72 81
 size: 690
 :::
 
@@ -71,7 +71,7 @@ El resultado son las zonas de la geografía elegida, cada una con los datos de s
 summary: Mapa de departamentos obtenido por sus códigos
 captured: 2026-12-22
 size: 880
-crop: 0 8 100 82
+crop: 0 0 100 90
 :::
 
 ## Por polígonos

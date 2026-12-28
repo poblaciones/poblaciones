@@ -20,7 +20,7 @@ El indicador muestra cómo cambió su valor entre los años seleccionados, y el 
 summary: Mapa de la diferencia entre 2010 y 2022, con las categorías de aumento y disminución en el panel
 captured: 2026-12-22
 size: 810
-crop: 16 6 84 84
+crop: 16 0 84 90
 :::
 
 ## Comparación de valores porcentuales
@@ -35,7 +35,7 @@ En los valores absolutos (como la población total) y en las tasas (como la dens
 summary: Variación de los hogares con necesidades básicas insatisfechas, por radio censal
 captured: 2026-12-22
 size: 810
-crop: 16 6 84 84
+crop: 16 0 84 90
 :::
 
 Esta herramienta permite observar la evolución de una variable sin alternar entre mapas o vistas.

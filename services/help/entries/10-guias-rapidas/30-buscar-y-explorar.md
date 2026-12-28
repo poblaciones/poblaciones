@@ -63,7 +63,7 @@ El recuadro de abajo a la izquierda abre **Detalles del mapa**: tipo de mapa (si
 summary: Vista satelital con las rutas nacionales y provinciales activadas
 captured: 2026-12-22
 size: 600
-crop: 0 17 62 80
+crop: 0 17 62 83
 :::
 
 ## Medir una distancia
@@ -74,7 +74,7 @@ Con el botón derecho sobre el mapa, elija **Medir (metros)** y marque dos punto
 summary: Distancia medida entre dos puntos del mapa
 captured: 2026-12-22
 size: 500
-crop: 22 5 52 85
+crop: 22 0 47 90
 :::
 
 ## Conservar lo que encontró

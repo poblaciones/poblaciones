@@ -47,7 +47,7 @@ En los elementos agrupados por categorías, cada categoría se activa o desactiv
 summary: Mapa sin la categoría más baja, que figura atenuada en el panel
 captured: 2026-12-22
 size: 690
-crop: 22 6 78 78
+crop: 22 0 78 84
 :::
 
 ## Urbanidad y ruralidad

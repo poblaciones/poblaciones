@@ -6,7 +6,7 @@ goto: map
 code: frontend/src/map/
 updated: 2026-12-23
 ---
-El panel **Buscar** encuentra indicadores, zonas y lugares escribiendo en forma libre. Se abre con el botón Buscar o con Ctrl + B.
+El panel **Buscar** encuentra indicadores, zonas y lugares escribiendo en forma libre. Se abre con el botón de la lupa o con Ctrl + B.
 
 Cada resultado tiene un ícono que indica su tipo, y al elegirlo ocurre lo siguiente:
 
@@ -29,7 +29,7 @@ Al elegir un elemento de una delimitación, el mapa se acerca a él y el panel m
 summary: Municipio elegido desde Buscar, destacado en el mapa y resumido en el panel
 captured: 2026-12-22
 size: 670
-crop: 24 6 76 78
+crop: 24 0 76 84
 :::
 
 ## Visto recientemente

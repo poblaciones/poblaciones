@@ -19,7 +19,7 @@ En el mapa, la comparación se activa con **Comparar**, a la derecha de las seri
 summary: Variación entre dos años dibujada en el mapa, con su panel
 captured: 2026-12-22
 size: 810
-crop: 16 6 84 84
+crop: 16 0 84 90
 :::
 
 ## Valores absolutos y tasas

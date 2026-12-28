@@ -52,7 +52,7 @@ Algunos indicadores se pueden consultar según distintas variables o criterios. 
 summary: Lista de variables del indicador de nivel educativo, abierta sobre el mapa
 captured: 2026-12-22
 size: 540
-crop: 44 6 56 90
+crop: 44 0 56 100
 :::
 
 ## Particiones

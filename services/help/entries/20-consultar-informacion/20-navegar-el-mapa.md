@@ -37,7 +37,7 @@ Al hacer clic sobre la etiqueta de una zona (el nombre de una localidad o de un 
 summary: Zona seleccionada, destacada en el mapa y con sus totales en el panel
 captured: 2026-12-22
 size: 740
-crop: 16 6 84 80
+crop: 16 0 84 86
 :::
 
 ## Herramientas

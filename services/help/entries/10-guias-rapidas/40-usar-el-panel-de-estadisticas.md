@@ -24,12 +24,22 @@ crop: 34 0 66 90
 
 ## Comparar zonas con el ranking
 
-El ícono de ranking, al pie del indicador, ordena las zonas de mayor a menor.
+El ícono de ranking (la lista numerada), al pie del indicador, ordena las zonas de mayor a menor.
+
+::: image iconos-del-indicador.webp
+summary: Años e íconos al pie del indicador
+captured: 2026-12-22
+size: 420
+crop: 71 79 27 6
+:::
+
+El ranking aparece debajo de las categorías.
 
 ::: image ranking.webp
 summary: Panel con el ranking de departamentos
 captured: 2026-12-22
 size: 450
+crop: 0 3 100 97
 :::
 
 ## Cambiar de año
@@ -52,7 +62,7 @@ Con **Radios**, el indicador se dibuja por radio censal, lo que muestra las dife
 summary: El mismo indicador por radio censal
 captured: 2026-12-22
 size: 810
-crop: 16 7 84 82
+crop: 16 0 84 89
 :::
 
 ## Zonas rurales y zonas urbanas
@@ -71,7 +81,7 @@ Un clic en el ícono de una categoría la apaga en el mapa. Así se aíslan, por
 summary: Mapa que muestra solo las categorías más altas
 captured: 2026-12-22
 size: 810
-crop: 16 7 84 82
+crop: 16 0 84 89
 :::
 
 ## El resultado

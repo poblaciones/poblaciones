@@ -6,14 +6,14 @@ goto: map
 code: frontend/src/map/
 updated: 2026-12-23
 ---
-En forma predeterminada, los indicadores se resumen para la zona que se está mostrando en el visor. Para ver sus valores en una zona específica (una provincia, una localidad, un barrio), elíjala en el panel **Filtrar**.
+En forma predeterminada, los indicadores se resumen para la zona que se está mostrando en el visor. Para ver sus valores en una zona específica (una provincia, una localidad, un barrio), elíjala en el panel **Filtrar**, que se abre con el botón del embudo.
 
 La zona elegida pasa a ser la **selección activa**: el mapa se desplaza hacia ella y el panel de estadísticas muestra sus valores.
 
 ::: image mapa-filtrado-por-un-departamento.webp
 summary: Indicador filtrado por un departamento: el resto del mapa queda atenuado
 captured: 2026-12-22
-crop: 32 5 68 85
+crop: 32 0 68 90
 size: 650
 :::
 
@@ -51,7 +51,7 @@ Con dos departamentos elegidos, el mapa muestra solamente esas zonas y el panel 
 summary: Indicador filtrado por dos departamentos, con ambos en el encabezado del panel
 captured: 2026-12-22
 size: 700
-crop: 27 6 73 76
+crop: 27 0 73 82
 :::
 
 ## Quitar el filtro

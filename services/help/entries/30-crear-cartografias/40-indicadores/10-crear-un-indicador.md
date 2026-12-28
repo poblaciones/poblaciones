@@ -14,7 +14,7 @@ Al cargar información se genera un indicador predeterminado con el nombre del d
 summary: Mapa de puntos con el panel que cuenta los elementos
 captured: 2026-12-22
 size: 750
-crop: 22 7 78 80
+crop: 22 10 78 77
 :::
 
 Para publicar y abrir el resultado se usan los botones **Publicar** y **Ver mapa**.

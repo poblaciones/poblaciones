@@ -145,6 +145,12 @@ del mapa construido.
 
 - **Una pantalla por imagen.** Sin composiciones de varias capturas, textos superpuestos ni números sueltos. Si son dos
   momentos, son dos imágenes, con su paso o su `caption`.
+- **Lo que el texto nombra se ve.** Si dice que se presiona un botón o un ícono, la captura lo muestra completo, con la
+  barra en que está. Si la captura principal no puede mostrarlo (un ícono al pie de un panel que no entra), se agrega
+  un recorte chico de esa zona.
+- **Nada cortado a medias.** Un recorte deja cada botón, panel o barra entero adentro o entero afuera. Lo usual que se
+  corta: la fila de botones de arriba a la derecha, el selector de mapa de abajo a la izquierda, el panel de
+  estadísticas y el título de la barra superior.
 - Recortada a lo que dice el texto; un cuadro de diálogo, al cuadro, sin el fondo oscurecido. La captura de la pantalla
   completa es la excepción: el resultado de una guía o la presentación de una pantalla.
 - El texto de la imagen no se ve más grande que el del artículo: si ocurre, se fija `size`. Se revisa al agregarla.
@@ -164,5 +170,8 @@ del mapa construido.
 **Cómo se toman.** Con Arturito, sobre la instalación que indique el `base_url` de su `arturito.ini` (leerlo antes de
 capturar) y con la cuenta de capturas. Las cartografías de ejemplo son propias, quedan con acceso Privado y no se
 modifican las que ya existían en la cuenta.
+
+**Antes de entregar** se mira cada captura en la página, con su recorte y tamaño aplicados y junto al párrafo que la
+presenta, no el archivo original. `php help/revisar.php` no controla lo que se ve en la imagen.
 
 No se quita una captura de un artículo porque su archivo no está en la copia de trabajo.
