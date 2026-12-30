@@ -2,6 +2,7 @@ import { CaptureCrop } from './capture_crop.js';
 import { CaptureZoom } from './capture_zoom.js';
 import { Dom } from '../core/dom.js';
 import { HelpDraft } from './help_draft.js';
+import { SaveNotice } from './save_notice.js';
 import { TextFormatting } from '../core/text_formatting.js';
 
 const PREVIEW_DELAY = 400;
@@ -10,12 +11,16 @@ const WIDTHS = [33, 50, 80, 100];
 const BLOCK_LABELS = { text: 'Texto', image: 'Captura', note: 'Nota', warning: 'Advertencia' };
 const NEW_TEXT = '## Apartado nuevo\n\nTexto del apartado.';
 const NEW_NOTE = 'Texto de la nota.';
+const DRAFT_CLASS = 'ay-marca';
+const SAVED_NOTICE = 'Los cambios se guardaron.';
+const FAILED_NOTICE = 'No se pudieron guardar los cambios. Intente nuevamente.';
 
 /**
  * El editor de un artículo de la ayuda (`article[data-ay-help-editor]`, con los datos de `HelpPage::EditorData`). Solo
  * se activa para quien administra el sitio y donde la ayuda es editable. Agrega la ficha del artículo, las herramientas
  * de cada bloque (editar, insertar debajo, subir, bajar y quitar) y el agregado al final. El servidor dibuja los bloques
- * (`?preview`), de modo que lo que se ve al editar es lo que se publica; el editor guarda el artículo entero (`?save`).
+ * (`?preview`), de modo que lo que se ve al editar es lo que se publica. Cada cambio confirmado guarda el artículo entero
+ * (`?save`) en el momento: no hay botones para guardar ni para descartar.
  */
 export class HelpEditor {
 	#article;
@@ -26,7 +31,7 @@ export class HelpEditor {
 	#window;
 	#draft;
 	#body;
-	#status;
+	#notice;
 	#sourceButton;
 	#fileInput;
 	#imageTarget = null;
@@ -35,7 +40,9 @@ export class HelpEditor {
 	#openText = null;
 	#showingSource = false;
 	#previewTimer = 0;
-	#leaveGuard;
+	#insertedBlock = null;
+	#saveQueue = Promise.resolve();
+	#deleted = false;
 
 	constructor(article, services) {
 		this.#article = article;
@@ -46,26 +53,31 @@ export class HelpEditor {
 		this.#data = JSON.parse(article.dataset.ayHelpEditor);
 		this.#draft = new HelpDraft(this.#data);
 		this.#body = article.querySelector('[data-ay-help-body]');
+		this.#notice = new SaveNotice(this.#document);
 		article.classList.add('ay-ayuda-edicion');
 		this.#BuildCard();
 		this.#BuildFileInput();
 		this.#Decorate(false);
-		this.#leaveGuard = (event) => {
-			if (this.#draft.dirty) {
+		this.#window.addEventListener('beforeunload', (event) => {
+			if (this.#HasUnsavedChanges()) {
 				event.preventDefault();
 				event.returnValue = '';
 			}
-		};
-		this.#window.addEventListener('beforeunload', this.#leaveGuard);
-	}
-
-	/** Lo que se guardó o descartó ya no debe avisar al salir, aunque algún evento tardío marque el borrador. */
-	#AllowLeaving() {
-		this.#window.removeEventListener('beforeunload', this.#leaveGuard);
+		});
 	}
 
 	get Draft() {
 		return this.#draft;
+	}
+
+	#HasUnsavedChanges() {
+		if (this.#deleted) {
+			return false;
+		}
+		if (this.#openText !== null && this.#openText.textarea.value.trim() != this.#draft.blocks[this.#openText.position].markdown) {
+			return true;
+		}
+		return this.#draft.dirty;
 	}
 
 	// ***** Ficha del artículo *****
@@ -95,16 +107,12 @@ export class HelpEditor {
 		card.append(body);
 
 		const actions = Dom.Create(this.#document, 'div', { class: 'ay-ayuda-ficha__acciones mb-4' });
-		actions.append(this.#Button('btn btn-accent', 'check', 'Guardar', () => this.Save()));
 		this.#sourceButton = this.#Button('btn btn-light', 'code', 'Ver la fuente', () => this.ToggleSource());
 		actions.append(this.#sourceButton);
 		actions.append(this.#Button('btn btn-light', 'plus', 'Agregar un artículo', () => this.CreateEntry()));
 		if (this.#data.kind == 'entry') {
 			actions.append(this.#Button('btn btn-ghost', 'trash', 'Eliminar el artículo', () => this.DeleteEntry()));
 		}
-		actions.append(this.#Button('btn btn-ghost', '', 'Descartar los cambios', () => this.Discard()));
-		this.#status = Dom.Create(this.#document, 'span', { class: 'ay-ayuda-ficha__estado', role: 'status' });
-		actions.append(this.#status);
 
 		const breadcrumb = this.#article.querySelector('.ay-ruta');
 		breadcrumb.after(card, actions);
@@ -119,8 +127,8 @@ export class HelpEditor {
 		control.value = this.#draft.meta[key] || '';
 		control.addEventListener('input', () => {
 			this.#draft.SetMeta(key, control.value);
-			this.#MarkDirty();
 		});
+		control.addEventListener('change', () => this.Save());
 		return this.#Field(id, label, control, hint, wide);
 	}
 
@@ -131,7 +139,7 @@ export class HelpEditor {
 		select.value = this.#draft.meta.status || 'published';
 		select.addEventListener('change', () => {
 			this.#draft.SetMeta('status', select.value);
-			this.#MarkDirty();
+			this.Save();
 		});
 		return this.#Field(select.id, 'Estado', select, '', false);
 	}
@@ -145,9 +153,9 @@ export class HelpEditor {
 		select.value = this.#draft.meta.goto || '';
 		select.addEventListener('change', () => {
 			this.#draft.SetMeta('goto', select.value);
-			this.#MarkDirty();
+			this.Save();
 		});
-		return this.#Field(select.id, 'Botón «Ir a…»', select, 'Lleva a la pantalla que el artículo explica. Se ve al guardar.', false);
+		return this.#Field(select.id, 'Botón «Ir a…»', select, 'Lleva a la pantalla que el artículo explica. Se ve al volver a cargar la página.', false);
 	}
 
 	#PlaceField() {
@@ -190,13 +198,6 @@ export class HelpEditor {
 		button.append(Dom.Create(this.#document, 'i', { class: 'fas fa-' + icon, 'aria-hidden': 'true' }));
 		button.addEventListener('click', action);
 		return button;
-	}
-
-	#MarkDirty() {
-		this.#status.textContent = '';
-		if (this.#draft.dirty) {
-			this.#status.textContent = 'Cambios sin guardar';
-		}
 	}
 
 	// ***** Bloques *****
@@ -307,57 +308,61 @@ export class HelpEditor {
 		return Math.round((today - date) / 86400000);
 	}
 
-	Edit(position) {
-		const block = this.#draft.blocks[position];
-		if (block.type == 'image') {
+	async Edit(position) {
+		await this.#SaveOpenText();
+		if (this.#draft.blocks[position].type == 'image') {
 			this.#editingImage = position;
 			this.#editingText = -1;
-			return this.Refresh();
+		} else {
+			this.#editingText = position;
+			this.#editingImage = -1;
 		}
-		this.#editingText = position;
-		this.#editingImage = -1;
-		return this.Refresh();
+		await this.Refresh();
 	}
 
-	Insert(position, type) {
+	/** Un bloque nuevo se guarda recién al confirmarlo («Listo»); una captura, además, cuando tiene resumen. */
+	async Insert(position, type) {
 		if (type == 'image') {
 			this.#imageTarget = { position: position, replace: false };
 			this.#fileInput.value = '';
 			this.#fileInput.click();
-			return Promise.resolve();
+			return;
 		}
+		await this.#SaveOpenText();
 		let markdown = NEW_TEXT;
 		if (type != 'text') {
 			markdown = NEW_NOTE;
 		}
 		this.#draft.Insert(position, { type: type, markdown: markdown });
+		this.#insertedBlock = this.#draft.blocks[position];
 		this.#editingText = position;
 		this.#editingImage = -1;
-		this.#MarkDirty();
-		return this.Refresh();
+		await this.Refresh();
 	}
 
-	MoveBlock(position, offset) {
+	async MoveBlock(position, offset) {
+		this.#CommitOpenText();
 		this.#draft.Move(position, offset);
 		this.#editingText = -1;
 		this.#editingImage = -1;
-		this.#MarkDirty();
-		return this.Refresh();
+		await this.Save();
+		await this.Refresh();
 	}
 
 	async RemoveBlock(position) {
-		let text = 'Se quitará este bloque del artículo.';
+		let text = 'Se quitará este bloque del artículo. No se puede deshacer.';
 		if (this.#draft.blocks[position].type == 'image') {
-			text = 'Se quitará la captura del artículo. Al guardar, también se elimina su archivo.';
+			text = 'Se quitará la captura del artículo y se eliminará su archivo. No se puede deshacer.';
 		}
 		const accepted = await this.#dialogs.Confirm(text, { title: 'Quitar el bloque', accept: 'Quitar' });
 		if (accepted == false) {
 			return;
 		}
+		this.#CommitOpenText();
 		this.#draft.Remove(position);
 		this.#editingText = -1;
 		this.#editingImage = -1;
-		this.#MarkDirty();
+		await this.Save();
 		await this.Refresh();
 	}
 
@@ -409,8 +414,8 @@ export class HelpEditor {
 		editor.append(Dom.Create(this.#document, 'p', { class: 'ay-bloque-editor__rotulo' }, 'Vista previa'));
 		editor.append(preview);
 		const actions = Dom.Create(this.#document, 'div', { class: 'ay-bloque-editor__acciones' });
-		actions.append(this.#Button('btn btn-light btn-sm', '', 'Cancelar', () => this.#CloseEditors()));
-		actions.append(this.#Button('btn btn-primary btn-sm', '', 'Listo', () => this.#ApplyText(position, textarea.value, editor)));
+		actions.append(this.#Button('btn btn-light btn-sm', '', 'Cancelar', () => this.#CancelText(position)));
+		actions.append(this.#Button('btn btn-primary btn-sm', '', 'Listo', () => this.#ApplyText()));
 		editor.append(actions);
 		textarea.addEventListener('input', () => {
 			HelpEditor.FitRows(textarea);
@@ -508,23 +513,50 @@ export class HelpEditor {
 		return select.value;
 	}
 
-	#ApplyText(position, markdown, editor) {
-		const changes = { markdown: markdown.trim() };
-		const select = editor.querySelector('[data-ay-notice-type]');
+	/** Pasa al borrador lo escrito en el bloque abierto, para no perderlo cuando otra acción vuelve a dibujar el artículo. */
+	#CommitOpenText() {
+		if (this.#openText === null) {
+			return;
+		}
+		const changes = { markdown: this.#openText.textarea.value.trim() };
+		const select = this.#openText.editor.querySelector('[data-ay-notice-type]');
 		if (select !== null) {
 			changes.type = select.value;
 		}
-		this.#draft.Update(position, changes);
-		this.#MarkDirty();
-		return this.#CloseEditors();
+		this.#draft.Update(this.#openText.position, changes);
+		this.#openText = null;
+		this.#insertedBlock = null;
 	}
 
-	#CloseEditors() {
+	async #SaveOpenText() {
+		if (this.#openText !== null) {
+			this.#CommitOpenText();
+			await this.Save();
+		}
+	}
+
+	async #ApplyText() {
+		this.#CommitOpenText();
+		await this.#CloseEditors();
+	}
+
+	/** Cancelar un bloque recién agregado lo quita. */
+	async #CancelText(position) {
+		if (this.#draft.blocks[position] === this.#insertedBlock) {
+			this.#draft.Remove(position);
+			this.#insertedBlock = null;
+		}
+		this.#openText = null;
+		await this.#CloseEditors();
+	}
+
+	async #CloseEditors() {
 		this.#window.clearTimeout(this.#previewTimer);
 		this.#editingText = -1;
 		this.#editingImage = -1;
 		this.#openText = null;
-		return this.Refresh();
+		await this.Save();
+		await this.Refresh();
 	}
 
 	// ***** Capturas *****
@@ -574,16 +606,16 @@ export class HelpEditor {
 		summary.value = block.summary;
 		summary.addEventListener('input', () => {
 			this.#draft.Update(position, { summary: summary.value.replace(/\s*\n\s*/g, ' ') });
-			this.#MarkDirty();
 		});
+		summary.addEventListener('change', () => this.Save());
 		panel.append(this.#Field(summary.id, 'Resumen', summary, 'Qué muestra la captura y qué está resaltado. Es el texto alternativo de la imagen y permite entender el artículo sin verla.', false));
 
 		const caption = Dom.Create(this.#document, 'input', { class: 'form-control', id: 'ayuda-pie-' + position });
 		caption.value = block.caption;
 		caption.addEventListener('input', () => {
 			this.#draft.Update(position, { caption: caption.value });
-			this.#MarkDirty();
 		});
+		caption.addEventListener('change', () => this.Save());
 		panel.append(this.#Field(caption.id, 'Pie visible (optativo)', caption, '', false));
 
 		const actions = Dom.Create(this.#document, 'div', { class: 'ay-bloque-editor__acciones' });
@@ -605,7 +637,6 @@ export class HelpEditor {
 		const figure = this.#body.querySelector('.ay-bloque[data-ay-block="' + position + '"] .ay-captura');
 		const preview = (value) => {
 			this.#draft.Update(position, { size: value });
-			this.#MarkDirty();
 			if (figure !== null) {
 				figure.style.setProperty('--ay-captura-natural', value + 'px');
 			}
@@ -614,11 +645,13 @@ export class HelpEditor {
 			number.value = range.value;
 			preview(Number(range.value));
 		});
+		range.addEventListener('change', () => this.Save());
 		number.addEventListener('change', () => {
 			const value = Number(number.value);
 			if (value >= 80 && value <= 2000) {
 				range.value = number.value;
 				preview(value);
+				this.Save();
 			} else {
 				this.#ChangeImage(position, { size: 0 });
 			}
@@ -632,10 +665,10 @@ export class HelpEditor {
 		return field;
 	}
 
-	#ChangeImage(position, changes) {
+	async #ChangeImage(position, changes) {
 		this.#draft.Update(position, changes);
-		this.#MarkDirty();
-		return this.Refresh();
+		await this.Save();
+		await this.Refresh();
 	}
 
 	async Crop(position) {
@@ -668,6 +701,7 @@ export class HelpEditor {
 		const url = this.#window.URL.createObjectURL(file);
 		const size = await this.#ImageSize(url);
 		const today = HelpEditor.Today(new this.#window.Date());
+		this.#CommitOpenText();
 		if (target.replace) {
 			const block = this.#draft.blocks[target.position];
 			let name = block.file;
@@ -684,7 +718,9 @@ export class HelpEditor {
 		this.#editingImage = target.position;
 		this.#editingText = -1;
 		this.#imageTarget = null;
-		this.#MarkDirty();
+		if (target.replace) {
+			await this.Save();
+		}
 		await this.Refresh();
 		const summary = this.#document.getElementById('ayuda-resumen-' + target.position);
 		if (summary !== null) {
@@ -707,32 +743,72 @@ export class HelpEditor {
 
 	// ***** Artículo *****
 
-	async Save() {
-		// Sin esto se perdería lo escrito en un bloque que no se cerró con «Listo».
-		if (this.#openText !== null) {
-			await this.#ApplyText(this.#openText.position, this.#openText.textarea.value, this.#openText.editor);
+	/**
+	 * Guarda lo confirmado, de a un pedido por vez para que uno anterior no pise a uno posterior.
+	 *
+	 * @return {Promise<boolean>} Si no quedó nada pendiente.
+	 */
+	Save() {
+		const result = this.#saveQueue.then(() => this.#SaveNow());
+		this.#saveQueue = result.then(() => undefined, () => undefined);
+		return result;
+	}
+
+	async #SaveNow() {
+		if (this.#draft.dirty == false) {
+			return true;
+		}
+		const problem = this.#PendingData();
+		if (problem != '') {
+			this.#notice.Show(problem + ' Los cambios se guardarán al completarlo.');
+			return false;
+		}
+		const sent = this.#draft.ToJson();
+		const uploads = this.#draft.PendingUploads();
+		const form = new this.#window.FormData();
+		form.append('path', this.#data.path);
+		form.append('document', sent);
+		for (const [file, image] of uploads) {
+			form.append('images[' + file + ']', image.blob, file);
+		}
+		try {
+			await this.#http.PostMultipart(this.#data.urls.save, form);
+		} catch (error) {
+			if (error.name != 'ServerMessageError') {
+				await this.#dialogs.Message(FAILED_NOTICE);
+			}
+			await this.#ShowServerMessage(error);
+			return false;
+		}
+		this.#draft.MarkSaved(sent, uploads);
+		this.#UpdateTitle();
+		this.#notice.Show(SAVED_NOTICE);
+		return true;
+	}
+
+	/** Lo que el servidor exige y todavía falta; vacío si el artículo se puede guardar. */
+	#PendingData() {
+		if (this.#draft.meta.title.trim() == '') {
+			return 'Falta el título del artículo.';
 		}
 		const missing = this.#draft.ImagesWithoutSummary();
 		if (missing.length > 0) {
-			await this.#dialogs.Message('Falta el resumen de ' + missing.join(', ') + '. El resumen describe la captura y es su texto alternativo.');
-			return;
+			return 'Falta el resumen de ' + missing.join(', ') + '.';
 		}
-		const form = new this.#window.FormData();
-		form.append('path', this.#data.path);
-		form.append('document', this.#draft.ToJson());
-		for (const [file, image] of this.#draft.PendingUploads()) {
-			form.append('images[' + file + ']', image.blob, file);
+		return '';
+	}
+
+	/** El título y la marca de borrador se ven sin volver a cargar la página, en el artículo y en el índice de temas. */
+	#UpdateTitle() {
+		const targets = [this.#article.querySelector('h1'), this.#document.querySelector('.ay-ayuda-temas a[aria-current="page"]')];
+		for (const target of targets) {
+			if (target !== null) {
+				target.textContent = this.#draft.meta.title.trim();
+				if (this.#draft.meta.status == 'draft') {
+					target.append(' ', Dom.Create(this.#document, 'span', { class: DRAFT_CLASS }, 'Borrador'));
+				}
+			}
 		}
-		let result = null;
-		try {
-			result = await this.#http.PostMultipart(this.#data.urls.save, form);
-		} catch (error) {
-			await this.#ShowServerMessage(error);
-			return;
-		}
-		this.#draft.MarkSaved();
-		this.#AllowLeaving();
-		this.#Go(result.url);
 	}
 
 	async ToggleSource() {
@@ -742,24 +818,15 @@ export class HelpEditor {
 			await this.Refresh();
 			return;
 		}
+		await this.#SaveOpenText();
 		const result = await this.#Preview(this.#draft.blocks);
 		if (result === null) {
 			return;
 		}
 		this.#showingSource = true;
+		this.#openText = null;
 		this.#sourceButton.lastChild.textContent = 'Ver el artículo';
 		this.#body.replaceChildren(Dom.Create(this.#document, 'pre', { class: 'ay-ayuda-fuente' }, result.source));
-	}
-
-	async Discard() {
-		if (this.#draft.dirty) {
-			const accepted = await this.#dialogs.Confirm('Se perderán los cambios que no se guardaron.', { title: 'Descartar los cambios', accept: 'Descartar' });
-			if (accepted == false) {
-				return;
-			}
-		}
-		this.#AllowLeaving();
-		this.#window.location.reload();
 	}
 
 	async CreateEntry() {
@@ -767,14 +834,14 @@ export class HelpEditor {
 		if (title === null) {
 			return;
 		}
-		await this.#Post(this.#data.urls.create, { parent: this.#ParentPath(), title: title });
+		await this.#SaveAndPost(this.#data.urls.create, { parent: this.#ParentPath(), title: title });
 	}
 
 	async MoveEntry(after) {
 		if (after == '-') {
 			return;
 		}
-		await this.#Post(this.#data.urls.move, { path: this.#data.path, after: after });
+		await this.#SaveAndPost(this.#data.urls.move, { path: this.#data.path, after: after });
 	}
 
 	async DeleteEntry() {
@@ -782,22 +849,29 @@ export class HelpEditor {
 		if (accepted == false) {
 			return;
 		}
+		// Un guardado en curso volvería a escribir el artículo después de eliminado.
+		await this.#saveQueue;
 		await this.#Post(this.#data.urls.delete, { path: this.#data.path });
 	}
 
-	async #Post(url, fields) {
-		if (this.#draft.dirty) {
-			await this.#dialogs.Message('Guarde o descarte los cambios del artículo antes de continuar.');
-			return;
+	async #SaveAndPost(url, fields) {
+		this.#CommitOpenText();
+		if (await this.Save()) {
+			await this.#Post(url, fields);
 		}
+	}
+
+	async #Post(url, fields) {
 		let result = null;
 		try {
 			result = await this.#http.PostForm(url, fields);
 		} catch (error) {
 			await this.#ShowServerMessage(error);
-			return;
+			return false;
 		}
+		this.#deleted = url == this.#data.urls.delete;
 		this.#Go(result.url);
+		return true;
 	}
 
 	#ParentPath() {

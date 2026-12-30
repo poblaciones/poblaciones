@@ -217,8 +217,9 @@ h1, h2, h3 { font-weight: 300; }
 @media (min-width: 768px) { .ay-ayuda-ficha__campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ay-ayuda-ficha__ancho { grid-column: 1 / -1; } }
 .ay-ayuda-ficha__archivo { font-size: .875rem; color: var(--ay-ink-2); }
 .ay-ayuda-ficha__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1.5rem; }
-.ay-ayuda-ficha__estado { margin-left: auto; color: var(--ay-alerta); font-size: .875rem; font-weight: 700; }
 .ay-ayuda-fuente { max-height: 70vh; overflow: auto; padding: 1rem; border-radius: var(--ay-radio); background: #1d2326; color: #e6eef3; font-size: .8125rem; white-space: pre-wrap; }
+.ay-aviso-guardado { position: fixed; z-index: 60; bottom: 1.25rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); padding: .65rem 1.25rem; border-radius: 1.5rem; background: var(--ay-ink); color: #fff; font-size: .9375rem; text-align: center; box-shadow: var(--ay-sombra); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s; }
+.ay-aviso-guardado.is-visible { opacity: 1; visibility: visible; }
 .ay-bloque { position: relative; }
 .ay-ayuda-edicion .ay-bloque { margin-inline: -.75rem; padding: .25rem .75rem; border-radius: 8px; outline: 1px dashed transparent; }
 .ay-ayuda-edicion .ay-bloque:hover, .ay-ayuda-edicion .ay-bloque:focus-within { outline-color: var(--ay-celeste-300); }

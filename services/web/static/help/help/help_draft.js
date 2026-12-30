@@ -14,17 +14,23 @@ export class HelpDraft {
 
 	/** Hay cambios respecto de lo último guardado: un cambio que se deshace deja de contar. */
 	get dirty() {
-		return this.#State() != this.#savedState;
+		return this.ToJson() != this.#savedState || this.PendingUploads().length > 0;
 	}
 
-	/** Lo que hay ahora es lo que está guardado. */
-	MarkSaved() {
-		this.#savedState = this.#State();
-	}
-
-	#State() {
-		const pending = Array.from(this.#pending.entries()).map((entry) => entry[0] + '@' + entry[1].url);
-		return this.ToJson() + '|' + pending.join(',');
+	/**
+	 * Registra lo que quedó en el servidor. Recibe lo que se envió y no lo que hay ahora, porque mientras se guardaba pudo
+	 * haber otros cambios.
+	 *
+	 * @param {string} sent El `ToJson` enviado.
+	 * @param {Array} uploads Las imágenes enviadas (`PendingUploads`).
+	 */
+	MarkSaved(sent = this.ToJson(), uploads = this.PendingUploads()) {
+		for (const [file, image] of uploads) {
+			if (this.#pending.get(file) === image) {
+				this.#pending.delete(file);
+			}
+		}
+		this.#savedState = sent;
 	}
 
 	SetMeta(key, value) {
@@ -75,7 +81,7 @@ export class HelpDraft {
 		return name;
 	}
 
-	/** Agrega o reemplaza la imagen de una captura: se envía al guardar. */
+	/** Agrega o reemplaza la imagen de una captura: se envía en el próximo guardado. */
 	SetPendingImage(file, image) {
 		this.#pending.set(file, image);
 	}

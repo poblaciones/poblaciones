@@ -152,6 +152,8 @@ cp $output/templates/index.html.twig $output/templates/frontend/>>$output-4_copy
 cp $output/templates/table.html.twig $output/templates/frontend/>>$output-4_copy.log
 cp $output/templates/backoffice.html.twig $output/templates/frontend/>>$output-4_copy.log
 cp $output/templates/credentials.html.twig $output/templates/frontend/>>$output-4_copy.log
+cp $output/templates/content.html.twig $output/templates/frontend/>>$output-4_copy.log
+cp $output/templates/studio.html.twig $output/templates/frontend/>>$output-4_copy.log
 cp $output/templates/admins.html.twig $output/templates/frontend/>>$output-4_copy.log
 cp $output/templates/packs.html.twig $output/templates/frontend/>>$output-4_copy.log
 
