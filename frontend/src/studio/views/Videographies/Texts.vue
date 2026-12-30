@@ -2,7 +2,7 @@
 	<div>
 		<invoker ref="invoker"></invoker>
 		<md-dialog v-if="edited" class="mp-dialog-md" :md-active.sync="isEditing" :md-click-outside-to-close="false">
-			<md-dialog-title>Texto de {{ groupOf(edited) }}</md-dialog-title>
+			<md-dialog-title>Frase de {{ groupOf(edited) }}</md-dialog-title>
 			<md-dialog-content>
 				<md-field>
 					<label>Frase</label>
@@ -22,11 +22,11 @@
 			<mp-select label="Estado" :list="statuses" :modelKey="true" v-model="filter.status"></mp-select>
 			<mp-select label="Origen" :list="groups" :modelKey="true" v-model="filter.group"></mp-select>
 			<md-field>
-				<label>Buscar en el texto</label>
+				<label>Buscar en la frase</label>
 				<md-input v-model="filter.search"></md-input>
 			</md-field>
 		</div>
-		<p>{{ visible.length }} textos.</p>
+		<p>{{ visible.length }} frases.</p>
 		<table class="texts">
 			<thead>
 				<tr><th>Origen</th><th>Función</th><th>Frase</th><th>Usos</th><th>Estado</th><th></th></tr>
@@ -107,7 +107,7 @@ export default {
 		},
 		loadData() {
 			var loc = this;
-			this.$refs.invoker.doMessage('Obteniendo textos', window.Db, window.Db.GetVideographyTexts).then(function (result) {
+			this.$refs.invoker.doMessage('Obteniendo frases', window.Db, window.Db.GetVideographyTexts).then(function (result) {
 				loc.texts = result.Texts;
 				loc.usage = result.Usage;
 			});

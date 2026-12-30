@@ -39,6 +39,13 @@ class ContentInvalidation
 			JOIN metric_version ON mvr_id = cms_metric_version_id AND mvr_work_id = ?
 			JOIN content_edition ON ced_id = cpv_edition_id AND ced_edition = mvr_caption", [$workId]);
 		self::WorkChanged($workId);
+		self::ExpireVideographies();
 		Profiling::EndTimer();
+	}
+
+	/** Cada videografía guardada se vuelve a componer la próxima vez que se la pide. */
+	public static function ExpireVideographies() : void
+	{
+		VersionUpdater::Increment('CONTENT_VIDEOGRAPHIES');
 	}
 }

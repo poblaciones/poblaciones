@@ -25,7 +25,7 @@ En `/studio`, con solapas: Inicio, Videos, Novedades, Páginas, Enlaces, Redirec
 
 ## 4. Videos
 
-- La ventana de edición (`views/Videos/VideoPopup.vue`) tiene las solapas General, Archivo, Textos, Temas y fuentes, y Capítulos. Al validar pasa a la solapa del error.
+- La ventana de edición (`views/Videos/VideoPopup.vue`) tiene las solapas General, Archivo, Textos, Temas y fuentes, y Capítulos (no en los reels). Al validar pasa a la solapa del error.
 - El vínculo de un reel con su video largo se elige en Temas y fuentes.
 - La conversión se hace en el navegador, en un worker (`workers/convert.worker.js`, con `mediabunny`); es el único lugar que carga esa biblioteca.
 - El nombre de los archivos sale del tipo y del título, no se edita (`VideoFileNames.php`). Al cambiar el título se renombran.

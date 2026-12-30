@@ -1,6 +1,7 @@
 import { describe, it, expect } from './_harness.mjs';
 import { chapterIndexAt, formatDuration, paragraphsOf } from '../classes/formats.js';
 import { createMediaLocator } from '../classes/media.js';
+import { chapterSegments, segmentProgress, placeTooltip } from '../classes/chapters.js';
 import { describeCollection } from '../classes/collections.js';
 import { createUsageTracker } from '../classes/usage.js';
 import { resolveServerUrl } from '../classes/server.js';
@@ -23,6 +24,31 @@ it('el capítulo en curso es el último que ya empezó', () => {
 	expect(chapterIndexAt(chapters, 0)).toBe(-1);
 	expect(chapterIndexAt(chapters, 29.9)).toBe(0);
 	expect(chapterIndexAt(chapters, 30)).toBe(1);
+});
+
+describe('Capítulos en la línea de tiempo');
+
+it('cada tramo termina donde empieza el siguiente y el último, con el video', () => {
+	const chapters = [{ Second: 0, Caption: 'Uno' }, { Second: 30, Caption: 'Dos' }];
+	expect(chapterSegments(chapters, 90)).toEqual([
+		{ start: 0, end: 30, caption: 'Uno' },
+		{ start: 30, end: 90, caption: 'Dos' }
+	]);
+});
+
+it('lo anterior al primer capítulo no lleva título y se omiten los que exceden la duración', () => {
+	const chapters = [{ Second: '10', Caption: 'Uno' }, { Second: 500, Caption: 'Fuera' }];
+	expect(chapterSegments(chapters, 60)).toEqual([
+		{ start: 0, end: 10, caption: '' },
+		{ start: 10, end: 60, caption: 'Uno' }
+	]);
+});
+
+it('el avance de un tramo queda entre cero y uno', () => {
+	const segment = { start: 10, end: 30 };
+	expect(segmentProgress(segment, 5)).toBe(0);
+	expect(segmentProgress(segment, 20)).toBe(0.5);
+	expect(segmentProgress(segment, 80)).toBe(1);
 });
 
 describe('Medios');
@@ -86,4 +112,11 @@ it('usa el de la plantilla y, sin ella, el de desarrollo o el propio', () => {
 	expect(resolveServerUrl('https://datos.ejemplo.org/', '', 'http://localhost')).toBe('https://datos.ejemplo.org');
 	expect(resolveServerUrl('{{ server_url }}', 'https://desa.ejemplo.org', 'http://localhost')).toBe('https://desa.ejemplo.org');
 	expect(resolveServerUrl('', undefined, 'http://localhost')).toBe('http://localhost');
+});
+
+it('el rótulo se centra en el punto y no se sale por los costados', () => {
+	const limits = { from: -10, to: 610 };
+	expect(placeTooltip(300, 200, limits)).toBe(200);
+	expect(placeTooltip(0, 200, limits)).toBe(-10);
+	expect(placeTooltip(600, 200, limits)).toBe(410);
 });

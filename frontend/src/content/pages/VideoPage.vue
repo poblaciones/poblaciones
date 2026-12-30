@@ -2,7 +2,7 @@
 	<NotFoundPage v-if="isMissing" />
 	<div v-else class="ct-wrap ct-section">
 		<VideoDetail v-if="video" :video="video" />
-		<DataLoading v-else />
+		<DataLoading v-else fills-page />
 	</div>
 </template>
 

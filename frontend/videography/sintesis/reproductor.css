@@ -26,7 +26,27 @@
   right: 0;
   bottom: 0;
   padding: 28px 12px 10px;
+  /* El toque sobre el relleno llega a la escena. */
+  pointer-events: none;
+}
+.sintesis-controles::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: linear-gradient(transparent, rgba(3, 20, 30, 0.72));
+}
+.sintesis-barra,
+.sintesis-controles .sintesis-boton {
+  pointer-events: auto;
+}
+.sintesis-accion {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.sintesis-accion .sintesis-boton {
+  background: rgba(11, 45, 55, 0.88);
 }
 .sintesis-barra {
   display: flex;
@@ -64,7 +84,8 @@
 }
 .sintesis-botones {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
+  min-height: 40px;
 }
 .sintesis-boton {
   width: 40px;
@@ -87,6 +108,10 @@
   color: #05222e;
   font: 700 14px 'Open Sans Variable', sans-serif;
 }
+/* La página que lo aloja puede dar a sus botones el color del texto. */
+.sintesis .sintesis-boton:not(:has(span)) {
+  color: #ffffff;
+}
 .sintesis-boton svg {
   width: 24px;
   height: 24px;
@@ -95,4 +120,21 @@
 .sintesis-boton:focus-visible,
 .sintesis-barra button:focus-visible {
   outline: 2px solid #f8b500;
+}
+.sintesis-accion,
+.sintesis-barra,
+.sintesis-controles::before,
+.sintesis-controles .sintesis-boton {
+  transition: opacity 0.25s;
+}
+/* En pausa, reproducir queda a la vista. «Activar el sonido», el único botón con texto, también. */
+.sintesis:not(.con-controles, :has(:focus-visible)) .sintesis-barra,
+.sintesis:not(.con-controles, :has(:focus-visible)) .sintesis-controles::before,
+.sintesis:not(.con-controles, :has(:focus-visible)) .sintesis-controles .sintesis-boton:not(:has(span)),
+.sintesis:not(.con-controles, .en-pausa, :has(:focus-visible)) .sintesis-accion {
+  opacity: 0;
+  pointer-events: none;
+}
+.sintesis:not(.con-controles, .en-pausa, :has(:focus-visible)) .sintesis-accion .sintesis-boton {
+  pointer-events: none;
 }

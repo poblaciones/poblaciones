@@ -4,6 +4,7 @@ namespace helena\services\content;
 
 use helena\db\content\VideographyPlaceModel;
 use helena\services\common\BaseService;
+use helena\services\content\videographies\CoverImages;
 use helena\services\content\videographies\VideographyStore;
 use helena\services\content\videographies\VoiceLibrary;
 use minga\framework\PublicException;
@@ -16,10 +17,14 @@ class VideographyService extends BaseService
 	private const LARGEST_PER_LEVEL = 12;
 
 	private VideographyStore $store;
+	private CoverImages $images;
 
-	public function __construct()
+	public function __construct(?CoverImages $images = null)
 	{
+		if ($images === null)
+			$images = new CoverImages();
 		$this->store = new VideographyStore();
+		$this->images = $images;
 	}
 
 	/** El guion, con su huella. Nulo si no hay datos para componerlo: el sitio muestra la ficha del lugar. */
@@ -48,8 +53,9 @@ class VideographyService extends BaseService
 		return $result;
 	}
 
-	/** $requests: lista de «lugar:tema» separados por coma. */
-	public function GetCovers(string $requests) : array
+	/** $requests: lista de «lugar:tema» separados por coma.
+	 *  $withDrawing pide los datos para dibujarlas aunque tengan imagen. */
+	public function GetCovers(string $requests, bool $withDrawing = false) : array
 	{
 		Profiling::BeginTimer();
 		$pairs = explode(',', $requests);
@@ -60,11 +66,32 @@ class VideographyService extends BaseService
 		{
 			if (preg_match('/^(\d+):(\w+)$/', $pair, $parts) !== 1)
 				throw new PublicException('El pedido de portadas no es válido.');
-			$cover = $this->CoverOf(intval($parts[1]), $parts[2]);
+			$cover = $this->CoverOf(intval($parts[1]), $parts[2], $withDrawing);
 			if ($cover !== null)
 				$covers[] = $cover;
 		}
 		$result = ['Covers' => $covers];
+		Profiling::EndTimer();
+		return $result;
+	}
+
+	/** $items: huellas separadas por coma, entre corchetes. Devuelve las imágenes que ya se generaron. */
+	public function GetCoverImages(string $items) : array
+	{
+		Profiling::BeginTimer();
+		if (preg_match('/^\[([0-9a-f]{40}(,[0-9a-f]{40})*)\]$/D', $items, $parts) !== 1)
+			throw new PublicException('El pedido de carátulas no es válido.');
+		$hashes = explode(',', $parts[1]);
+		if (count($hashes) > self::MAXIMUM_COVERS)
+			throw new PublicException('Se pidieron demasiadas carátulas.');
+		$images = [];
+		foreach ($hashes as $hash)
+		{
+			$image = $this->images->Find($hash);
+			if ($image !== null)
+				$images[$hash] = 'data:image/jpeg;base64,' . base64_encode($image);
+		}
+		$result = ['Images' => $images, 'IsComplete' => count($images) === count($hashes)];
 		Profiling::EndTimer();
 		return $result;
 	}
@@ -165,7 +192,7 @@ class VideographyService extends BaseService
 		return $values;
 	}
 
-	private function CoverOf(int $itemId, string $topic) : ?array
+	private function CoverOf(int $itemId, string $topic, bool $withDrawing = false) : ?array
 	{
 		Profiling::BeginTimer();
 		$script = $this->store->Get($itemId, $topic);
@@ -177,6 +204,12 @@ class VideographyService extends BaseService
 		$definition = $this->store->Definitions()->sintesis[$topic];
 		$result = array_merge(VideographyStore::Cover($script), ['Topic' => $topic, 'Caption' => $definition['nombre'],
 			'Icon' => $definition['icono'], 'IsGeneral' => $definition['presentacion'], 'PlaceId' => $itemId, 'Hash' => $script['huella']]);
+		$result['HasImage'] = !$withDrawing && $this->images->Has($script['huella']);
+		if ($result['HasImage'])
+		{
+			// Con la imagen no hace falta enviar la geometría ni la escena.
+			unset($result['mapa'], $result['escena']);
+		}
 		Profiling::EndTimer();
 		return $result;
 	}

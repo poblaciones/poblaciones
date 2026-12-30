@@ -1,6 +1,7 @@
 <?php
 
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 use helena\classes\App;
 use helena\classes\Session;
@@ -11,25 +12,35 @@ use minga\framework\Params;
 
 $basePath = App::Settings()->Content()->BasePath;
 
-App::$app->get($basePath . '/novedades/rss', function () {
-	$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
-	$news = (new services\PageService())->GetNews();
-	return App::Response(services\NewsFeed::Build('Poblaciones', $siteUrl, $news), 'application/rss+xml; charset=UTF-8');
-});
+if (App::Settings()->Content()->OnlyForAdministrators)
+{
+	App::$app->before(function (Request $request) {
+		if (services\ContentAccess::RequiresPermission($request->getMethod(), $request->getPathInfo()) && !Session::IsSiteReader())
+			return new Response('', 403);
+	});
+}
+else
+{
+	App::$app->get($basePath . '/novedades/rss', function () {
+		$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
+		$news = (new services\PageService())->GetNews();
+		return App::Response(services\NewsFeed::Build('Poblaciones', $siteUrl, $news), 'application/rss+xml; charset=UTF-8');
+	});
 
-App::$app->get($basePath . '/sitemap.xml', function () {
-	$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
-	$service = new services\SiteMapService();
-	return App::Response($service->BuildIndex($siteUrl), 'application/xml; charset=UTF-8');
-});
+	App::$app->get($basePath . '/sitemap.xml', function () {
+		$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
+		$service = new services\SiteMapService();
+		return App::Response($service->BuildIndex($siteUrl), 'application/xml; charset=UTF-8');
+	});
 
-App::$app->get($basePath . '/sitemap-{section}.xml', function (Request $request, string $section) {
-	$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
-	$xml = (new services\SiteMapService())->BuildSection($section, $siteUrl);
-	if ($xml === null)
-		return App::NotFoundResponse();
-	return App::Response($xml, 'application/xml; charset=UTF-8');
-});
+	App::$app->get($basePath . '/sitemap-{section}.xml', function (Request $request, string $section) {
+		$siteUrl = App::AbsoluteUrl(App::Settings()->Content()->BasePath);
+		$xml = (new services\SiteMapService())->BuildSection($section, $siteUrl);
+		if ($xml === null)
+			return App::NotFoundResponse();
+		return App::Response($xml, 'application/xml; charset=UTF-8');
+	});
+}
 
 App::Get('/services/content/GetContactForm', function () {
 	$controller = new services\ContactService();
@@ -123,7 +134,16 @@ App::Get('/services/content/GetPlaceVideographies', function () {
 
 App::Get('/services/content/GetVideographyCovers', function () {
 	$controller = new services\VideographyService();
-	return App::Json($controller->GetCovers(Params::GetMandatory('items')));
+	return App::Json($controller->GetCovers(Params::GetMandatory('items'), Params::Get('draw') === '1'));
+});
+
+App::Get('/services/content/GetCoverImages', function () {
+	$controller = new services\VideographyService();
+	$response = $controller->GetCoverImages(Params::GetMandatory('items'));
+	// Si falta alguna no se guarda en el navegador, para que aparezca cuando se genere.
+	if ($response['IsComplete'])
+		return App::JsonImmutable($response);
+	return App::Json($response);
 });
 
 App::Get('/services/content/GetDailyVideographies', function () {

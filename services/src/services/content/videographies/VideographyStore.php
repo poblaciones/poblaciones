@@ -5,7 +5,8 @@ namespace helena\services\content\videographies;
 use helena\db\content\VideographyScriptModel;
 use minga\framework\Profiling;
 
-/** Compone y guarda videografías. Las guardadas conservan sus elecciones hasta que se pide rehacerlas. */
+/** Compone y guarda videografías. Las guardadas conservan sus elecciones hasta que se pide rehacerlas.
+ *  Las vencidas se vuelven a componer al pedirlas. */
 class VideographyStore
 {
 	/** Un lugar dentro del cual se componen varias videografías comparte la lectura de sus datos. */
@@ -14,9 +15,20 @@ class VideographyStore
 	private ?Composer $composer = null;
 	private VideographyScriptModel $model;
 
-	public function __construct()
+	private ?int $dataVersion = null;
+
+	public function __construct(?VideographyScriptModel $model = null)
 	{
-		$this->model = new VideographyScriptModel();
+		if ($model === null)
+			$model = new VideographyScriptModel();
+		$this->model = $model;
+	}
+
+	private function DataVersion() : int
+	{
+		if ($this->dataVersion === null)
+			$this->dataVersion = $this->model->CurrentDataVersion();
+		return $this->dataVersion;
 	}
 
 	public function Definitions() : Definitions
@@ -88,7 +100,10 @@ class VideographyStore
 		$stored = $this->model->Find($placeId, $topicId);
 		if ($stored !== null)
 		{
-			$result = self::Decode($stored['vsc_script'], $stored['vsc_hash']);
+			if (intval($stored['vsc_data_version']) < $this->DataVersion())
+				$result = $this->Update($stored, $itemId, $topic);
+			else
+				$result = self::Decode($stored['vsc_script'], $stored['vsc_hash']);
 			Profiling::EndTimer();
 			return $result;
 		}
@@ -102,6 +117,34 @@ class VideographyStore
 		$result = $this->Save($placeId, $topicId, $script);
 		Profiling::EndTimer();
 		return $result;
+	}
+
+	/** Recompone con las mismas elecciones. Si ya no hay datos, la borra y devuelve nulo. */
+	private function Update(array $stored, int $itemId, string $topic) : ?array
+	{
+		Profiling::BeginTimer();
+		$previous = self::Decode($stored['vsc_script'], $stored['vsc_hash']);
+		$choices = json_decode($stored['vsc_choices'], true, 512, JSON_THROW_ON_ERROR);
+		$current = $this->Compose($itemId, $topic, $choices['elecciones'], $choices['vuelta']);
+		if ($current === null)
+		{
+			$this->model->Delete(intval($stored['vsc_id']));
+			$result = null;
+		}
+		elseif (Regeneration::Compare($previous, $current) === Regeneration::UNCHANGED)
+		{
+			$this->model->MarkCurrent(intval($stored['vsc_id']), $this->DataVersion());
+			$result = $previous;
+		}
+		else
+			$result = $this->Save(intval($stored['vsc_place_id']), intval($stored['vsc_videography_topic_id']), $current);
+		Profiling::EndTimer();
+		return $result;
+	}
+
+	public function MarkCurrent(int $id) : void
+	{
+		$this->model->MarkCurrent($id, $this->DataVersion());
 	}
 
 	public function Compose(int $itemId, string $topic, array $previousChoices, int $round, ?string $template = null) : ?array
@@ -126,7 +169,7 @@ class VideographyStore
 			'script' => gzencode(self::Json($script)),
 			'cover' => self::Json(self::Cover($script)),
 			'choices' => self::Json(['elecciones' => $script['elecciones'], 'vuelta' => $script['vuelta']]),
-			'hash' => $hash, 'dataDate' => $this->model->DataDate(),
+			'hash' => $hash, 'dataDate' => $this->model->DataDate(), 'dataVersion' => $this->DataVersion(),
 		]);
 		$script['huella'] = $hash;
 		Profiling::EndTimer();

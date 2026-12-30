@@ -21,6 +21,39 @@ class PlaceRegistry
 		}
 	}
 
+	/** Cuántos lugares agregaría, quitaría o modificaría Rebuild, sin modificar nada. */
+	public function Differences() : array
+	{
+		$model = new PlaceCalculationModel();
+		$expected = [];
+		foreach ($model->EnabledLevels() as $level)
+		{
+			foreach ($this->ItemsOfLevel($level, $model) as $item)
+				$expected[intval($item['Id'])] = ['LevelId' => intval($level['Id']), 'Caption' => $item['Caption']];
+		}
+		return self::Compare($expected, $model->RegisteredPlaces());
+	}
+
+	/** $expected va indexado por ítem; $registered es la lista de lugares guardados. */
+	public static function Compare(array $expected, array $registered) : array
+	{
+		$removed = 0;
+		$changed = 0;
+		foreach ($registered as $place)
+		{
+			$itemId = intval($place['ItemId']);
+			if (!isset($expected[$itemId]))
+				$removed++;
+			else
+			{
+				if ($expected[$itemId]['LevelId'] !== intval($place['LevelId']) || $expected[$itemId]['Caption'] !== $place['Caption'])
+					$changed++;
+				unset($expected[$itemId]);
+			}
+		}
+		return ['New' => count($expected), 'Removed' => $removed, 'Changed' => $changed];
+	}
+
 	private function ItemsOfLevel(array $level, PlaceCalculationModel $model) : array
 	{
 		$items = $model->ItemsOfRegions($model->RegionIdsOfBoundary($level['BoundaryId']));

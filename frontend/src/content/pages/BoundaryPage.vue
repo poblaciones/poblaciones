@@ -42,7 +42,7 @@
 		<DownloadDialog v-if="isDownloading" kind="boundary" :item-id="boundary.Id" :caption="boundary.Caption"
 			:boundary-versions="currentVersion" @close="isDownloading = false" />
 	</div>
-	<DataLoading v-else />
+	<DataLoading v-else fills-page />
 </template>
 
 <script>

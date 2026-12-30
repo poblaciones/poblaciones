@@ -7,6 +7,7 @@
 	<meta http-equiv="Content-Language" content="es">
 	<meta name="content-base" content="<%= htmlWebpackPlugin.options.metadata.base_path %>">
 	<meta name="content-server" content="{{ server_url }}">
+	<meta name="content-restricted" content="{{ restricted }}">
 	<meta name="description" content="{{ description }}">
 	<meta name="robots" content="{{ robots }}">
 	<meta property="og:site_name" content="{{ application_name }}">
@@ -16,7 +17,7 @@
 	<meta property="og:url" content="{{ canonical_url }}">
 	<link rel="canonical" href="{{ canonical_url }}">
 	<link rel="shortcut icon" href="/favicon.ico">
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Mulish:300,400,600,700,800&display=swap">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Figtree:300,400,500,600,700,800&display=swap">
 	<link rel="alternate" type="application/rss+xml" title="Novedades" href="<%= htmlWebpackPlugin.options.metadata.base_path %>/novedades/rss">
 	<title>{{ page_title }}</title>
 	{% if structured_data %}<script type="application/ld+json">{{ structured_data|raw }}</script>{% endif %}

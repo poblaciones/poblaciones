@@ -5,5 +5,8 @@ await import('./adminLinks.test.mjs');
 await import('./chapters.test.mjs');
 await import('./conversion.test.mjs');
 await import('./videographyTexts.test.mjs');
+await import('./calculationStatus.test.mjs');
+await import('./voiceDiagnosis.test.mjs');
+await import('./coverGeneration.test.mjs');
 
 await report();

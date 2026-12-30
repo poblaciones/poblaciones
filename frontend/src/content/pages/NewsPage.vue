@@ -1,7 +1,7 @@
 <template>
 	<div class="ct-wrap ct-section">
 		<h1>Novedades</h1>
-		<DataLoading v-if="news.length === 0 && !isEmpty" />
+		<DataLoading v-if="news.length === 0 && !isEmpty" fills-page />
 		<p v-if="isEmpty" class="ct-message">Todavía no hay novedades.</p>
 		<section v-for="group in years" :key="group.year">
 			<h2>{{ group.year }}</h2>

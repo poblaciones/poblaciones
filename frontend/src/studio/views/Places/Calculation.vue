@@ -3,27 +3,47 @@
 		<invoker ref="invoker"></invoker>
 		<stepper ref="stepper" title="Calculando lugares"></stepper>
 		<p>
-			«Lo pendiente» recalcula las ediciones que cambiaron; si cambió algún nivel, recalcula todo.
-			«Todo» vuelve a registrar los lugares, sus valores y sus siluetas, y puede demorar.
+			La búsqueda compara lo calculado con los datos publicados, sin modificar nada.
+			Corresponde usarla después de publicar, de cambiar niveles o medidas, o en una instalación nueva.
 		</p>
-		<md-button class="md-raised md-primary" @click="calculate('pending')">Lo pendiente</md-button>
-		<md-button class="md-raised" @click="calculate('all')">Todo</md-button>
+		<md-button class="md-raised md-primary" @click="search">Buscar desactualizados</md-button>
+		<template v-if="status">
+			<p v-if="!status.RecommendedMode" role="status">Está todo al día.</p>
+			<template v-else>
+				<ul role="status">
+					<li v-for="line in statusLines" :key="line">{{ line }}</li>
+				</ul>
+				<p v-if="status.RecommendedMode === 'all'">Se van a registrar los lugares y calcular todos sus valores y siluetas. Puede demorar.</p>
+				<p v-else>Se van a calcular solo las ediciones de la lista.</p>
+				<md-button class="md-raised md-primary" @click="calculate(status.RecommendedMode)">Actualizar</md-button>
+			</template>
+		</template>
+		<p v-if="changedValues !== null" role="status">Valores que cambiaron: {{ changedValues }}.</p>
+
+		<div class="md-subheading">Recálculo forzado</div>
+		<p>Solo para rehacer algo que la búsqueda da por actualizado, por ejemplo ante una cifra que no coincide.</p>
+		<md-button class="md-raised" @click="calculate('all')">Recalcular todo</md-button>
 		<div class="oneMeasure">
 			<mp-select label="Medida" :list="measures" :modelKey="true" v-model="measureId"></mp-select>
 			<md-button class="md-raised" :disabled="!measureId" @click="calculate('measure')">Recalcular la medida</md-button>
 		</div>
-		<p v-if="changedValues !== null" role="status">Valores que cambiaron: {{ changedValues }}.</p>
 	</div>
 </template>
 
 <script>
 import Stepper from '@/backoffice/components/Stepper';
+import { describeCalculationStatus } from '@/studio/classes/calculationStatus';
 
 export default {
 	name: 'Calculation',
 	components: { Stepper },
 	data() {
-		return { measures: [], measureId: null, changedValues: null };
+		return { measures: [], measureId: null, changedValues: null, status: null };
+	},
+	computed: {
+		statusLines() {
+			return describeCalculationStatus(this.status);
+		}
 	},
 	mounted() {
 		var loc = this;
@@ -32,6 +52,13 @@ export default {
 		});
 	},
 	methods: {
+		search() {
+			var loc = this;
+			this.changedValues = null;
+			this.$refs.invoker.doMessage('Buscando', window.Db, window.Db.GetPlaceCalculationStatus).then(function (status) {
+				loc.status = status;
+			});
+		},
 		calculate(mode) {
 			const stepper = this.$refs.stepper;
 			const args = { m: mode };
@@ -39,6 +66,7 @@ export default {
 				args.measure = this.measureId;
 			}
 			this.changedValues = null;
+			this.status = null;
 			stepper.startUrl = window.host + '/services/studio/StartPlaceCalculation';
 			stepper.stepUrl = window.host + '/services/studio/StepPlaceCalculation';
 			stepper.args = args;

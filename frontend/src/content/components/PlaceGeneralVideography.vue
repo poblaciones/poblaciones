@@ -4,9 +4,10 @@
 	</div>
 	<div v-else-if="general" class="ct-place-reel">
 		<div v-if="isPlayingInline" class="ct-reel-player">
-			<VideographyPlayer :videography="general" starts-muted :loop="false" />
+			<VideographyPlayer :videography="general" :starts-muted="!isStartedByUser" :loop="false" @scene-click="expand" />
 		</div>
-		<VideographyCard v-else :videography="general" :list="videographies" cover-only />
+		<VideographyCard v-else :videography="general" :list="videographies" cover-only plays-in-place
+			@play-in-place="playInPlace" />
 	</div>
 </template>
 
@@ -14,7 +15,8 @@
 import VideographyCard from './VideographyCard.vue';
 import VideographyPlayer from './VideographyPlayer.vue';
 import { loadPlaceVideographies } from '../classes/placeVideographies';
-import { viewer } from '../classes/viewer';
+import { viewer, openViewer } from '../classes/viewer';
+import { videographyItem } from '../classes/viewerQueue';
 
 const DESKTOP = '(min-width: 861px)';
 // La reproducción automática es al entrar, no al volver a un lugar ya visitado.
@@ -27,7 +29,7 @@ export default {
 		placeId: { type: Number, required: true }
 	},
 	data() {
-		return { videographies: null, isPlayingInline: false };
+		return { videographies: null, isPlayingInline: false, isStartedByUser: false };
 	},
 	computed: {
 		general() {
@@ -62,8 +64,17 @@ export default {
 		autoplay() {
 			if (this.general && !this.isLeft && !this.isViewerOpen && !autoplayedPlaces.has(this.placeId) && window.matchMedia(DESKTOP).matches) {
 				autoplayedPlaces.add(this.placeId);
+				this.isStartedByUser = false;
 				this.isPlayingInline = true;
 			}
+		},
+		playInPlace() {
+			this.isStartedByUser = true;
+			this.isPlayingInline = true;
+		},
+		expand() {
+			const items = this.videographies.map(videographyItem);
+			openViewer(this.$router, items, this.videographies.indexOf(this.general));
 		}
 	}
 };

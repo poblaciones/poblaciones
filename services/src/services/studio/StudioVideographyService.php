@@ -2,10 +2,12 @@
 
 namespace helena\services\studio;
 
+use helena\classes\App;
 use helena\db\content\VideographyAdminModel;
 use helena\db\content\VideographyDefinitionsModel;
 use helena\db\content\VideographyScriptModel;
 use helena\services\common\BaseService;
+use helena\services\content\ContentInvalidation;
 use helena\services\content\videographies\DefinitionsImporter;
 use helena\services\content\videographies\Regeneration;
 use helena\services\content\videographies\VideographyStore;
@@ -17,6 +19,7 @@ class StudioVideographyService extends BaseService
 {
 	private const STATUSES = ['A' => true, 'P' => true, 'R' => true];
 	private const PLACE_RESULTS = 20;
+	private const PLACES_PER_STEP = 5;
 	private const INDICATOR_FIELDS = ['Caption' => 'vin_caption', 'ShortCaption' => 'vin_short_caption',
 		'MinimumChange' => 'vin_minimum_change', 'Highlight' => 'vin_highlight', 'IsSensitive' => 'vin_is_sensitive',
 		'VoiceUnit' => 'vin_voice_unit', 'VoiceSingular' => 'vin_voice_singular', 'VoicePlural' => 'vin_voice_plural',
@@ -37,11 +40,9 @@ class StudioVideographyService extends BaseService
 	public function GetOverview() : array
 	{
 		$scripts = new VideographyScriptModel();
-		$pending = $scripts->PendingReview();
-		if ($pending !== null)
-			$pending = json_decode($pending, true, 512, JSON_THROW_ON_ERROR);
 		return ['IsLoaded' => (new VideographyDefinitionsModel())->HasDefinitions(), 'Stored' => $scripts->Count(),
-			'PendingReview' => $pending, 'Voice' => (new VoiceLibrary())->Status(), 'Topics' => $this->TopicCaptions()];
+			'Expired' => $scripts->CountExpired(), 'PlacesWithoutAny' => $scripts->CountPlacesWithoutAny(),
+			'Voice' => (new VoiceLibrary())->Status(), 'Topics' => $this->TopicCaptions()];
 	}
 
 	private function TopicCaptions() : array
@@ -107,6 +108,7 @@ class StudioVideographyService extends BaseService
 	{
 		$this->TextOrFail($id);
 		$this->model->UpdateText($id, self::Required($text));
+		ContentInvalidation::ExpireVideographies();
 		return ['Status' => 'OK'];
 	}
 
@@ -139,6 +141,7 @@ class StudioVideographyService extends BaseService
 			}
 		}
 		$this->model->SetTextStatus($ids, $status);
+		ContentInvalidation::ExpireVideographies();
 		return ['Status' => 'OK'];
 	}
 
@@ -150,6 +153,7 @@ class StudioVideographyService extends BaseService
 	public function UpdateIndicator(int $id, array $fields) : array
 	{
 		$this->model->UpdateRow('content_videography_indicator', 'vin_id', $id, self::Columns($fields, self::INDICATOR_FIELDS));
+		ContentInvalidation::ExpireVideographies();
 		return ['Status' => 'OK'];
 	}
 
@@ -161,6 +165,7 @@ class StudioVideographyService extends BaseService
 	public function UpdateLevel(int $id, array $fields) : array
 	{
 		$this->model->UpdateRow('content_place_level_videography', 'vpl_id', $id, self::Columns($fields, self::LEVEL_FIELDS));
+		ContentInvalidation::ExpireVideographies();
 		return ['Status' => 'OK'];
 	}
 
@@ -195,6 +200,7 @@ class StudioVideographyService extends BaseService
 	public function SetTemplateEnabled(int $id, bool $enabled) : array
 	{
 		$this->model->UpdateRow('content_videography_topic_template', 'vte_id', $id, ['vte_is_enabled' => intval($enabled)]);
+		ContentInvalidation::ExpireVideographies();
 		return ['Status' => 'OK'];
 	}
 
@@ -203,6 +209,7 @@ class StudioVideographyService extends BaseService
 		if (!$enabled && $this->model->EnabledStylesOfSameKind($id) === 0)
 			throw new PublicException('Debe quedar habilitada al menos una opción de cada clase.');
 		$this->model->UpdateRow('content_videography_style', 'vsl_id', $id, ['vsl_is_enabled' => intval($enabled)]);
+		ContentInvalidation::ExpireVideographies();
 		return ['Status' => 'OK'];
 	}
 
@@ -234,14 +241,43 @@ class StudioVideographyService extends BaseService
 		return ['Script' => $script];
 	}
 
+	/** La videografía que ve el público, con lo que se mezcla para su voz. */
+	public function Diagnose(int $itemId, string $topic) : array
+	{
+		$script = (new VideographyStore())->Get($itemId, $topic);
+		if ($script === null)
+			throw new PublicException('No hay datos suficientes para componer este tema en el lugar.');
+		$voice = new VoiceLibrary();
+		$folder = rtrim(App::Settings()->Content()->MediaUrl, '/') . '/' . VoiceLibrary::FOLDER . '/';
+		return ['Script' => $script, 'Lines' => $voice->Diagnose($script), 'IndexVersion' => $voice->IndexVersion(),
+			'VoiceFolder' => $folder];
+	}
+
+	/** Un tramo de lugares: compone las videografías que les faltan y actualiza las vencidas. */
+	public function CompleteStep(int $afterPlaceId) : array
+	{
+		$scripts = new VideographyScriptModel();
+		$store = new VideographyStore();
+		$places = $scripts->PlacesAfter($afterPlaceId, self::PLACES_PER_STEP);
+		foreach ($places as $place)
+		{
+			$itemId = intval($place['ItemId']);
+			// Los temas guardados se incluyen para retirar los que dejaron de tener datos.
+			$topics = array_unique(array_merge($store->TopicsFor($itemId), $scripts->StoredTopics(intval($place['PlaceId']))));
+			foreach ($topics as $topic)
+				$store->Get($itemId, $topic);
+			$afterPlaceId = intval($place['PlaceId']);
+		}
+		return ['AfterPlaceId' => $afterPlaceId, 'Done' => count($places) < self::PLACES_PER_STEP,
+			'Processed' => count($places), 'Total' => $scripts->CountPlaces()];
+	}
+
 	/** Un tramo del recálculo. Se llama hasta que el informe indique que terminó. */
 	public function RecalculateStep(?array $report, bool $apply) : array
 	{
 		if ($report === null)
 			$report = Regeneration::EmptyReport();
 		$report = (new Regeneration(new VideographyStore()))->RunBatch($report, $apply);
-		if ($apply && $report['done'])
-			(new VideographyScriptModel())->SetPendingReview(null);
 		return ['Report' => $report, 'Total' => (new VideographyScriptModel())->Count()];
 	}
 }

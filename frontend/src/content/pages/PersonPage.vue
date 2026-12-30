@@ -43,7 +43,7 @@
 			</section>
 		</div>
 	</div>
-	<DataLoading v-else />
+	<DataLoading v-else fills-page />
 </template>
 
 <script>

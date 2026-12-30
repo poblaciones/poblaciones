@@ -11,7 +11,7 @@
 			<router-link v-if="page.Next" class="ct-next" :to="'/novedades/' + page.Next.Slug">{{ page.Next.Caption }} ›</router-link>
 		</nav>
 	</ArticleView>
-	<DataLoading v-else class="ct-wrap ct-section" />
+	<DataLoading v-else class="ct-wrap ct-section" fills-page />
 </template>
 
 <script>

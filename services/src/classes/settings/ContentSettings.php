@@ -7,6 +7,9 @@ class ContentSettings
 {
 	public bool $Enabled = false;
 
+	// Con el sitio habilitado, sus páginas solo las ve quien tiene permisos globales (lector, editor o administrador).
+	public bool $OnlyForAdministrators = false;
+
 	public string $BasePath = '/content';
 
 	// Dirección de storage/content. Conviene que la publique el servidor web; si no, la entrega PHP.

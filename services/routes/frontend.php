@@ -6,6 +6,7 @@ use minga\framework\Str;
 use helena\controllers\frontend as controllers;
 use helena\classes\App;
 use helena\classes\Links;
+use helena\services\content\ContentAccess;
 use helena\services\content\SiteHost;
 use helena\services\mcp\McpRateLimiter;
 
@@ -14,9 +15,8 @@ if (!McpRateLimiter::IsMcpHost(\minga\framework\Request::Host())) {
 	App::$app->get('/', function (Request $request) {
 		if (Str::StartsWith(\minga\framework\Request::Host(), 'ayuda.'))
 			return App::Redirect('/ayuda');
-		$content = App::Settings()->Content();
-		if ($content->Enabled && SiteHost::IsSiteRequest(\minga\framework\Request::Host()))
-			return App::RedirectKeepingParams($content->BasePath);
+		if (SiteHost::IsSiteRequest(\minga\framework\Request::Host()) && ContentAccess::IsVisibleToCurrentUser())
+			return App::RedirectKeepingParams(App::Settings()->Content()->BasePath);
 		return App::RedirectKeepingParams(Links::GetMapUrl());
 	});
 }
@@ -105,7 +105,7 @@ if (App::Settings()->Servers()->IsTransactionServerRequest()) {
 }
 App::$app->get('/robots.txt', function(Request $request) {
 	$content = App::Settings()->Content();
-	if (!$content->Enabled)
+	if (!ContentAccess::IsOpenToPublic())
 		return "User-agent: *\nAllow: /ayuda\nAllow: /static/\nDisallow: /";
 
 	$sitemap = "Sitemap: " . App::AbsoluteUrl($content->BasePath . '/sitemap.xml') . "\n";

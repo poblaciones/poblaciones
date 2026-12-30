@@ -65,3 +65,33 @@ export function describeReport(report, topicCaptions) {
 		return Object.assign({ Topic: caption }, report.topics[key]);
 	});
 }
+
+/** Cuántas videografías cambiarían: con otras cifras, con otro contenido o retiradas. */
+export function countChanges(report) {
+	let changes = 0;
+	for (const counts of Object.values(report.topics)) {
+		changes += (counts.cifras || 0) + (counts.contenido || 0) + (counts.retiradas || 0);
+	}
+	return changes;
+}
+
+export function describePending(changes, missingPlaces) {
+	const found = [];
+	if (changes > 0) {
+		found.push(quantity(changes, 'cambio', 'cambios'));
+	}
+	if (missingPlaces > 0) {
+		found.push(quantity(missingPlaces, 'lugar sin videografías', 'lugares sin videografías'));
+	}
+	if (found.length === 0) {
+		return 'No hay cambios para actualizar.';
+	}
+	return 'Hay ' + found.join(' y ') + '. Es recomendable hacer una actualización.';
+}
+
+function quantity(count, singular, plural) {
+	if (count === 1) {
+		return '1 ' + singular;
+	}
+	return count + ' ' + plural;
+}

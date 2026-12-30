@@ -26,6 +26,7 @@ import { formatTime, parseTime, sortChapters, youtubeChapterProblems } from '../
 export default {
 	name: 'ChapterEditor',
 	props: {
+		chapters: { type: Array, required: true },
 		durationSeconds: { type: Number, default: 0 }
 	},
 	data() {
@@ -39,10 +40,13 @@ export default {
 			return youtubeChapterProblems(this.validChapters(), this.durationSeconds);
 		}
 	},
+	created() {
+		this.load();
+	},
 	methods: {
-		load(chapters) {
+		load() {
 			this.rows = [];
-			for (const chapter of chapters) {
+			for (const chapter of this.chapters) {
 				this.addRow(formatTime(Number(chapter.Second)), chapter.Caption);
 			}
 		},

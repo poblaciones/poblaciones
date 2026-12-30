@@ -78,7 +78,7 @@
 		</div>
 		<Suggestions page="place" :id="data.Place.Id" />
 	</div>
-	<DataLoading v-else />
+	<DataLoading v-else fills-page />
 </template>
 
 <script>
@@ -86,6 +86,8 @@ import { markSeen } from '../classes/seen';
 import { viewer } from '../classes/viewer';
 import PlaceVideographies from '../components/PlaceVideographies.vue';
 import PlaceGeneralVideography from '../components/PlaceGeneralVideography.vue';
+import { loadPlaceVideographies } from '../classes/placeVideographies';
+import { loadVideography } from '../classes/videography';
 import { recordUsage } from '@/common/framework/usageEvents';
 import Vue from 'vue';
 import site from '../classes/site';
@@ -163,6 +165,7 @@ export default {
 		}
 	},
 	created() {
+		this.preloadGeneralVideography();
 		if (!this.data) {
 			placeStore.load(this.placeId, this.requestedEdition).then((data) => {
 				this.data = data;
@@ -176,6 +179,15 @@ export default {
 		this.applyTitle();
 	},
 	methods: {
+		// Se pide a la par de la ficha, para que la principal empiece cuanto antes.
+		preloadGeneralVideography() {
+			loadPlaceVideographies(Number(this.placeId)).then((videographies) => {
+				const general = videographies.find((videography) => videography.IsGeneral);
+				if (general) {
+					loadVideography(general);
+				}
+			});
+		},
 		number(value) {
 			return formatNumber(value);
 		},

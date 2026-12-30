@@ -3,7 +3,7 @@
 	<div v-else-if="data" class="ct-wrap ct-section ct-with-suggestions">
 		<div>
 			<PlaceBreadcrumb :steps="data.Breadcrumb" :edition="data.Edition" :latest-edition="latestEdition" link-last />
-			<h1>
+			<h1 class="ct-list-title">
 				{{ data.Container.Caption }}:
 				<select :value="data.LevelSlug" aria-label="Tipo de lugar" @change="chooseLevel($event.target.value)">
 					<option v-for="level in data.Levels" :key="level.Slug" :value="level.Slug">{{ level.Caption }}</option>
@@ -16,7 +16,7 @@
 		</div>
 		<Suggestions page="placeList" :id="data.Container.Id" />
 	</div>
-	<DataLoading v-else />
+	<DataLoading v-else fills-page />
 </template>
 
 <script>

@@ -13,7 +13,7 @@
 			<span v-if="!isLoading" class="ct-catalog-count" role="status">{{ countCaption }}</span>
 		</nav>
 
-		<DataLoading v-if="isLoading" />
+		<DataLoading v-if="isLoading" fills-page />
 		<p v-else-if="isEmpty" class="ct-message">No se encontraron elementos.</p>
 		<div v-else class="ct-catalog-columns">
 			<nav class="ct-catalog-index" aria-label="Temáticas">

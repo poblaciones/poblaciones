@@ -129,6 +129,14 @@ rm -f $output/web/.htaccess
 rm -f $output/web/IIRF.ini
 rm -f $output/web/web.config
 
+echo "*** 3. Compila el reproductor de videografías"
+# Va antes del frontend, que copia static/ al release.
+if ! { npm install --prefix ../frontend/videography && npm run construir --prefix ../frontend/videography; } >$output-3_videography.log; then
+    echo " LA COMPILACION DEL REPRODUCTOR FALLO!!"
+    read -n1 -r -p "Press any key to continue..." key
+    exit 1
+fi
+
 rmcache=echo
 echo "*** 3. Compila frontend RELEASE"
 npm run upload --prefix ../frontend/>$output-3_build.log

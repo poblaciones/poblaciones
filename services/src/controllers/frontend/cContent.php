@@ -14,6 +14,9 @@ class cContent extends cPublicController
 {
 	public function Show()
 	{
+		if (App::Settings()->Content()->OnlyForAdministrators)
+			return $this->ShowRestricted();
+
 		$basePath = App::Settings()->Content()->BasePath;
 		$requestPath = Request::GetRequestURI(true);
 		$relativePath = ContentRoutes::GetRelativePath($requestPath, $basePath);
@@ -34,14 +37,28 @@ class cContent extends cPublicController
 		$canonicalPath = $requestPath;
 		if ($page !== null)
 			$canonicalPath = $basePath . '/' . ContentRoutes::GetCanonicalPath($page, $relativePath);
-		$this->AddValue('canonical_url', App::AbsoluteUrl($canonicalPath));
-		$this->AddValue('base_path', $basePath);
-		$this->AddValue('server_url', App::Settings()->Servers()->GetTransactionServer()->publicUrl);
-
-		$response = $this->Render('content.html.twig');
+		$response = $this->RenderPage($canonicalPath, false);
 		if ($metadata === null)
 			$response->setStatusCode(404);
 		return $response;
+	}
+
+	// El servidor principal pide esta página sin la sesión de quien navega: no lleva datos de ninguna.
+	// Quién la puede ver se decide en cada servicio que consulta.
+	private function ShowRestricted()
+	{
+		$this->AddMetadataValues(['Title' => null, 'Description' => '', 'Image' => null, 'Index' => false,
+			'NoScript' => '', 'StructuredData' => null]);
+		return $this->RenderPage(App::Settings()->Content()->BasePath, true);
+	}
+
+	private function RenderPage(string $canonicalPath, bool $isRestricted)
+	{
+		$this->AddValue('canonical_url', App::AbsoluteUrl($canonicalPath));
+		$this->AddValue('base_path', App::Settings()->Content()->BasePath);
+		$this->AddValue('server_url', App::Settings()->Servers()->GetTransactionServer()->publicUrl);
+		$this->AddValue('restricted', intval($isRestricted));
+		return $this->Render('content.html.twig');
 	}
 
 	private function AddMetadataValues(?array $metadata) : void

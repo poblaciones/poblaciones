@@ -2,10 +2,6 @@
 
 namespace helena\services\backoffice;
 
-use helena\db\content\VideographyDefinitionsModel;
-use helena\db\content\VideographyScriptModel;
-use helena\services\content\videographies\Regeneration;
-use helena\services\content\videographies\VideographyStore;
 use helena\services\common\BaseService;
 use helena\services\content\ContentInvalidation;
 use helena\services\content\calculation\PlaceCalculation;
@@ -191,54 +187,27 @@ class PublishService extends BaseService
 		$position = $this->state->Slice();
 		if ($position < count($tasks))
 		{
-			$calculation->RunValueTask($tasks[$position]);
+			$changed = $calculation->RunValueTask($tasks[$position]);
+			$this->state->Set('contentChanged', $this->state->Get('contentChanged', 0) + $changed);
 			$this->state->NextSlice();
 		}
 		if ($this->state->Slice() >= count($tasks))
-			$this->FinishContent($workId, $tasks);
+			$this->FinishContent($calculation, $workId, $tasks);
 	}
 
-	private function FinishContent($workId, array $tasks)
+	/** Las videografías no se recomponen acá: quedan vencidas y se actualizan al pedirlas. */
+	private function FinishContent(PlaceCalculation $calculation, $workId, array $tasks)
 	{
-		if (!$this->state->Get('contentValuesDone', false))
+		if (count($tasks) > 0)
 		{
-			if (count($tasks) > 0)
-			{
-				$calculation->RegisterCalculatedVersions($tasks);
-				(new PlaceFinisher())->Finish();
-				VersionUpdater::Increment('CONTENT_PLACES');
-			}
-			(new SlideProposer())->ProposeForWork(PublishDataTables::Shardified($workId));
-			$this->state->Set('contentValuesDone', true);
+			$calculation->RegisterCalculatedVersions($tasks);
+			(new PlaceFinisher())->Finish();
+			VersionUpdater::Increment('CONTENT_PLACES');
+			if ($this->state->Get('contentChanged', 0) > 0)
+				ContentInvalidation::ExpireVideographies();
 		}
-		if ($this->StepUpdateVideographies())
-			$this->state->NextStep('Listo');
-	}
-
-	/** Primero simula: si cambian demasiadas videografías de un tema, queda pendiente de confirmación.
-	 *  Avanza de a tramos y devuelve si terminó. */
-	private function StepUpdateVideographies() : bool
-	{
-		if (!(new VideographyDefinitionsModel())->HasDefinitions())
-			return true;
-		$apply = $this->state->Get('videographyApply', false);
-		$report = $this->state->Get('videographyReport', Regeneration::EmptyReport());
-		$report = (new Regeneration(new VideographyStore()))->RunBatch($report, $apply);
-		if (!$report['done'])
-		{
-			$this->state->Set('videographyReport', $report);
-			return false;
-		}
-		if ($apply)
-			return true;
-		if (Regeneration::NeedsConfirmation($report))
-		{
-			(new VideographyScriptModel())->SetPendingReview(VideographyStore::Json($report));
-			return true;
-		}
-		$this->state->Set('videographyApply', true);
-		$this->state->Set('videographyReport', Regeneration::EmptyReport());
-		return false;
+		(new SlideProposer())->ProposeForWork($workId);
+		$this->state->NextStep('Listo');
 	}
 
 	private function AppendPublicLink($workId, $publicUrl)

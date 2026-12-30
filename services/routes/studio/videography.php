@@ -40,6 +40,8 @@ VideographyStudioRoute('SetVideographyStyleEnabled',
 VideographyStudioRoute('SearchVideographyPlaces', fn($service) => $service->SearchPlaces(Params::GetMandatory('q')));
 VideographyStudioRoute('PreviewVideography', fn($service) => $service->Preview(Params::GetIntMandatory('placeId'),
 	Params::GetMandatory('topic'), Params::Get('template')));
+VideographyStudioRoute('GetVideographyDiagnosis',
+	fn($service) => $service->Diagnose(Params::GetIntMandatory('placeId'), Params::GetMandatory('topic')));
 VideographyStudioRoute('RedoVideography',
 	fn($service) => $service->Redo(Params::GetIntMandatory('placeId'), Params::GetMandatory('topic')));
 VideographyStudioRoute('RecalculateVideographies', function ($service) {
@@ -47,6 +49,38 @@ VideographyStudioRoute('RecalculateVideographies', function ($service) {
 	if (Params::Get('report') !== null)
 		$report = json_decode(Params::Get('report'), true, 512, JSON_THROW_ON_ERROR);
 	return $service->RecalculateStep($report, Params::GetBoolMandatory('apply'));
+});
+
+function VideographyCoverStudioRoute(string $name, callable $action)
+{
+	App::GetOrPost('/services/studio/' . $name, function () use ($action) {
+		if ($app = CheckStudioAccess())
+			return $app;
+		return App::Json($action(new services\StudioVideographyCoverService()));
+	});
+}
+
+VideographyCoverStudioRoute('GetPendingVideographyCovers', fn($service) => $service->GetPending(Params::GetInt('after', 0)));
+VideographyCoverStudioRoute('ClearVideographyCovers', fn($service) => $service->Clear());
+
+App::$app->post('/services/studio/StoreVideographyCover', function () {
+	if ($app = CheckStudioAccess())
+		return $app;
+	$image = base64_decode(Params::GetMandatory('image'), true);
+	if ($image === false)
+		throw new PublicException('La carátula no se recibió completa.');
+	$service = new services\StudioVideographyCoverService();
+	return App::Json($service->Store(Params::GetIntMandatory('id'), Params::GetMandatory('hash'), $image));
+});
+
+// La usan el studio y una tarea programada, esta última con la clave de API de un administrador.
+App::$app->post('/services/studio/CompleteVideographies', function () {
+	if (isset($_SERVER['HTTP_X_API_KEY']))
+		AutomationAuth::Authenticate();
+	if ($app = CheckStudioAccess())
+		return $app;
+	$service = new services\StudioVideographyService();
+	return App::Json($service->CompleteStep(Params::GetInt('after', 0)));
 });
 
 // La usa la tarea que graba la voz, con la clave de API de un administrador.

@@ -4,6 +4,7 @@ import Vue from 'vue';
 import VueRouter from 'vue-router';
 import App from './App';
 import routes from './router/routes';
+import Api from './classes/Api';
 import { scrollPosition } from './router/scrollPosition';
 import { resolveServerUrl } from './classes/server';
 import { recordPageViews } from './classes/pageViews';
@@ -14,6 +15,7 @@ Vue.config.productionTip = false;
 
 const serverMeta = document.querySelector('meta[name="content-server"]').getAttribute('content');
 window.host = resolveServerUrl(serverMeta, process.env.host, window.location.origin);
+Api.isRestricted = document.querySelector('meta[name="content-restricted"]').getAttribute('content') === '1';
 
 const basePath = document.querySelector('meta[name="content-base"]').getAttribute('content');
 const router = new VueRouter({

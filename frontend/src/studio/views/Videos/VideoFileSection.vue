@@ -115,6 +115,11 @@ export default {
 			return null;
 		}
 	},
+	watch: {
+		isVertical(isVertical) {
+			this.$emit('orientation-changed', isVertical);
+		}
+	},
 	beforeDestroy() {
 		this.reset();
 	},

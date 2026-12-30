@@ -5,6 +5,7 @@ namespace helena\services\content\calculation;
 use helena\classes\App;
 use helena\classes\VersionUpdater;
 use helena\db\content\PlaceCalculationModel;
+use helena\services\content\ContentInvalidation;
 use minga\framework\PublicException;
 use minga\framework\Profiling;
 
@@ -80,6 +81,8 @@ class PlaceCalculation
 			if ($state->Get('mode') === self::MODE_ALL)
 				PendingCalculations::ClearPlaces();
 			VersionUpdater::Increment('CONTENT_PLACES');
+			if ($state->Get('mode') === self::MODE_ALL || intval($state->Get('changed', 0)) > 0)
+				ContentInvalidation::ExpireVideographies();
 			$state->Set('stepperResult', ['ChangedValues' => intval($state->Get('changed', 0))]);
 		}
 		return $state->ReturnState($done);
@@ -144,11 +147,7 @@ class PlaceCalculation
 		if ($mode === self::MODE_MEASURE)
 			$sources = array_values(array_filter($sources, fn ($source) => intval($source['MeasureId']) === $measureId));
 		if ($mode === self::MODE_PENDING)
-		{
-			$pending = App::Db()->fetchAllColumn("SELECT cca_metric_version_id FROM content_calculation
-				WHERE cca_kind = 'values' AND cca_status <> 'V'");
-			$sources = array_values(array_filter($sources, fn ($source) => in_array($source['VersionId'], $pending)));
-		}
+			$sources = self::PendingSources($sources, $model->CalculatedVersionIds());
 		$referenceMeasure = App::Settings()->Content()->ReferenceMeasure;
 		$tasks = [];
 		foreach (SourceGroups::Build($sources, $referenceMeasure) as $group)
@@ -164,6 +163,18 @@ class PlaceCalculation
 		$result = array_values($tasks);
 		Profiling::EndTimer();
 		return $result;
+	}
+
+	/** Las que se modificaron y también las que nunca se calcularon. */
+	public static function PendingSources(array $sources, array $calculatedVersionIds) : array
+	{
+		$pending = [];
+		foreach ($sources as $source)
+		{
+			if (!in_array($source['VersionId'], $calculatedVersionIds))
+				$pending[] = $source;
+		}
+		return $pending;
 	}
 
 	/** Devuelve cuántos valores cambiaron. */

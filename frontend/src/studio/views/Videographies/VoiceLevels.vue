@@ -2,7 +2,7 @@
 	<div>
 		<invoker ref="invoker"></invoker>
 		<fields-popup ref="popup" :fields="fields" @accept="save"></fields-popup>
-		<mp-grid :items="rows" :columns="columns" :actions="actions" :rowClick="onRowClick" :pageSize="null" emptyMessage="No hay niveles." />
+		<mp-grid :items="rows" :columns="columns" :actions="actions" :rowClick="onRowClick" :pageSize="null" emptyMessage="No hay etiquetas." />
 	</div>
 </template>
 

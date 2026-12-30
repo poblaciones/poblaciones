@@ -2,7 +2,7 @@
 	<div class="ct-wrap ct-section ct-article">
 		<h1>Contacto</h1>
 		<p v-if="isSent" class="ct-body" role="status">El mensaje fue enviado. La respuesta llegará al correo indicado.</p>
-		<DataLoading v-else-if="isLoading" />
+		<DataLoading v-else-if="isLoading" fills-page />
 		<p v-else-if="!isAvailable" class="ct-body">El formulario de contacto no está disponible en este momento.</p>
 		<form v-else class="ct-form" @submit.prevent="send">
 			<label>Nombre

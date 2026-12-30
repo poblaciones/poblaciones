@@ -7,7 +7,7 @@
 			</div>
 		</div>
 		<div class="ct-wrap ct-section">
-			<DataLoading v-if="isLoading && videos.length === 0" />
+			<DataLoading v-if="isLoading && videos.length === 0" fills-page />
 			<p v-if="isEmpty" class="ct-message">Todavía no hay videos aquí.</p>
 			<div class="ct-grid">
 				<VideoCard v-for="video in videos" :key="video.Id" :video="video" />

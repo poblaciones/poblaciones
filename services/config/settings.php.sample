@@ -37,6 +37,8 @@ Context::Settings()->Servers()->RegisterServers("http://mapa.institucional.org",
 // **** Contenidos del sitio (/content y /studio)
 // Se habilita en el servidor principal y en el transaccional.
 // App::Settings()->Content()->Enabled = true;
+// El sitio queda habilitado, pero solo lo ven los usuarios con permisos globales (más que un usuario estándar).
+// App::Settings()->Content()->OnlyForAdministrators = true;
 // App::Settings()->Content()->BasePath = '/content';
 // Videos, carátulas e imágenes están en storage/content. El servidor web puede publicar esa carpeta en MediaUrl.
 // App::Settings()->Content()->MediaUrl = '/media';

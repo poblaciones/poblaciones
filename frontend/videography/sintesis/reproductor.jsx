@@ -175,6 +175,50 @@ const BarraDeEscenas = ({escenas, cuadro, irA, enMarcha, reproducir}) => {
   );
 };
 
+const MILISEGUNDOS_SIN_USO = 3000;
+
+/** Los controles aparecen al usarlos y, si no se los sigue usando, se ocultan solos. */
+const useControlesDespiertos = () => {
+  const [despiertos, setDespiertos] = useState(false);
+  const espera = useRef(0);
+  const despertar = useCallback((seQuedan) => {
+    clearTimeout(espera.current);
+    setDespiertos(true);
+    if (!seQuedan) {
+      espera.current = setTimeout(() => setDespiertos(false), MILISEGUNDOS_SIN_USO);
+    }
+  }, []);
+  const dormir = useCallback(() => {
+    clearTimeout(espera.current);
+    setDespiertos(false);
+  }, []);
+  useEffect(() => () => clearTimeout(espera.current), []);
+  return {despiertos, despertar, dormir};
+};
+
+const gestosDeControles = ({despiertos, despertar, dormir}) => {
+  const alMover = (evento) => {
+    if (evento.pointerType === 'mouse') {
+      // Con el puntero detenido sobre un control, no se ocultan.
+      despertar(evento.target.closest('button, .sintesis-barra') !== null);
+    } else if (despiertos) {
+      despertar(false);
+    }
+  };
+  const alSoltar = (evento) => {
+    if (evento.pointerType !== 'mouse' && evento.target.closest('button') !== null) {
+      despertar(false);
+    }
+  };
+  // Al levantar el dedo también se informa una salida, que no tiene que ocultarlos.
+  const alSalir = (evento) => {
+    if (evento.pointerType === 'mouse') {
+      dormir();
+    }
+  };
+  return {onPointerMove: alMover, onPointerUp: alSoltar, onPointerLeave: alSalir};
+};
+
 const Reproductor = ({guion, opciones}) => {
   const escenas = useMemo(() => tiemposDe(guion, FPS), [guion]);
   const total = totalDe(escenas);
@@ -213,6 +257,25 @@ const Reproductor = ({guion, opciones}) => {
       setEnMarcha(!enMarcha);
     }
   };
+  const controles = useControlesDespiertos();
+  const esToque = useRef(false);
+  const recordarPuntero = (evento) => {
+    esToque.current = evento.pointerType !== 'mouse';
+  };
+  const pulsarLaEscena = () => {
+    const porToque = esToque.current && opciones.controles !== false;
+    if (porToque) {
+      controles.despertar(false);
+    }
+    // Con el dedo, el primer toque solo muestra los controles.
+    if (!porToque || controles.despiertos) {
+      if (opciones.alPulsarLaEscena !== undefined) {
+        opciones.alPulsarLaEscena();
+      } else if (!porToque) {
+        alternar();
+      }
+    }
+  };
   const alternarSonido = () => {
     setConSonido(!conSonido);
     if (opciones.alCambiarElSonido !== undefined) {
@@ -233,9 +296,12 @@ const Reproductor = ({guion, opciones}) => {
   if (!enMarcha) {
     clase = 'sintesis en-pausa';
   }
+  if (controles.despiertos) {
+    clase += ' con-controles';
+  }
   return (
-    <div class={clase} role="group" aria-label={`Síntesis: ${guion.volanta}, ${guion.titulo.join(' ')}`}>
-      <div class="sintesis-marco" ref={marco} onClick={alternar}>
+    <div class={clase} role="group" aria-label={`Síntesis: ${guion.volanta}, ${guion.titulo.join(' ')}`} {...gestosDeControles(controles)}>
+      <div class="sintesis-marco" ref={marco} onPointerDown={recordarPuntero} onClick={pulsarLaEscena}>
         <div class="sintesis-lamina" style={{width: ANCHO, height: ALTO, transform: `scale(${escala})`}}>
           <ConVideo cuadro={cuadro} configuracion={{fps: FPS, width: ANCHO, height: ALTO, durationInFrames: total}}>
             <Sintesis guion={guion} escenas={escenas} conSubtitulos={opciones.subtitulos !== false} />
@@ -243,20 +309,25 @@ const Reproductor = ({guion, opciones}) => {
         </div>
       </div>
       {opciones.controles !== false && (
-        <div class="sintesis-controles">
-          <BarraDeEscenas escenas={escenas} cuadro={cuadro} irA={irA} enMarcha={enMarcha} reproducir={() => setEnMarcha(true)} />
-          <div class="sintesis-botones">
+        <>
+          <div class="sintesis-accion">
             <Boton {...accion} alPulsar={alternar} />
-            <Boton {...sonido} alPulsar={alternarSonido} />
           </div>
-        </div>
+          <div class="sintesis-controles">
+            <BarraDeEscenas escenas={escenas} cuadro={cuadro} irA={irA} enMarcha={enMarcha} reproducir={() => setEnMarcha(true)} />
+            <div class="sintesis-botones">
+              <Boton {...sonido} alPulsar={alternarSonido} />
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
 };
 
 /**
- * montar(elemento, guion, {musica, locucion, comenzar, sonido, controles, subtitulos, alMontar, alCambiarDeEscena, alCambiarElSonido, alTerminar})
+ * montar(elemento, guion, {musica, locucion, comenzar, sonido, controles, subtitulos, alMontar, alCambiarDeEscena, alCambiarElSonido, alTerminar,
+ * alPulsarLaEscena}). Con «alPulsarLaEscena», el clic sobre la imagen la llama en lugar de pausar.
  * Reproduce el guion dentro del elemento. Volver a llamarla con otro guion reemplaza al anterior.
  * Con «locucion» (la que devuelve cargarLocucion o componerLocucion), los tiempos de cada escena son los de la voz.
  */

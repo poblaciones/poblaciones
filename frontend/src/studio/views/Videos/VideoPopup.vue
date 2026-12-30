@@ -30,7 +30,8 @@
 					</md-tab>
 
 					<md-tab id="video-tab-file" md-label="Archivo">
-						<video-file-section ref="fileSection" :video="video" :types="types"></video-file-section>
+						<video-file-section ref="fileSection" :video="video" :types="types"
+																@orientation-changed="isVertical = $event"></video-file-section>
 						<mp-simple-text label="Video en YouTube" v-model="video.YoutubeId"
 														helper="Identificador o dirección completa del video ya subido" />
 					</md-tab>
@@ -54,8 +55,9 @@
 						<source-picker ref="sourcePicker"></source-picker>
 					</md-tab>
 
-					<md-tab id="video-tab-chapters" md-label="Capítulos">
-						<chapter-editor ref="chapterEditor" :durationSeconds="durationSeconds"></chapter-editor>
+					<!-- Un reel no lleva capítulos. -->
+					<md-tab v-if="!isVertical" id="video-tab-chapters" md-label="Capítulos">
+						<chapter-editor ref="chapterEditor" :chapters="video.Chapters" :durationSeconds="durationSeconds"></chapter-editor>
 					</md-tab>
 				</md-tabs>
 			</md-dialog-content>
@@ -99,13 +101,12 @@ export default {
 			activateEdit: false,
 			video: null,
 			editionNumber: 0,
+			// Sigue al archivo elegido, antes de guardarlo.
+			isVertical: false,
 			activeTab: 'video-tab-general'
 		};
 	},
 	computed: {
-		isVertical() {
-			return Number(this.video.IsVertical) === 1;
-		},
 		durationSeconds() {
 			return Number(this.video.DurationSeconds || 0);
 		},
@@ -121,12 +122,12 @@ export default {
 				this.video.YoutubeId = '';
 			}
 			this.editionNumber++;
+			this.isVertical = Number(video.IsVertical) === 1;
 			this.activeTab = 'video-tab-general';
 			this.activateEdit = true;
 			this.$nextTick(function () {
 				loc.$nextTick(function () {
 					loc.$refs.sourcePicker.load(loc.video.Sources);
-					loc.$refs.chapterEditor.load(loc.video.Chapters);
 				});
 			});
 		},
@@ -139,7 +140,11 @@ export default {
 		collect() {
 			const data = f.clone(this.video);
 			data.Sources = this.$refs.sourcePicker.selected();
-			data.Chapters = this.$refs.chapterEditor.validChapters();
+			if (this.isVertical) {
+				data.Chapters = [];
+			} else {
+				data.Chapters = this.$refs.chapterEditor.validChapters();
+			}
 			return data;
 		},
 		validate() {
@@ -148,7 +153,7 @@ export default {
 				alert('Debe indicar un valor para \'Título\'.');
 				return false;
 			}
-			if (this.$refs.chapterEditor.hasIncompleteRows()) {
+			if (!this.isVertical && this.$refs.chapterEditor.hasIncompleteRows()) {
 				this.activeTab = 'video-tab-chapters';
 				alert('Hay capítulos sin título o con un tiempo que no se entiende.');
 				return false;

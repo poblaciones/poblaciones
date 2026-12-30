@@ -4,6 +4,8 @@ import session from '@/common/framework/session';
 export default {
 	// Con la firma en la dirección, la respuesta se guarda en caché hasta la próxima edición.
 	signature: 0,
+	// El sitio solo lo ven quienes lo administran: todos los pedidos van con la sesión.
+	isRestricted: false,
 
 	getConfiguration() {
 		return this.get('/services/content/GetConfiguration', {});
@@ -52,6 +54,13 @@ export default {
 	},
 	getPlaceVideographies(placeId) {
 		return this.get('/services/content/GetPlaceVideographies', { id: placeId });
+	},
+	getCoverImages(hashes) {
+		return this.get('/services/content/GetCoverImages', { items: '[' + hashes.join(',') + ']', w: this.signature });
+	},
+	/** Los datos para dibujar una carátula en el navegador. */
+	getVideographyDrawing(placeId, topic) {
+		return this.get('/services/content/GetVideographyCovers', { items: placeId + ':' + topic, draw: 1 });
 	},
 	getVideographyScript(placeId, topic, hash) {
 		const params = { id: placeId, topic: topic, w: this.signature };
@@ -176,7 +185,13 @@ export default {
 		navigator.sendBeacon(window.host + '/services/content/RegisterUse', useBody(videoId, event, fraction));
 	},
 	get(service, params) {
-		return axios.get(window.host + service, { params: params }).then(function (response) {
+		const url = window.host + service;
+		let options = { params: params };
+		if (this.isRestricted) {
+			// No se llama a ReceiveSession: una respuesta en caché repondría una sesión anterior.
+			options = session.AddSession(url, options);
+		}
+		return axios.get(url, options).then(function (response) {
 			session.ReceiveErrorHeader(response);
 			return response.data;
 		});

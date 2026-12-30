@@ -1,11 +1,11 @@
 <template>
 	<article class="ct-card" :class="{ 'ct-compact': compact }">
-		<div class="ct-frame ct-work-frame" :style="frameStyle">
+		<div class="ct-frame" :style="frameStyle">
 			<img v-if="imageAddress" :src="imageAddress" alt="" loading="lazy">
+			<span v-if="wasSeen" class="ct-seen">✓ Visto</span>
 		</div>
-		<router-link class="ct-card-title" :to="path">{{ work.Caption }}</router-link>
-		<small>{{ detail }}</small>
-		<small v-if="wasSeen" class="ct-seen">✓ Visto</small>
+		<router-link class="ct-card-title" :to="path" :title="work.Caption">{{ work.Caption }}</router-link>
+		<small :title="detail">{{ detail }}</small>
 	</article>
 </template>
 

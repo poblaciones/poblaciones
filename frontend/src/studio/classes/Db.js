@@ -287,6 +287,10 @@ Db.prototype.ClearSlideDay = function (date) {
 	return post('ClearSlideDay', { date: date }, 'sortear el día');
 };
 
+Db.prototype.GetPlaceCalculationStatus = function () {
+	return get('GetPlaceCalculationStatus', {}, 'buscar lo desactualizado');
+};
+
 Db.prototype.GetVideographyOverview = function () {
 	return get('GetVideographyOverview', {}, 'obtener el estado de las videografías');
 };
@@ -351,8 +355,28 @@ Db.prototype.PreviewVideography = function (args) {
 	return get('PreviewVideography', args, 'componer la videografía');
 };
 
+Db.prototype.GetVideographyDiagnosis = function (args) {
+	return get('GetVideographyDiagnosis', args, 'revisar la voz de la videografía');
+};
+
 Db.prototype.RedoVideography = function (args) {
 	return post('RedoVideography', args, 'rehacer la videografía');
+};
+
+Db.prototype.CompleteVideographies = function (after) {
+	return post('CompleteVideographies', { after: after }, 'actualizar las videografías');
+};
+
+Db.prototype.GetPendingVideographyCovers = function (after) {
+	return get('GetPendingVideographyCovers', { after: after }, 'buscar las carátulas pendientes');
+};
+
+Db.prototype.StoreVideographyCover = function (id, hash, image) {
+	return post('StoreVideographyCover', { id: id, hash: hash, image: image }, 'guardar la carátula');
+};
+
+Db.prototype.ClearVideographyCovers = function () {
+	return post('ClearVideographyCovers', {}, 'descartar las carátulas');
 };
 
 Db.prototype.RecalculateVideographies = function (report, apply) {

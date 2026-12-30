@@ -1,6 +1,7 @@
 <?php
 
 use helena\classes\App;
+use helena\services\content\calculation\CalculationStatus;
 use helena\services\content\calculation\PlaceCalculation;
 use helena\services\studio as services;
 use minga\framework\Params;
@@ -132,6 +133,12 @@ App::Get('/services/studio/CheckPlace', function () {
 		return $app;
 	$controller = new services\StudioPlaceCheckService();
 	return App::Json($controller->CheckPlace(Params::GetIntMandatory('id')));
+});
+
+App::Get('/services/studio/GetPlaceCalculationStatus', function () {
+	if ($app = CheckStudioAccess())
+		return $app;
+	return App::Json((new CalculationStatus())->Get());
 });
 
 App::GetOrPost('/services/studio/StartPlaceCalculation', function () {

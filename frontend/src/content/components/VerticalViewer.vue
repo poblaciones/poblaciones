@@ -16,7 +16,7 @@
 		<div class="ct-viewer-side">
 			<div class="ct-viewer-moves">
 				<button type="button" class="ct-arrow" aria-label="Anterior" :disabled="isFirst" @click="move(-1)">▲</button>
-				<button type="button" class="ct-arrow" aria-label="Siguiente" :disabled="isLast" @click="move(1)">▼</button>
+				<button type="button" class="ct-arrow ct-arrow-down" aria-label="Siguiente" :disabled="isLast" @click="move(1)">▼</button>
 			</div>
 			<button v-if="next" type="button" class="ct-viewer-next" :aria-label="'Siguiente: ' + captionOf(next)" @click="move(1)">
 				<VideographyCover v-if="next.Kind === 'videography'" :key="next.Key" :videography="next.Data" />
@@ -123,9 +123,14 @@ export default {
 			}
 		},
 		startSwipe(event) {
+			// Arrastrar la línea de tiempo no es un deslizamiento entre videos.
+			this.isSeeking = event.target.closest('.sintesis-barra, .ct-player-timeline') !== null;
 			this.swipeStart = { x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY };
 		},
 		endSwipe(event) {
+			if (this.isSeeking) {
+				return;
+			}
 			const horizontal = event.changedTouches[0].clientX - this.swipeStart.x;
 			const vertical = event.changedTouches[0].clientY - this.swipeStart.y;
 			if (Math.abs(horizontal) > Math.abs(vertical)) {

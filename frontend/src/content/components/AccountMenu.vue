@@ -68,7 +68,7 @@ export default {
 <style>
 	/* El menú se monta en body, fuera de .ct-site, y el sitio no carga la tipografía base del mapa. */
 	.tooltipInPopup .mp-menu {
-		font-family: Mulish, 'Segoe UI', sans-serif;
+		font-family: Figtree, 'Segoe UI', sans-serif;
 		color: #333333;
 	}
 

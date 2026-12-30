@@ -17,7 +17,7 @@
 					<p class="ct-actions"><a class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a></p>
 				</div>
 				<div v-if="hasReel" class="ct-work-reel">
-					<VideoCard :video="work.Video" cover-only />
+					<VideoCard :video="work.Video" cover-only plays-in-place />
 				</div>
 				<div v-else-if="work.Video" class="ct-work-video">
 					<VideoCard :video="work.Video" />
@@ -54,11 +54,18 @@
 							</select>
 						</label>
 						<div v-if="places.length > 0" class="ct-filters">
-							<button v-for="(place, position) in places" :key="place.Id" type="button" class="ct-chip"
-								:aria-label="'Quitar el filtro ' + place.Caption" @click="removeFilter(position)">
-								{{ place.Caption }} <i aria-hidden="true">×</i>
-							</button>
-							<router-link :to="'/lugar/' + places[places.length - 1].Id" target="_blank">Ver síntesis</router-link>
+							<span v-for="(place, position) in places" :key="place.Id" class="ct-chip">
+								<router-link class="ct-chip-link" :to="'/lugar/' + place.Id" target="_blank"
+									:title="'Ver la síntesis de ' + place.Caption + ' en una pestaña nueva'">
+									{{ place.Caption }}
+									<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor"
+										stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+										<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" />
+									</svg>
+								</router-link>
+								<button type="button" class="ct-chip-remove" :aria-label="'Quitar el filtro ' + place.Caption"
+									@click="removeFilter(position)">×</button>
+							</span>
 						</div>
 						<template v-if="indicator.Table">
 							<div class="ct-summaries">
@@ -108,7 +115,7 @@
 			<Suggestions page="work" :id="work.Id" />
 		</div>
 	</div>
-	<DataLoading v-else />
+	<DataLoading v-else fills-page />
 </template>
 
 <script>

@@ -71,7 +71,7 @@ class VoiceLibrary
 		{
 			$position = mb_strpos(mb_strtolower($line['texto']), mb_strtolower($segment), $position) + mb_strlen($segment);
 			$closes = $index === $last;
-			$key = mb_strtolower($segment) . '|' . intval($closes);
+			$key = self::Key($segment, $closes);
 			$sign = '';
 			if (!$closes)
 				$sign = trim(mb_substr($line['texto'], $position, 1));
@@ -83,6 +83,52 @@ class VoiceLibrary
 			$pieces[$key]['signos'][$sign]++;
 			$pieces[$key]['temas'][$topic] = true;
 		}
+	}
+
+	/** La misma clave que arma el reproductor: el texto en minúsculas y si cierra la oración. */
+	private static function Key(string $segment, bool $closes) : string
+	{
+		return mb_strtolower($segment) . '|' . intval($closes);
+	}
+
+	/** Cada oración del guion con lo que hay grabado de sus tramos, en el índice y en disco. */
+	public function Diagnose(array $script) : array
+	{
+		$index = $this->ReadIndex();
+		$lines = [];
+		foreach ($script['lineas'] as $line)
+		{
+			$pieces = [];
+			$last = count($line['tramos']) - 1;
+			foreach ($line['tramos'] as $position => $segment)
+				$pieces[] = $this->DiagnosePiece($index, self::Key($segment, $position === $last), $segment);
+			$lines[] = ['Scene' => $line['escena'], 'Text' => $line['texto'], 'Pieces' => $pieces];
+		}
+		return $lines;
+	}
+
+	private function ReadIndex() : array
+	{
+		$path = $this->storage->FullPath(self::FOLDER . '/' . self::INDEX);
+		if (!is_file($path))
+			return [];
+		return json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	private function DiagnosePiece(array $index, string $key, string $segment) : array
+	{
+		$piece = ['Key' => $key, 'Text' => $segment, 'Entry' => null, 'Bytes' => null, 'Modified' => null];
+		if (isset($index[$key]))
+		{
+			$piece['Entry'] = $index[$key];
+			$file = $this->storage->FullPath(self::FOLDER . '/' . $index[$key]['archivo']);
+			if (is_file($file))
+			{
+				$piece['Bytes'] = filesize($file);
+				$piece['Modified'] = date('Y-m-d H:i', filemtime($file));
+			}
+		}
+		return $piece;
 	}
 
 	/** Recibe un mp3 o el índice. El índice se sube al final, y solo puede nombrar piezas presentes. */

@@ -32,18 +32,20 @@
 		<section v-if="multiEdition.length > 0" class="ct-wrap ct-section">
 			<h2>Series con más de una edición</h2>
 			<div class="ct-series-panel">
-				<div v-for="series in multiEdition" :key="series.id" class="ct-series">
-					<router-link :to="series.path">{{ series.caption }}</router-link>
-					<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-						<path d="M0 5H100" stroke="#cbd8dd" vector-effect="non-scaling-stroke"></path>
-						<path :d="series.dots" :stroke="series.color" stroke-width="13" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
-					</svg>
-					<small>{{ series.years }}</small>
-				</div>
+				<ShowMore v-slot="{ visible }" :items="multiEdition" :initial="20">
+					<div v-for="series in visible" :key="series.id" class="ct-series">
+						<router-link :to="series.path">{{ series.caption }}</router-link>
+						<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+							<path d="M0 5H100" stroke="#cbd8dd" vector-effect="non-scaling-stroke"></path>
+							<path :d="series.dots" :stroke="series.color" stroke-width="13" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+						</svg>
+						<small>{{ series.years }}</small>
+					</div>
+				</ShowMore>
 			</div>
 		</section>
 	</div>
-	<DataLoading v-else />
+	<DataLoading v-else fills-page />
 </template>
 
 <script>
@@ -53,10 +55,11 @@ import { paletteOf } from '../classes/palette';
 import { seriesByYear, axisOf } from '../classes/timeline';
 import WorkCard from '../components/WorkCard.vue';
 import DataLoading from '../components/DataLoading.vue';
+import ShowMore from '../components/ShowMore.vue';
 
 export default {
 	name: 'TimelinePage',
-	components: { DataLoading, WorkCard },
+	components: { DataLoading, ShowMore, WorkCard },
 	mixins: [pageTitle],
 	data() {
 		return { timeline: null, year: null, against: null, title: 'Línea de tiempo' };

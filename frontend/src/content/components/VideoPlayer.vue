@@ -1,7 +1,10 @@
 <template>
-	<div class="ct-scene" :class="{ 'ct-vertical': isVertical }">
-		<video ref="video" :poster="posterAddress" controls playsinline preload="metadata" :loop="isVertical"
-			@playing="onPlaying" @timeupdate="onTimeUpdate" @volumechange="onVolumeChange" @error="useFallbackSource"></video>
+	<div ref="scene" class="ct-scene" :class="{ 'ct-vertical': isVertical }">
+		<video ref="video" :poster="posterAddress" :controls="!hasTimelineChapters" playsinline preload="metadata"
+			:loop="isVertical" @playing="onPlaying" @timeupdate="onTimeUpdate" @volumechange="onVolumeChange"
+			@error="useFallbackSource"></video>
+		<ChapterControls v-if="hasTimelineChapters" :media="elements.video" :stage="elements.scene" :chapters="chapters"
+			@play="play" />
 	</div>
 </template>
 
@@ -10,14 +13,22 @@ import site from '../classes/site';
 import Api from '../classes/Api';
 import { createUsageTracker } from '../classes/usage';
 import { markSeen, isSoundMuted, saveSoundPreference } from '../classes/seen';
+import ChapterControls from './ChapterControls.vue';
 
 export default {
 	name: 'VideoPlayer',
+	components: { ChapterControls },
 	props: {
 		video: { type: Object, required: true },
 		autoplay: { type: Boolean, default: false }
 	},
+	data() {
+		return { chapters: this.video.Chapters || [], elements: null };
+	},
 	computed: {
+		hasTimelineChapters() {
+			return !this.isVertical && this.elements !== null && this.chapters.length > 0;
+		},
 		isVertical() {
 			return Number(this.video.IsVertical) === 1;
 		},
@@ -25,7 +36,16 @@ export default {
 			return site.media.url(this.video.Cover, this.video.CoverVersion);
 		}
 	},
+	created() {
+		// Los listados no traen los capítulos: se piden al reproducir desde una miniatura.
+		if (this.video.Chapters === undefined && !this.isVertical) {
+			Api.getVideo(this.video.Slug).then((video) => {
+				this.chapters = video.Chapters;
+			});
+		}
+	},
 	mounted() {
+		this.elements = { video: this.$refs.video, scene: this.$refs.scene };
 		this.tracker = createUsageTracker(this.video.Id,
 			(id, event, fraction) => {
 				if (event === 'half') {

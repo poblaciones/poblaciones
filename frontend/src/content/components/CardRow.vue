@@ -35,25 +35,29 @@ export default {
 		if (this.collection.isRecent) {
 			Api.getRecent().then((works) => {
 				this.works = works;
-				this.$nextTick(this.measure);
-			});
+				this.$nextTick(this.watchRailSize);
+			}).finally(() => this.$emit('loaded'));
 		} else {
 			Api.getVideos(this.collection.filters, 0).then((result) => {
 				this.videos = result.Videos;
-				this.$nextTick(this.measure);
-			});
+				this.$nextTick(this.watchRailSize);
+			}).finally(() => this.$emit('loaded'));
 		}
 	},
-	mounted() {
-		window.addEventListener('resize', this.measure);
-	},
-	activated() {
-		this.measure();
-	},
 	beforeDestroy() {
-		window.removeEventListener('resize', this.measure);
+		if (this.sizeObserver) {
+			this.sizeObserver.disconnect();
+		}
 	},
 	methods: {
+		// La fila puede llenarse mientras está oculta: se mide de nuevo cada vez que cambia su tamaño.
+		watchRailSize() {
+			const rail = this.$refs.rail;
+			if (rail) {
+				this.sizeObserver = new ResizeObserver(this.measure);
+				this.sizeObserver.observe(rail);
+			}
+		},
 		measure() {
 			const rail = this.$refs.rail;
 			if (rail) {

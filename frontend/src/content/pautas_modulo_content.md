@@ -15,6 +15,10 @@ Sitio público en `/content`: inicio, videos, novedades, páginas de texto, fich
 
 **El sitio tiene que servir para otro país.** Ningún nombre de país, nivel, relevamiento ni año se escribe en el código: sale de la base o de `settings`. Lo controlan `tests/generality.test.mjs` y `GeneralityTest.php`.
 
+### Sitio restringido
+
+Con `ContentSettings::OnlyForAdministrators`, solo quien tiene permisos globales ve el sitio. El control está en los servicios (`ContentAccess`), no en la página: la plantilla informa el modo (`content-restricted`), los pedidos van con la sesión y sin firma de caché, y no hay RSS, mapa del sitio ni indexación. Los archivos de `MediaUrl` no se restringen.
+
 ## 3. Arquitectura
 
 - `main.js` no usa `CommonBootstrap`: las librerías de administración (Vue Material y otras) superan el peso admitido para la primera carga. No importar componentes de `common` que las requieran.
@@ -39,6 +43,7 @@ Los pedidos públicos llevan `w=<firma>` y se guardan en caché. La firma llega 
 - Su dirección y su tarjeta llevan a la página del largo con `?corto=<slug>`, que lo abre superpuesto. El ícono junto al título abre el primer reel del largo.
 - Los archivos están en `services/storage/content`; `classes/media.js` arma sus direcciones, incluidas las copias en otros servidores.
 - `classes/usage.js` cuenta cada suceso una sola vez por reproducción.
+- Un video horizontal con capítulos usa controles propios (`ChapterControls.vue`), que los muestran en la línea de tiempo.
 
 ## 5. Lugares
 

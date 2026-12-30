@@ -8,12 +8,10 @@ use helena\db\content\VideographyScriptModel;
 class Regeneration
 {
 	public const BATCH = 40;
-	private const UNCHANGED = 'iguales';
+	public const UNCHANGED = 'iguales';
 	private const FIGURES = 'cifras';
 	private const CONTENT = 'contenido';
 	private const REMOVED = 'retiradas';
-	/** Proporción de cambios en un tema a partir de la cual hace falta que un administrador confirme. */
-	private const CONFIRMATION_THRESHOLD = 0.2;
 	private const IGNORED_IN_COMPARISON = ['definiciones' => true, 'formato' => true, 'elecciones' => true, 'vuelta' => true,
 		'huella' => true];
 
@@ -58,6 +56,8 @@ class Regeneration
 			$this->model->Delete(intval($row['vsc_id']));
 		elseif ($apply && $result !== self::UNCHANGED)
 			$this->store->Save(intval($row['vsc_place_id']), intval($row['vsc_videography_topic_id']), $current);
+		elseif ($apply)
+			$this->store->MarkCurrent(intval($row['vsc_id']));
 		return $result;
 	}
 
@@ -73,16 +73,5 @@ class Regeneration
 		if ($stored['elecciones'] == $current['elecciones'])
 			return self::FIGURES;
 		return self::CONTENT;
-	}
-
-	public static function NeedsConfirmation(array $report) : bool
-	{
-		foreach ($report['topics'] as $counts)
-		{
-			$total = array_sum($counts);
-			if ($total > 0 && ($total - $counts[self::UNCHANGED]) / $total > self::CONFIRMATION_THRESHOLD)
-				return true;
-		}
-		return false;
 	}
 }

@@ -61,6 +61,24 @@ class PlaceCalculationModel
 		return $result;
 	}
 
+	public function RegisteredPlaces() : array
+	{
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAll("SELECT cpc_clipping_region_item_id AS ItemId, cpc_place_level_id AS LevelId,
+				cpc_caption AS Caption FROM content_place");
+		Profiling::EndTimer();
+		return $result;
+	}
+
+	public function CalculatedVersionIds() : array
+	{
+		Profiling::BeginTimer();
+		$result = App::Db()->fetchAllColumn("SELECT cca_metric_version_id FROM content_calculation
+			WHERE cca_kind = 'values' AND cca_status = 'V'");
+		Profiling::EndTimer();
+		return $result;
+	}
+
 	public function SavePlace(int $itemId, int $levelId, string $caption, string $searchText) : void
 	{
 		Profiling::BeginTimer();

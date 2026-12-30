@@ -5,6 +5,7 @@ namespace helena\services\studio;
 use helena\classes\App;
 use helena\services\common\BaseService;
 use helena\services\content\calculation\PendingCalculations;
+use helena\services\content\ContentInvalidation;
 use minga\framework\PublicException;
 use minga\framework\Profiling;
 
@@ -210,6 +211,7 @@ class StudioPlaceLevelService extends BaseService
 				WHERE ced_id = ?", array_merge($values, [intval($edition['Id'])]));
 		}
 		ContentHistory::MarkContentChanged();
+		ContentInvalidation::ExpireVideographies();
 		$result = self::OK;
 		Profiling::EndTimer();
 		return $result;

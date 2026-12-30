@@ -64,11 +64,15 @@ class ContentConfigurationService extends BaseService
 	{
 		Profiling::BeginTimer();
 		$versions = App::Db()->fetchAllColumn("SELECT ver_value FROM version
-			WHERE ver_name IN ('CONTENT_EDIT', 'CONTENT_PLACES', 'CONTENT_SLIDES', 'CONTENT_VIDEOGRAPHIES') ORDER BY ver_name");
-		$signature = 0;
-		foreach ($versions as $version)
-			$signature = $signature * 1000000 + intval($version);
+			WHERE ver_name IN ('CONTENT_EDIT', 'CONTENT_PLACES', 'CONTENT_SLIDES', 'CONTENT_VIDEOGRAPHIES')");
+		$signature = self::SignatureOf($versions);
 		Profiling::EndTimer();
-		return (int) $signature;
+		return $signature;
+	}
+
+	/** La suma no desborda y, como las versiones solo crecen, no repite un valor anterior. */
+	public static function SignatureOf(array $versions) : int
+	{
+		return array_sum(array_map('intval', $versions));
 	}
 }

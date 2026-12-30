@@ -29,18 +29,6 @@
 				</div>
 
 				<div class="ct-watch-info">
-					<p v-for="paragraph in paragraphs" :key="paragraph" class="ct-paragraph">{{ paragraph }}</p>
-					<div v-if="sources.length > 0" class="ct-source">
-						<strong>Fuente</strong>
-						<p v-for="source in sources" :key="source.path">
-							<router-link :to="source.path">{{ source.caption }}</router-link>
-							<a v-if="source.mapUrl" :href="source.mapUrl" target="_blank" rel="noopener">Ver en el mapa</a>
-						</p>
-					</div>
-					<div v-if="credits.length > 0" class="ct-credits">
-						<p v-for="paragraph in credits" :key="paragraph" class="ct-paragraph">{{ paragraph }}</p>
-					</div>
-
 					<template v-if="video.Chapters.length > 0">
 						<h2>Capítulos</h2>
 						<ol class="ct-chapters">
@@ -51,6 +39,19 @@
 							</li>
 						</ol>
 					</template>
+					<component :is="descriptionWrapper" v-if="paragraphs.length > 0 || credits.length > 0" class="ct-description">
+						<p v-for="paragraph in paragraphs" :key="paragraph" class="ct-paragraph">{{ paragraph }}</p>
+						<div v-if="credits.length > 0" class="ct-credits">
+							<p v-for="paragraph in credits" :key="paragraph" class="ct-paragraph">{{ paragraph }}</p>
+						</div>
+					</component>
+					<div v-if="sources.length > 0" class="ct-source">
+						<strong>Fuente</strong>
+						<p v-for="source in sources" :key="source.path">
+							<router-link :to="source.path">{{ source.caption }}</router-link>
+							<a v-if="source.mapUrl" :href="source.mapUrl" target="_blank" rel="noopener">Ver en el mapa</a>
+						</p>
+					</div>
 				</div>
 			</div>
 
@@ -83,10 +84,11 @@ import { viewer } from '../classes/viewer';
 import { collectionOfVideo } from '../classes/collections';
 import { chapterIndexAt, formatDate, formatDuration, paragraphsOf } from '../classes/formats';
 import VideoOverlay from './VideoOverlay.vue';
+import ExpandableText from './ExpandableText.vue';
 
 export default {
 	name: 'VideoDetail',
-	components: { Suggestions, VideoPlayer, VideoCard, WorkCard, PageCrumbs, VideoOverlay },
+	components: { Suggestions, VideoPlayer, VideoCard, WorkCard, PageCrumbs, VideoOverlay, ExpandableText },
 	props: {
 		video: { type: Object, required: true }
 	},
@@ -103,6 +105,13 @@ export default {
 		},
 		date() {
 			return formatDate(this.video.Date);
+		},
+		// En un reel la descripción queda al pie de la página: no hace falta plegarla.
+		descriptionWrapper() {
+			if (this.isVertical) {
+				return 'div';
+			}
+			return 'ExpandableText';
 		},
 		duration() {
 			return formatDuration(this.video.DurationSeconds);
@@ -155,12 +164,12 @@ export default {
 		closeShort() {
 			this.$router.replace({ query: {} });
 		},
-		// El nombre de la cartografía solo se omite en un reel con una sola: con varias, distingue los botones.
+		// El nombre de la cartografía solo hace falta para distinguir los botones cuando hay varias.
 		mapButtonCaption(source) {
-			if (this.isVertical && this.works.length === 1) {
-				return 'Abrir en el mapa';
+			if (this.works.length === 1) {
+				return 'Abrir datos en el mapa';
 			}
-			return 'Abrir en el mapa: ' + source.WorkCaption;
+			return 'Abrir datos en el mapa: ' + source.WorkCaption;
 		},
 		mapAddress(workId) {
 			return window.host + '/map/' + workId;

@@ -7,9 +7,8 @@
 </template>
 
 <script>
-import Api from '../classes/Api';
 import { markSeen, isSoundMuted, saveSoundPreference } from '../classes/seen';
-import { loadPlayer, musicAddress, voiceFolder, videographyKey } from '../classes/videography';
+import { loadVideography, musicAddress, videographyKey } from '../classes/videography';
 import { recordUsage } from '@/common/framework/usageEvents';
 import DataLoading from './DataLoading.vue';
 
@@ -32,36 +31,27 @@ export default {
 	},
 	mounted() {
 		this.reported = {};
-		Promise.all([loadPlayer(), Api.getVideographyScript(this.videography.PlaceId, this.videography.Topic, this.videography.Hash)])
-			.then(([player, response]) => {
-				if (response.Script === null) {
-					this.isLoading = false;
-					this.message = 'No hay datos suficientes para esta videografía.';
-					return null;
-				}
-				return this.loadVoice(player, response).then((narration) => {
-					this.player = player;
-					this.script = response.Script;
-					this.narration = narration;
-					this.play();
-				});
-			}).catch((error) => {
+		loadVideography(this.videography).then(({ player, script, narration }) => {
+			if (script === null) {
 				this.isLoading = false;
-				this.message = 'No fue posible cargar la videografía.';
-				throw error;
-			});
+				this.message = 'No hay datos suficientes para esta videografía.';
+			} else {
+				this.player = player;
+				this.script = script;
+				this.narration = narration;
+				this.play();
+			}
+		}).catch((error) => {
+			this.isLoading = false;
+			this.message = 'No fue posible cargar la videografía.';
+			throw error;
+		});
 	},
 	beforeDestroy() {
 		this.isClosed = true;
 		this.stop();
 	},
 	methods: {
-		loadVoice(player, response) {
-			if (!response.VoiceIndexVersion) {
-				return Promise.resolve(undefined);
-			}
-			return player.cargarLocucion(response.Script, voiceFolder(), response.VoiceIndexVersion);
-		},
 		stop() {
 			if (this.player) {
 				this.player.desmontar(this.$refs.stage);
@@ -77,7 +67,7 @@ export default {
 			this.report('play');
 			let sceneCount = 0;
 			const isSoundOn = !this.startsMuted && !isSoundMuted();
-			this.player.montar(this.$refs.stage, this.script, {
+			const options = {
 				musica: musicAddress(this.script.estilo.musica),
 				locucion: this.narration,
 				comenzar: true,
@@ -99,7 +89,11 @@ export default {
 						this.play();
 					}
 				}
-			});
+			};
+			if (this.$listeners['scene-click']) {
+				options.alPulsarLaEscena = () => this.$emit('scene-click');
+			}
+			this.player.montar(this.$refs.stage, this.script, options);
 		},
 		report(event) {
 			if (!this.reported[event]) {
