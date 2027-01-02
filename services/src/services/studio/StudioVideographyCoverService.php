@@ -12,6 +12,7 @@ use minga\framework\PublicException;
 class StudioVideographyCoverService extends BaseService
 {
 	private const COVERS_PER_STEP = 10;
+	private const ROWS_PER_LISTING_STEP = 50;
 
 	private VideographyScriptModel $model;
 	private CoverImages $images;
@@ -43,6 +44,29 @@ class StudioVideographyCoverService extends BaseService
 		}
 		$result = ['Covers' => $pending, 'AfterId' => $afterId, 'Processed' => count($rows),
 			'Done' => count($rows) < self::COVERS_PER_STEP, 'Total' => $this->model->CountCurrentCovers()];
+		Profiling::EndTimer();
+		return $result;
+	}
+
+	/** Un tramo de las videografías al día que ya tienen carátula, con su lugar, para poder revisarlas. */
+	public function GetStored(int $afterId) : array
+	{
+		Profiling::BeginTimer();
+		$rows = $this->model->CurrentCovers($afterId, self::ROWS_PER_LISTING_STEP);
+		$stored = [];
+		foreach ($rows as $row)
+		{
+			$afterId = intval($row['vsc_id']);
+			$image = $this->images->Find($row['vsc_hash']);
+			if ($image !== null)
+			{
+				$cover = json_decode($row['vsc_cover'], true, 512, JSON_THROW_ON_ERROR);
+				$stored[] = ['Id' => $afterId, 'PlaceId' => intval($row['ItemId']), 'Place' => $cover['lugar']['nombre'],
+					'Context' => $cover['lugar']['contexto'], 'Title' => $cover['volanta'],
+					'Image' => 'data:image/jpeg;base64,' . base64_encode($image)];
+			}
+		}
+		$result = ['Covers' => $stored, 'AfterId' => $afterId, 'Done' => count($rows) < self::ROWS_PER_LISTING_STEP];
 		Profiling::EndTimer();
 		return $result;
 	}

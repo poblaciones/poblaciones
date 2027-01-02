@@ -23,19 +23,24 @@
 					<CollapseButtonRight id="panRightButton" v-show="!Embedded.HideSummaryPanel && !Embedded.Readonly"
 															 :collapsed='toolbarStates.collapsed'
 															 @click="doToggle"
-															 v-if="clippingStarted"
+															 v-if="clippingStarted && !$isMobile()"
 															 tooltip="panel de estadísticas"
 															 class="rightButton exp-hiddable-block"
 															 :style="collapseButtonOffset" />
 					<div id="panRight" class="animatedFlyAway floatRightPanel" v-touch:swipe.right="panRightSwipeClose"
 							 :style="rightPanelOverflow">
+						<div v-if="$isMobile()" class="statisticsHeader">
+							<span><i class="fas fa-chart-bar" aria-hidden="true"></i> Estadísticas</span>
+							<mp-close-button title="Cerrar" class="statisticsClose" @click="doToggle" />
+						</div>
 						<SummaryPanel :metrics="metrics" id="panSummary" :config="config"
 													:clipping="clipping" :frame="frame" :user="user" ref="summaryPanel" :work="work"
 													:toolbarStates="toolbarStates"></SummaryPanel>
 					</div>
 					<SideToolbar ref="sideToolbar" @selectedItem="selectedItem" @deselectedItem="deselectedItem" @selectedGroup="selectedGroup" @placeSelected="placeSelected" :backgroundColor="workColor"
 											 :indicators="sideIndicators" :boundaries="sideBoundaries" :metrics="metrics"
-											 :clipping="clipping" :sidebarPosition="sidebarPosition" @update:sidebarPosition="changeSidebarPosition"></SideToolbar>
+											 :clipping="clipping" :sidebarPosition="sidebarPosition" @update:sidebarPosition="changeSidebarPosition"
+											 :offersStatistics="offersStatisticsButton" @statisticsToggle="doToggle"></SideToolbar>
 					<LeftPanel ref='leftPanel' />
 					<MapPanel />
 					<SuggestionsPanel ref="suggestionsPanel" v-if="!Embedded.Active"></SuggestionsPanel>
@@ -160,6 +165,8 @@
 			window.Use = {};
 			window.Embedded = this.LoadEmbeddedSettings();
 			window.ToggleFullscreen = this.toggleFullscreen;
+			// En un teléfono el panel de estadísticas cubre el mapa: el botón «atrás» lo cierra.
+			this.statisticsEscapeHandler = new EscapeCloseHandler(this.closeStatistics, { useHistory: true });
 		},
 		data() {
 			return {
@@ -279,6 +286,10 @@
 			},
 			clippingStarted() {
 				return this.clipping.Region.Summary && !this.clipping.Region.Summary.Empty;
+			},
+			// En un teléfono reemplaza a la flecha del borde derecho, demasiado chica para tocarla.
+			offersStatisticsButton() {
+				return !!this.$isMobile() && !!this.clippingStarted && !this.Embedded.HideSummaryPanel;
 			},
 			rightPanelOverflow() {
 				return (this.clippingStarted ? 'overflow-y: hidden;' : 'overflow-y: hidden; border: 0px');
@@ -603,6 +614,11 @@
 					function () { loc.setRightPanelCollapsed(wasCollapsed); },
 					function () { loc.setRightPanelCollapsed(!wasCollapsed); });
 			},
+			closeStatistics() {
+				if (!this.toolbarStates.collapsed) {
+					this.doToggle();
+				}
+			},
 			setRightPanelCollapsed(collapsed) {
 				this.toolbarStates.collapsed = collapsed;
 				window.SegMap.Session.UI.ToggleRightPanel(!collapsed);
@@ -683,6 +699,13 @@
 			'toolbarStates.collapsed'(value) {
 				var s = document.getElementById('panRight');
 
+				if (this.$isMobile()) {
+					if (value) {
+						this.statisticsEscapeHandler.Close();
+					} else {
+						this.statisticsEscapeHandler.Open();
+					}
+				}
 				if (this.flyRightTimeoutId) {
 					clearTimeout(this.flyRightTimeoutId);
 					this.flyRightTimeoutId = null;

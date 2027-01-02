@@ -256,6 +256,10 @@ valores. La ranura (`.detailSlot`) deja 12px debajo solo si se ve la fila de otr
 indicadores simples de un solo nivel, que no usan `metricVariables`, el ranking queda al
 final de la cabecera.
 
+En celulares el panel se abre con el botón «Estadísticas» de la barra izquierda (`data-testid="barra.estadisticas"`),
+que solo aparece si hay algo para mostrar. Ocupa toda la pantalla, lleva encabezado con cierre y también se cierra
+con el botón «atrás» del navegador. La flecha del borde derecho queda para el escritorio.
+
 ### De dónde salen los datos
 
 - **Catálogos del panel lateral**: `GetFabIndicators` / `GetFabBoundaries`
@@ -530,7 +534,7 @@ guardar, compartir y ayuda), recorren el historial de acciones del usuario. Leen
 `toolbarStates.history`, que publica `UndoHistory`. Cada uno se oculta mientras no haya nada para deshacer o
 rehacer; el tooltip dice qué se va a deshacer o rehacer («Deshacer: Quitar «Pobreza» (Ctrl+Z)»). Una acción
 nueva borra lo que se podía rehacer. El historial guarda hasta 50 acciones y no se persiste: se pierde al
-recargar.
+recargar. En celulares los botones no se muestran.
 
 **Qué es deshacible.** Todo cambio de estado que se serializa en la ruta (sección 6) y resulta de una
 decisión del usuario, más la baja de recientes:

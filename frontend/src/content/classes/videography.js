@@ -6,7 +6,7 @@ import { createCoverBatcher } from './coverBatcher';
 
 const BASE = '/static/videography/';
 // Se cambia al recompilar el reproductor, para que el navegador no use la versión anterior.
-const PLAYER_VERSION = 4;
+const PLAYER_VERSION = 5;
 const MUSIC = {
 	Motivator: 'motivator.mp3',
 	Nonstop: 'nonstop.mp3',

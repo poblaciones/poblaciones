@@ -15,8 +15,14 @@ abstract class Places
 
 	abstract public function Obtener(string $tipo, string $id): array;
 
-	/** Contorno («anillos»), «centro», «vecinos» y puntos de los establecimientos por conjunto. */
+	/** Contorno («anillos»), «centro» y «vecinos». */
 	abstract public function Geometria(string $tipo, string $id): array;
+
+	/** Solo el contorno: alcanza para dibujar las partes de un lugar. */
+	abstract public function Contorno(string $tipo, string $id): array;
+
+	/** Puntos de los establecimientos del lugar, por conjunto. */
+	abstract public function Puntos(string $tipo, string $id): array;
 
 	abstract public function Pais(): array;
 

@@ -422,7 +422,7 @@ class Visuals
 		foreach ($items as $item)
 		{
 			$clave = $datos['tipo'] . '_' . $item['id'];
-			$this->graficos['partes'][$clave] = $this->lugares->Geometria($datos['tipo'], $item['id'])['anillos'];
+			$this->graficos['partes'][$clave] = $this->lugares->Contorno($datos['tipo'], $item['id']);
 			$intensidad = ($item['valor'] - $minimo) / $recorrido;
 			if ($datos['indicador'] === null)
 				$intensidad = sqrt($intensidad);
@@ -525,7 +525,7 @@ class Visuals
 	private function Puntos(array $conteos): array
 	{
 		$capas = [];
-		$disponibles = $this->lugares->Geometria($this->tipo, (string) $this->lugar['id'])['puntos'];
+		$disponibles = $this->lugares->Puntos($this->tipo, (string) $this->lugar['id']);
 		$total = array_sum($conteos);
 		$radio = Strategies::Tramo($total, [[30, '13'], [120, '10'], [400, '7'], [INF, '4.5']]);
 		foreach (array_keys(array_filter($conteos)) as $posicion => $conjunto)

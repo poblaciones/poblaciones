@@ -36,3 +36,13 @@ export function formatDate(isoDate) {
 	const parts = isoDate.substring(0, 10).split('-');
 	return parts[2] + '/' + parts[1] + '/' + parts[0];
 }
+
+export function downloadBlob(blob, name) {
+	const address = URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.href = address;
+	link.download = name;
+	link.click();
+	// El navegador toma el contenido después del clic.
+	setTimeout(() => URL.revokeObjectURL(address), 60000);
+}

@@ -61,6 +61,7 @@ function VideographyCoverStudioRoute(string $name, callable $action)
 }
 
 VideographyCoverStudioRoute('GetPendingVideographyCovers', fn($service) => $service->GetPending(Params::GetInt('after', 0)));
+VideographyCoverStudioRoute('GetStoredVideographyCovers', fn($service) => $service->GetStored(Params::GetInt('after', 0)));
 VideographyCoverStudioRoute('ClearVideographyCovers', fn($service) => $service->Clear());
 
 App::$app->post('/services/studio/StoreVideographyCover', function () {

@@ -15,7 +15,7 @@
     </button>
 
     <!-- Panel expandido con opciones -->
-    <transition name="fade">
+    <transition name="basemap-panel">
       <div
         v-if="isExpanded" v-on-clickaway="closePanel"
         class="map-options-panel mp-surface"
@@ -528,11 +528,11 @@
 }
 
 /* Animaciones */
-.fade-enter-active, .fade-leave-active {
+.basemap-panel-enter-active, .basemap-panel-leave-active {
   transition: opacity 0.2s, transform 0.2s;
 }
 
-.fade-enter, .fade-leave-to {
+.basemap-panel-enter, .basemap-panel-leave-to {
   opacity: 0;
   transform: translateY(-5px);
 }
@@ -569,7 +569,13 @@
 		margin-bottom: 0px;
 	}
 
-  .fade-enter, .fade-leave-to {
+  /* Se desliza con la misma duración que los demás paneles y sin desvanecerse, para que se vea hacia dónde se va. */
+  .basemap-panel-enter-active, .basemap-panel-leave-active {
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .basemap-panel-enter, .basemap-panel-leave-to {
+    opacity: 1;
     transform: translateY(100%);
   }
 

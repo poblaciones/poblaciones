@@ -2,6 +2,7 @@
 
 namespace helena\services\content;
 
+use helena\classes\App;
 use helena\db\content\PublicWorkModel;
 use helena\services\common\BaseService;
 use minga\framework\Profiling;
@@ -9,6 +10,28 @@ use minga\framework\Profiling;
 class HomeService extends BaseService
 {
 	private const RECENT_COUNT = 16;
+	private const TOPIC_PAGE_SIZE = 24;
+
+	/** Cartografías indexadas de un tema, de las más nuevas a las más viejas, por tramos. */
+	public function GetTopicWorks(string $topicSlug, int $offset) : array
+	{
+		Profiling::BeginTimer();
+		$works = [];
+		$topic = App::Db()->fetchAssoc("SELECT lgr_id AS Id FROM metric_group WHERE lgr_slug = ?", [$topicSlug]);
+		if ($topic !== null)
+		{
+			// Se pide una de más para saber si quedan.
+			$rows = (new PublicWorkModel())->OfTopic(intval($topic['Id']), self::TOPIC_PAGE_SIZE + 1, max(0, $offset), true);
+			foreach (WorkCards::Build($rows) as $card)
+			{
+				$card['Type'] = 'work';
+				$works[] = $card;
+			}
+		}
+		$result = ['Works' => array_slice($works, 0, self::TOPIC_PAGE_SIZE), 'HasMore' => count($works) > self::TOPIC_PAGE_SIZE];
+		Profiling::EndTimer();
+		return $result;
+	}
 
 	/** Cartografías y delimitaciones publicadas últimamente, mezcladas por fecha. */
 	public function GetRecent() : array

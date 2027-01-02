@@ -53,6 +53,11 @@ export default {
 		loadPlaceVideographies(this.placeId).then((videographies) => {
 			this.videographies = videographies;
 			this.autoplay();
+		}).finally(() => {
+			// Si el pedido falla, el marcador se retira; el error sigue su curso.
+			if (this.videographies === null) {
+				this.videographies = [];
+			}
 		});
 	},
 	// Al salir de la ficha o abrir el visor se desmonta, para que no quede sonando.

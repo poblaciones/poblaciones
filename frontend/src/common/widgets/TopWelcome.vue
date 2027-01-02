@@ -82,4 +82,11 @@ export default {
 	align-items: center;
 	white-space: nowrap;
 }
+
+@media (max-width: 768px) {
+	.welcome-topbar {
+		gap: 4px;
+		padding: 0 8px;
+	}
+}
 </style>

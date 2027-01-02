@@ -18,7 +18,7 @@
 
 		<md-card>
 			<md-card-content>
-				<md-tabs>
+				<md-tabs v-scrollable-tabs>
 					<md-tab md-label="Resumen">
 						<div class="md-layout">
 							<div class="md-layout-item md-size-80" style="margin-top: -10px">

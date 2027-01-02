@@ -3,7 +3,10 @@
 		<h1>Contacto</h1>
 		<p v-if="isSent" class="ct-body" role="status">El mensaje fue enviado. La respuesta llegará al correo indicado.</p>
 		<DataLoading v-else-if="isLoading" fills-page />
-		<p v-else-if="!isAvailable" class="ct-body">El formulario de contacto no está disponible en este momento.</p>
+		<div v-else-if="!isAvailable" class="ct-body">
+			<p>El formulario de contacto no está disponible en este momento.</p>
+			<p v-if="isAdministrator" class="ct-notice">Falta indicar en config/settings.php la dirección que recibe las consultas: App::Settings()->Content()->ContactEmail.</p>
+		</div>
 		<form v-else class="ct-form" @submit.prevent="send">
 			<label>Nombre
 				<input v-model="name" type="text" maxlength="100" required autocomplete="name">
@@ -25,6 +28,8 @@
 
 <script>
 import Api from '../classes/Api';
+import site from '../classes/site';
+import { isAdministrator } from '../classes/account';
 import DataLoading from '../components/DataLoading.vue';
 
 export default {
@@ -33,6 +38,11 @@ export default {
 	data() {
 		return { isLoading: true, isAvailable: false, isSending: false, isSent: false, question: '', name: '', email: '', message: '',
 			answer: '', error: '' };
+	},
+	computed: {
+		isAdministrator() {
+			return isAdministrator(site.account);
+		}
 	},
 	created() {
 		this.loadForm();
@@ -43,6 +53,7 @@ export default {
 				this.isAvailable = form.Available;
 				this.question = form.Question;
 				this.answer = '';
+			}).finally(() => {
 				this.isLoading = false;
 			});
 		},

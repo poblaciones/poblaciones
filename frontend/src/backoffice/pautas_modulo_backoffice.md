@@ -157,6 +157,7 @@ más de una vista, va en la hoja que corresponde.
 | `fields.css` | `md-field` y etiquetas (`mp-label`, `mpLabel`, `helper`) | ídem | Antes |
 | `dialogs.css` | `md-dialog`, anchos y pie de acciones | ídem | Antes |
 | `layout.css` | Barra superior clara, `split`/`gutter`, separadores, utilidades | ídem | Antes |
+| `narrow.css` | Pantallas angostas (hasta 768 px) y franja de solapas desplazable | `App.vue` de backoffice, admins, packs y studio, tras `layout.css` | Antes |
 | `third-party.css` | v-tooltip, vue-sidebar-menu, vue-color, jqWidgets, CKEditor, Google Maps | ídem | Antes |
 | `feedback.css` | `md-snackbar` y `md-tooltip` | `App.vue` de los cinco módulos, tras `popovers.css` | Antes |
 | `base.css`, `vue-material-late.css` | Reset de `html`/`body`/`a`, `.app-container`, ajustes que deben ganarle al tema | `CommonBootstrap` | Después |
@@ -208,13 +209,25 @@ en `classes/WorkSearch.js`, que convierte la respuesta de `Db.SearchUserWorks` e
 cartografía (`/cartographies/:workId`), dataset (`.../datasets/:datasetId/data`) e indicador
 (`.../datasets/:datasetId/metrics?level=:levelId`, una entrada por serie). `MetricsTab.vue` resalta la fila cuyo `Id`
 coincide con `level`. El endpoint `GET /services/backoffice/SearchUserWorks?q=&l=` está especificado en
-`especificacion_endpoint_buscador.md` y lo implementa `WorkService::SearchUserWorks`. El campo mide 380 px fijos en
-la home y el panel se alinea a su izquierda con un ancho mínimo de 500 px. Cada resultado es un enlace (`href` que arma
+`especificacion_endpoint_buscador.md` y lo implementa `WorkService::SearchUserWorks`. El campo mide 380 px en
+la home (en pantallas angostas, un segundo renglón a todo el ancho) y el panel se alinea a su izquierda con un ancho mínimo de 500 px. Cada resultado es un enlace (`href` que arma
 `HomeTopbar` con `$router.resolve`): un clic común navega con `$router.push` y con Ctrl, Cmd, Shift o el botón central
 el navegador lo abre aparte.
 
 **Página 404.** Es `common/components/NotFound.vue`; los routers de backoffice, admins, packs y credentials la
 importan de ahí.
+
+**Pantallas angostas.** El corte es 768 px, en `narrow.css` y en el mixin `common/mixins/narrowScreen.js`, que aporta
+`isNarrow`. Lo que no es cuestión de estilos se resuelve con él:
+
+- `views/Layout/WorkStrips.vue` reemplaza a la barra lateral: una franja con «Publicar» y «Ver en el mapa», y otra con el
+  dataset en edición, el selector y el alta. `Sidebar` queda montada sin verse, porque resuelve la publicación y la importación.
+- Las acciones de un elemento pasan a un menú de tres puntos con sus nombres (`mp-row-menu`). `mp-grid` lo hace sola; ver
+  `narrow` en `grid/MpGrid.md`.
+- Nada depende de un tooltip: `narrow.css` los oculta, y lo que solo estaba allí se muestra como texto.
+
+**Solapas.** Los `md-tabs` de vistas y ventanas llevan `v-scrollable-tabs` (`common/js/scrollableTabs.js`): las que no entran se alcanzan
+arrastrando o con flechas, sin barra de desplazamiento, y la activa queda a la vista.
 
 **Antes de agregar una regla global,** buscar si la clase ya existe en estas hojas; las clases sin ningún uso en
 plantillas ni en JavaScript se eliminan.

@@ -8,7 +8,7 @@
 		<div class="app-singlebar app-container">
 			<div class="md-layout">
 				<div v-show="showTabs" class="md-layout-item md-size-90 md-small-size-100">
-					<md-tabs md-sync-route ref="tabs">
+					<md-tabs v-scrollable-tabs md-sync-route ref="tabs">
 						<template slot="md-tab" slot-scope="{ tab }">
 							{{ tab.label }}
 							<i class="badge" v-if="tab.data.badge">{{ tab.data.badge }}</i>

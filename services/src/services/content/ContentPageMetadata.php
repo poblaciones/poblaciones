@@ -59,6 +59,7 @@ class ContentPageMetadata
 		$video = (new VideoModel())->FindPublished($slug);
 		if ($video === null)
 			return null;
+		$video = VideoLinkMarks::ApplyTo($video);
 		$image = $this->MediaAddress($video['Cover'], $video['CoverVersion']);
 		$ret = $this->Metadata($video['Caption'], (string) $video['Summary'], $image, true);
 		$ret['StructuredData'] = [

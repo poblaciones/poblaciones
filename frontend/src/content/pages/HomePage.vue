@@ -36,7 +36,7 @@
 					<h2>Novedades</h2>
 					<span>Ver más ›</span>
 				</router-link>
-				<div class="ct-grid">
+				<div class="ct-grid ct-news-row">
 					<NewsItem v-for="item in latestNews" :key="item.Id" :item="item" />
 				</div>
 			</section>

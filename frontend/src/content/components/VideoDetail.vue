@@ -6,7 +6,10 @@
 
 				<div class="ct-watch-head">
 					<div class="ct-watch-player">
-						<VideoPlayer ref="player" :video="video" :autoplay="openShort === null && !viewer.isOpen" @second="currentSecond = $event" />
+						<!-- En una pantalla angosta, un reel se ve en primer plano: su página muestra la carátula. -->
+						<VideoCard v-if="showsCoverOnly" :video="video" cover-only />
+						<VideoPlayer v-else ref="player" :video="video" :autoplay="openShort === null && !viewer.isOpen"
+							@second="currentSecond = $event" />
 					</div>
 					<div class="ct-watch-summary">
 						<div class="ct-watch-title">
@@ -69,7 +72,6 @@
 			</div>
 		</section>
 
-		<VideoOverlay v-if="openShort" :video="openShort" @close="closeShort" />
 	</div>
 </template>
 
@@ -80,25 +82,30 @@ import Suggestions from './Suggestions.vue';
 import WorkCard from './WorkCard.vue';
 import PageCrumbs from './PageCrumbs.vue';
 import site from '../classes/site';
-import { viewer } from '../classes/viewer';
+import { isNarrowScreen } from '../classes/screen';
+import { viewer, openViewer } from '../classes/viewer';
+import { videoItem } from '../classes/viewerQueue';
 import { collectionOfVideo } from '../classes/collections';
 import { chapterIndexAt, formatDate, formatDuration, paragraphsOf } from '../classes/formats';
-import VideoOverlay from './VideoOverlay.vue';
 import ExpandableText from './ExpandableText.vue';
 
 export default {
 	name: 'VideoDetail',
-	components: { Suggestions, VideoPlayer, VideoCard, WorkCard, PageCrumbs, VideoOverlay, ExpandableText },
+	components: { Suggestions, VideoPlayer, VideoCard, WorkCard, PageCrumbs, ExpandableText },
 	props: {
 		video: { type: Object, required: true }
 	},
 	data() {
-		return { currentSecond: 0, viewer: viewer };
+		return { currentSecond: 0, viewer: viewer, isNarrow: isNarrowScreen() };
 	},
 	computed: {
 		isVertical() {
 			return Number(this.video.IsVertical) === 1;
 		},
+		showsCoverOnly() {
+			return this.isVertical && this.isNarrow;
+		},
+		/** El reel que pide la dirección: es la que se comparte. */
 		openShort() {
 			const short = this.video.Shorts.find((item) => item.Slug === this.$route.query.corto);
 			return short || null;
@@ -147,22 +154,23 @@ export default {
 	},
 	watch: {
 		'viewer.isOpen'(isOpen) {
-			if (isOpen) {
+			if (isOpen && this.$refs.player) {
 				this.$refs.player.pause();
 			}
 		},
-		openShort(short) {
-			if (short !== null) {
-				this.$refs.player.pause();
+		openShort: {
+			immediate: true,
+			handler(short) {
+				if (short !== null && !viewer.isOpen) {
+					// Se quita de la dirección para que, al cerrar el visor, no se vuelva a abrir.
+					this.$router.replace({ path: this.$route.path }).then(() => this.showShort(short));
+				}
 			}
 		}
 	},
 	methods: {
 		showShort(short) {
-			this.$router.replace({ query: { corto: short.Slug } });
-		},
-		closeShort() {
-			this.$router.replace({ query: {} });
+			openViewer(this.$router, [videoItem(short)], 0);
 		},
 		// El nombre de la cartografía solo hace falta para distinguir los botones cuando hay varias.
 		mapButtonCaption(source) {

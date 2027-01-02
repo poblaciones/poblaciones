@@ -1,5 +1,6 @@
 <template>
-	<div class="adminButton">
+	<mp-row-menu v-if="isNarrow" icon="apps" label="Otros sitios de administración" :items="menuItems" />
+	<div v-else class="adminButton">
 		<md-button @click="goAdmin" class="md-raised" :class="{ 'md-primary': isCurrent('admin') }"
 							 :aria-current="ariaCurrent('admin')">
 			Administración
@@ -19,9 +20,11 @@
 </template>
 
 <script>
+import narrowScreen from '@/common/mixins/narrowScreen';
 
 export default {
 	name: 'adminLinks',
+	mixins: [narrowScreen],
 	components: {
 	},
 	props: {
@@ -38,6 +41,19 @@ export default {
 		showStudio() {
 			const configuration = window.Context.Configuration;
 			return this.isAdmin && Boolean(configuration && configuration.ContentEnabled);
+		},
+		menuItems() {
+			const items = [
+				{ caption: 'Administración', onClick: this.goAdmin },
+				{ caption: 'Paquetes', onClick: this.goPacks }
+			];
+			if (this.showStudio) {
+				items.push({ caption: 'Contenidos', onClick: this.goStudio });
+			}
+			if (this.isAdmin) {
+				items.push({ caption: 'Logs', onClick: this.goLogs });
+			}
+			return items;
 		}
 	},
 	methods: {

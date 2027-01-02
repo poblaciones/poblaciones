@@ -70,6 +70,32 @@ App::GetOrPost('/services/studio/CompleteUpload', function () {
 	return App::Json($controller->CompleteUpload(Params::GetIntMandatory('videoId'), $bucketId, $cover, $metadata));
 });
 
+App::Get('/services/studio/GetLinkableSources', function () {
+	if ($app = CheckStudioAccess())
+		return $app;
+	$controller = new services\StudioVideoImportService();
+	return App::Json($controller->GetLinkableSources(json_decode(Params::GetMandatory('workIds'), true),
+		json_decode(Params::GetMandatory('boundaryIds'), true)));
+});
+
+App::Post('/services/studio/ImportVideo', function () {
+	if ($app = CheckStudioAccess())
+		return $app;
+	$data = json_decode(Params::GetMandatory('video'), true);
+	$bucketId = null;
+	$metadata = null;
+	if (Params::Get('bucketId', '') !== '')
+	{
+		$bucketId = Params::Get('bucketId');
+		$metadata = json_decode(Params::GetMandatory('metadata'), true);
+	}
+	$cover = null;
+	if (Params::Get('cover', '') !== '')
+		$cover = Params::Get('cover');
+	$controller = new services\StudioVideoImportService();
+	return App::Json($controller->ImportVideo($data, $bucketId, $cover, $metadata, Params::GetBool('publish')));
+});
+
 App::Get('/services/studio/GetStorageUsage', function () {
 	if ($app = CheckStudioAccess())
 		return $app;

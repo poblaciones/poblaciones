@@ -17,7 +17,7 @@
 											 :allow-null="false" @selected="UpdateData" style="width: 250px; margin-left: 10px; display: inline-block"></mp-select>
 					</span>
 				</div>
-				<md-tabs md-dynamic-height>
+				<md-tabs v-scrollable-tabs md-dynamic-height>
 					<md-tab md-label="General">
 						<hits-table :list="general" label="General" :loading="loading" :periods="periods" style="margin-top: -10px" />
 					</md-tab>

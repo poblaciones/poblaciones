@@ -1,10 +1,10 @@
 ---
 title: Administrar mis cartografías
 summary: Abrir, duplicar, archivar, desarchivar y eliminar cartografías desde la lista.
-keywords: administrar, lista, duplicar, copiar, archivar, desarchivar, restaurar, eliminar, revocar publicación
+keywords: administrar, lista, duplicar, copiar, archivar, desarchivar, restaurar, eliminar, revocar publicación, teléfono, celular
 goto: cartographies
 code: frontend/src/backoffice/views/Work/
-updated: 2026-12-23
+updated: 2027-01-02
 ---
 La pantalla principal lista las cartografías propias y las compartidas con usted. Cada fila tiene sus acciones a la derecha.
 
@@ -14,6 +14,8 @@ captured: 2026-12-22
 :::
 
 Según sus permisos y el estado de la cartografía, puede **Modificar** o **Consultar**, **Publicar**, **Revocar publicación**, **Duplicar**, **Archivar** y eliminar. Las acciones de eliminar requieren permiso de administración.
+
+En un teléfono, las acciones se despliegan con su nombre desde el menú de tres puntos de cada fila, y la última modificación se lee debajo del título.
 
 ## Duplicar
 

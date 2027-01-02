@@ -34,7 +34,7 @@ class ContentSettings
 
 	public int $SlidesPerDay = 12;
 
-	// Vacío: el formulario de contacto no se muestra.
+	// Destino del formulario de contacto. Vacío: se usa Mail()->NotifyAddress y, si tampoco está, el formulario no se muestra.
 	public string $ContactEmail = '';
 
 	public string $MailingListAddress = '';

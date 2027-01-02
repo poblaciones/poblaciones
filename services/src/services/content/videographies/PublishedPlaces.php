@@ -35,6 +35,8 @@ class PublishedPlaces extends Places
 	private array $setCategories = [];
 	private array $built = [];
 	private array $geometries = [];
+	private array $outlines = [];
+	private array $points = [];
 	private array $setEditions = [];
 	private array $pointSources = [];
 	private ?array $censuses = null;
@@ -587,17 +589,41 @@ class PublishedPlaces extends Places
 		{
 			$lugar = $this->Obtener($tipo, $id);
 			$centroid = $this->model->Centroids([$itemId]);
+			$center = [0, 0];
+			if (count($centroid) > 0)
+				$center = [round(floatval($centroid[0]['X']), 4), round(floatval($centroid[0]['Y']), 4)];
+			$this->geometries[$itemId] = ['anillos' => $this->Contorno($tipo, $id), 'centro' => $center,
+				'vecinos' => $this->NeighborRings($tipo, $lugar, $center)];
+		}
+		$result = $this->geometries[$itemId];
+		Profiling::EndTimer();
+		return $result;
+	}
+
+	public function Contorno(string $tipo, string $id): array
+	{
+		Profiling::BeginTimer();
+		$itemId = intval($id);
+		if (!isset($this->outlines[$itemId]))
+		{
 			$outline = [];
 			$wkt = $this->model->Geometry($itemId, 'r1');
 			if ($wkt !== null)
 				$outline = Rings::FromWkt($wkt, self::OUTLINE_DETAIL);
-			$center = [0, 0];
-			if (count($centroid) > 0)
-				$center = [round(floatval($centroid[0]['X']), 4), round(floatval($centroid[0]['Y']), 4)];
-			$this->geometries[$itemId] = ['anillos' => $outline, 'centro' => $center,
-				'vecinos' => $this->NeighborRings($tipo, $lugar, $center), 'puntos' => $this->PointsOf($lugar)];
+			$this->outlines[$itemId] = $outline;
 		}
-		$result = $this->geometries[$itemId];
+		$result = $this->outlines[$itemId];
+		Profiling::EndTimer();
+		return $result;
+	}
+
+	public function Puntos(string $tipo, string $id): array
+	{
+		Profiling::BeginTimer();
+		$itemId = intval($id);
+		if (!isset($this->points[$itemId]))
+			$this->points[$itemId] = $this->PointsOf($this->Obtener($tipo, $id));
+		$result = $this->points[$itemId];
 		Profiling::EndTimer();
 		return $result;
 	}

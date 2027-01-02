@@ -15,6 +15,7 @@ class VideographyService extends BaseService
 {
 	public const MAXIMUM_COVERS = 40;
 	private const LARGEST_PER_LEVEL = 12;
+	private const SECONDS_TO_COMPOSE = 300;
 
 	private VideographyStore $store;
 	private CoverImages $images;
@@ -41,6 +42,8 @@ class VideographyService extends BaseService
 	public function GetPlaceVideographies(int $itemId) : array
 	{
 		Profiling::BeginTimer();
+		// La primera composición de un lugar grande puede superar el límite por defecto de PHP; después queda guardada.
+		set_time_limit(self::SECONDS_TO_COMPOSE);
 		$topics = [];
 		foreach ($this->store->TopicsFor($itemId) as $topic)
 		{

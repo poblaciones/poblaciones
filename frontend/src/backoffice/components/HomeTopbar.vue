@@ -129,4 +129,21 @@ export default {
 	justify-content: flex-end;
 	white-space: nowrap;
 }
+
+/* Sin lugar para las tres columnas, el buscador pasa a un segundo renglón. */
+@media (max-width: 768px) {
+	.home-topbar {
+		grid-template-columns: auto 1fr;
+		grid-template-rows: 48px 44px;
+		gap: 0 8px;
+		height: 98px;
+		padding: 0 8px;
+	}
+
+	.bs-search {
+		grid-row: 2;
+		grid-column: 1 / -1;
+		align-self: start;
+	}
+}
 </style>

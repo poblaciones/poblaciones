@@ -9,6 +9,7 @@
 <script>
 import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
+import { viewer } from '../classes/viewer';
 import VideoDetail from '../components/VideoDetail.vue';
 import NotFoundPage from './NotFoundPage.vue';
 import DataLoading from '../components/DataLoading.vue';
@@ -44,7 +45,7 @@ export default {
 	methods: {
 		/** La dirección de un reel con video largo lleva a la página del largo, con el reel superpuesto. */
 		showInsideLongVideo() {
-			if (this.video && this.video.LongVideo && this.$route.params.slug === this.slug) {
+			if (this.video && this.video.LongVideo && !viewer.isOpen && this.$route.params.slug === this.slug) {
 				this.$router.replace({ path: '/video/' + this.video.LongVideo.Slug, query: { corto: this.video.Slug } });
 			}
 		}

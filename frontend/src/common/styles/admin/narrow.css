@@ -1,0 +1,108 @@
+/*
+ * Módulos con Vue Material en pantallas angostas (hasta 768 px, como common/mixins/narrowScreen.js), y franja de
+ * solapas desplazable, que también rige en escritorio. La carga App.vue de cada módulo, tras layout.css.
+ */
+
+/* Solapas: no se comprimen ni se parten; lo que no entra se alcanza con las flechas o arrastrando. */
+[data-scrollable-tabs] {
+	position: relative;
+}
+
+/* La columna de la vista crecería con las solapas en lugar de dejarlas correr. */
+.md-layout > .md-layout-item:has(> [data-scrollable-tabs]) {
+	max-width: 100% !important;
+}
+
+[data-scrollable-tabs] > .md-tabs-navigation {
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+}
+
+[data-scrollable-tabs] > .md-tabs-navigation::-webkit-scrollbar {
+	display: none;
+}
+
+[data-scrollable-tabs] > .md-tabs-navigation .md-button {
+	flex: none;
+	max-width: none;
+}
+
+.scrollable-tabs-arrow {
+	position: absolute;
+	z-index: 11;
+	top: 9px;
+	width: 30px;
+	height: 30px;
+	padding: 0 0 3px;
+	border: 1px solid #dddddd;
+	border-radius: 50%;
+	background-color: #ffffff;
+	color: #555555;
+	font-size: 22px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.scrollable-tabs-arrow[hidden] {
+	display: none;
+}
+
+.scrollable-tabs-before {
+	left: 0;
+}
+
+.scrollable-tabs-after {
+	right: 0;
+}
+
+[data-more-before] > .md-tabs-navigation {
+	mask-image: linear-gradient(to right, transparent 24px, #000000 64px);
+}
+
+[data-more-after] > .md-tabs-navigation {
+	mask-image: linear-gradient(to left, transparent 24px, #000000 64px);
+}
+
+[data-more-before][data-more-after] > .md-tabs-navigation {
+	mask-image: linear-gradient(to right, transparent 24px, #000000 64px, #000000 calc(100% - 64px), transparent calc(100% - 24px));
+}
+
+@media (max-width: 768px) {
+	.topbarFlex,
+	.topbar.home-topbar {
+		padding: 6px 8px;
+	}
+
+	.app-container {
+		padding: 10px 8px;
+	}
+
+	.app-container .md-layout.md-gutter {
+		margin-left: 0;
+		margin-right: 0;
+	}
+
+	.app-container .md-layout.md-gutter > .md-layout-item {
+		padding-left: 0;
+		padding-right: 0;
+	}
+
+	.app-container .md-card-content {
+		padding: 12px;
+	}
+
+	.md-tabs.md-theme-default .md-tabs-navigation {
+		margin-bottom: 12px !important;
+	}
+
+	.md-tab {
+		padding-left: 2px;
+		padding-right: 2px;
+	}
+
+	/* No hay puntero que los muestre, y el toque los dejaría fijos sobre lo que se acaba de abrir. */
+	.md-tooltip {
+		display: none !important;
+	}
+}

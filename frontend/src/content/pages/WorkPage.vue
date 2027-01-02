@@ -3,23 +3,31 @@
 	<div v-else-if="work">
 		<div class="ct-cover">
 			<div class="ct-wrap ct-work-header" :class="{ 'ct-with-reel': hasReel }">
+				<!-- Va antes del texto para que, en pantallas angostas, este lo rodee. -->
+				<div v-if="hasReel" class="ct-work-reel">
+					<VideoCard :video="work.Video" cover-only plays-in-place />
+				</div>
 				<div>
 					<PageCrumbs :steps="[{ path: '/catalogo', caption: 'Catálogo' }]" />
 					<h1>{{ work.Caption }}</h1>
 					<p class="ct-people">
 						<router-link v-for="author in work.Authors" :key="author.Slug" :to="'/autor/' + author.Slug">{{ author.Caption }}</router-link>
+						<button v-if="work.Institutions.length > 0" type="button" class="ct-disclosure" :aria-label="institutionsCaption"
+							:aria-expanded="String(showsInstitutions)" @click="showsInstitutions = !showsInstitutions">
+							<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"
+								stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7" /></svg>
+						</button>
 					</p>
-					<p class="ct-people ct-soft">
+					<p class="ct-people ct-soft ct-institutions" :class="{ 'ct-open': showsInstitutions }">
 						<router-link v-for="institution in work.Institutions" :key="institution.Slug" :to="'/institucion/' + institution.Slug">{{ institution.Caption }}</router-link>
 					</p>
-					<!-- eslint-disable-next-line vue/no-v-html -->
-					<div v-if="work.Abstract" class="ct-lead ct-rich" v-html="work.Abstract"></div>
+					<component :is="abstractWrapper" v-if="work.Abstract" class="ct-lead">
+						<!-- eslint-disable-next-line vue/no-v-html -->
+						<div class="ct-rich" v-html="work.Abstract"></div>
+					</component>
 					<p class="ct-actions"><a class="ct-button" :href="mapUrl" target="_blank" rel="noopener">Abrir en el mapa</a></p>
 				</div>
-				<div v-if="hasReel" class="ct-work-reel">
-					<VideoCard :video="work.Video" cover-only plays-in-place />
-				</div>
-				<div v-else-if="work.Video" class="ct-work-video">
+				<div v-if="!hasReel && work.Video" class="ct-work-video">
 					<VideoCard :video="work.Video" />
 				</div>
 				<img v-else-if="imageAddress" class="ct-work-image" :src="imageAddress" alt="">
@@ -44,10 +52,8 @@
 
 					<div v-if="indicator" class="ct-indicator-data">
 						<h3>{{ indicator.Caption }}</h3>
-						<nav v-if="indicator.Editions.length > 1" class="ct-pills" aria-label="Edición">
-							<button v-for="edition in indicator.Editions" :key="edition.VersionId" type="button" class="ct-pill"
-								:class="{ 'ct-current': edition.VersionId === indicator.VersionId }" @click="load({ version: edition.VersionId })">{{ edition.Caption }}</button>
-						</nav>
+						<PillStrip v-if="indicator.Editions.length > 1" label="Edición" :options="editionOptions" :value="indicator.VersionId"
+							@choose="load({ version: $event })" />
 						<label v-if="indicator.Variables.length > 1" class="ct-field">Variable
 							<select :value="indicator.VariableId" @change="load({ version: indicator.VersionId, variable: $event.target.value })">
 								<option v-for="variable in indicator.Variables" :key="variable.Id" :value="variable.Id">{{ variable.Caption }}</option>
@@ -124,6 +130,7 @@ import str from '@/common/framework/str';
 import site from '../classes/site';
 import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
+import { isNarrowScreen } from '../classes/screen';
 import { markSeen } from '../classes/seen';
 import { paletteOf } from '../classes/palette';
 import { absoluteServerUrl } from '../classes/paths';
@@ -133,6 +140,8 @@ import VideoCard from '../components/VideoCard.vue';
 import CountryMap from '../components/CountryMap.vue';
 import PageCrumbs from '../components/PageCrumbs.vue';
 import DataTable from '../components/DataTable.vue';
+import PillStrip from '../components/PillStrip.vue';
+import ExpandableText from '../components/ExpandableText.vue';
 import DataLoading from '../components/DataLoading.vue';
 import creativeCommons from '@/map/components/controls/creativeCommons';
 import NotFoundPage from './NotFoundPage.vue';
@@ -142,7 +151,7 @@ const MAPS_LOADED_AHEAD = 8;
 
 export default {
 	name: 'WorkPage',
-	components: { Suggestions, VideoCard, CountryMap, DataTable, DataLoading, PageCrumbs, creativeCommons, NotFoundPage },
+	components: { ExpandableText, PillStrip, Suggestions, VideoCard, CountryMap, DataTable, DataLoading, PageCrumbs, creativeCommons, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return {
@@ -155,6 +164,9 @@ export default {
 			shapes: [],
 			mapValues: {},
 			headlines: {},
+			// En pantallas angostas las instituciones se despliegan a pedido.
+			showsInstitutions: false,
+			isNarrow: isNarrowScreen(),
 			hasFailed: false
 		};
 	},
@@ -168,6 +180,18 @@ export default {
 		hasReel() {
 			return Boolean(this.work.Video) && Number(this.work.Video.IsVertical) === 1;
 		},
+		institutionsCaption() {
+			if (this.showsInstitutions) {
+				return 'Ocultar las instituciones';
+			}
+			return 'Ver las instituciones';
+		},
+		abstractWrapper() {
+			if (this.isNarrow) {
+				return 'ExpandableText';
+			}
+			return 'div';
+		},
 		mapUrl() {
 			return window.host + this.work.MapUrl + '/';
 		},
@@ -179,6 +203,9 @@ export default {
 				return window.host + '/services/works/GetWorkImage?w=' + this.work.Id;
 			}
 			return null;
+		},
+		editionOptions() {
+			return this.indicator.Editions.map((edition) => ({ value: edition.VersionId, caption: edition.Caption }));
 		},
 		mapColors() {
 			const palette = paletteOf('celeste');

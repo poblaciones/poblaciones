@@ -6,7 +6,7 @@
 			<md-dialog-title>Video</md-dialog-title>
 			<md-dialog-content>
 				<!-- La clave hace que cada apertura empiece en la primera solapa y sin datos del video anterior. -->
-				<md-tabs :key="editionNumber" :md-active-tab="activeTab" @md-changed="activeTab = $event" md-dynamic-height>
+				<md-tabs v-scrollable-tabs :key="editionNumber" :md-active-tab="activeTab" @md-changed="activeTab = $event" md-dynamic-height>
 					<md-tab id="video-tab-general" md-label="General">
 						<div class="md-layout md-gutter">
 							<div class="md-layout-item md-size-100">
@@ -52,7 +52,14 @@
 						<div class="md-helper-text">El primero que se marca da el color.</div>
 						<mp-select v-if="isVertical" label="Video largo del que deriva" :list="longVideos" :modelKey="true" :allowNull="true"
 											 nullLabel="Ninguno" v-model="video.LongVideoId"></mp-select>
+						<div v-if="isVertical && video.LongVideoKey" class="md-helper-text">
+							El video largo «{{ video.LongVideoKey }}» todavía no está en el sitio. Se vincula cuando se lo importe.
+						</div>
 						<source-picker ref="sourcePicker"></source-picker>
+					</md-tab>
+
+					<md-tab id="video-tab-social" md-label="Redes">
+						<social-texts v-if="video.Social" :social="video.Social" :video="video" :longVideo="longVideo"></social-texts>
 					</md-tab>
 
 					<!-- Un reel no lleva capítulos. -->
@@ -78,10 +85,10 @@ import f from '@/backoffice/classes/Formatter';
 import VideoFileSection from './VideoFileSection';
 import ChapterEditor from './ChapterEditor';
 import SourcePicker from './SourcePicker';
+import SocialTexts from './SocialTexts';
 import YoutubePopup from './YoutubePopup';
-
-// Bajo el límite de subida por defecto de PHP.
-const CHUNK_BYTES = 500000;
+import { uploadInChunks } from '../../classes/fileUpload';
+import { completeSocial, hasAnyText } from '../../classes/socialTexts';
 
 export default {
 	name: 'VideoPopup',
@@ -89,6 +96,7 @@ export default {
 		VideoFileSection,
 		ChapterEditor,
 		SourcePicker,
+		SocialTexts,
 		YoutubePopup
 	},
 	props: {
@@ -110,6 +118,9 @@ export default {
 		durationSeconds() {
 			return Number(this.video.DurationSeconds || 0);
 		},
+		longVideo() {
+			return this.videos.find((item) => item.Id === this.video.LongVideoId);
+		},
 		longVideos() {
 			return this.videos.filter((item) => Number(item.IsVertical) !== 1 && item.Id !== this.video.Id);
 		}
@@ -121,6 +132,8 @@ export default {
 			if (this.video.YoutubeId === null) {
 				this.video.YoutubeId = '';
 			}
+			this.hadSocialTexts = Boolean(video.Social);
+			this.video.Social = completeSocial(video.Social);
 			this.editionNumber++;
 			this.isVertical = Number(video.IsVertical) === 1;
 			this.activeTab = 'video-tab-general';
@@ -144,6 +157,9 @@ export default {
 				data.Chapters = [];
 			} else {
 				data.Chapters = this.$refs.chapterEditor.validChapters();
+			}
+			if (!this.hadSocialTexts && !hasAnyText(data.Social)) {
+				data.Social = null;
 			}
 			return data;
 		},
@@ -198,7 +214,7 @@ export default {
 			var bucketId = null;
 			var metadata = {};
 			if (upload.video !== null) {
-				bucketId = await this.uploadInChunks(upload.video.blob);
+				bucketId = await uploadInChunks(upload.video.blob);
 				metadata = upload.video.metadata;
 			}
 			await window.Db.CompleteUpload(saved.Id, bucketId, upload.cover, metadata);
@@ -208,13 +224,6 @@ export default {
 				data.Status = wantedStatus;
 				await window.Db.UpdateVideo(data);
 			}
-		},
-		async uploadInChunks(blob) {
-			const started = await window.Db.StartUpload();
-			for (let offset = 0; offset < blob.size; offset += CHUNK_BYTES) {
-				await window.Db.UploadChunk(started.BucketId, offset, blob.slice(offset, offset + CHUNK_BYTES));
-			}
-			return started.BucketId;
 		},
 		openHistory() {
 			this.$emit('history', this.video.Id);
@@ -227,8 +236,7 @@ export default {
 					topicNames.push(topic.Caption);
 				}
 			}
-			const longVideo = this.videos.find((item) => item.Id === this.video.LongVideoId);
-			this.$refs.youtubePopup.show(data, topicNames, longVideo);
+			this.$refs.youtubePopup.show(data, topicNames, this.longVideo);
 		}
 	}
 };

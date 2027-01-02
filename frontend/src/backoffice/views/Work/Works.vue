@@ -250,6 +250,8 @@ export default {
 					property: 'Modificado',
 					caption: 'Modificado',
 					type: 'icons',
+					narrow: 'detail',
+					detail: function (item) { return loc.detailInfo(item); },
 					sortType: 'date',
 					sortValue: function (item) { return speech.GetValidaDate(item); },
 					icons: [
@@ -348,6 +350,22 @@ export default {
 		},
 		logInfo(item) {
 			return speech.FormatWorkInfo(item);
+		},
+		// Fecha y cantidades a la vista, para la pantalla sin puntero.
+		detailInfo(item) {
+			var counts = this.countText(item.DatasetCount, 'dataset', 'datasets') + ', '
+				+ this.countText(item.MetricCount, 'indicador', 'indicadores');
+			var changes = this.logInfo(item);
+			if (!changes) {
+				return counts;
+			}
+			return changes + ' · ' + counts;
+		},
+		countText(count, singular, plural) {
+			if (count == 1) {
+				return count + ' ' + singular;
+			}
+			return count + ' ' + plural;
 		},
 		status(item) {
 			return ActiveWork.CalculateListItemStatus(item);

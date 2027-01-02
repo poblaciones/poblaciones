@@ -8,5 +8,7 @@ await import('./videographyTexts.test.mjs');
 await import('./calculationStatus.test.mjs');
 await import('./voiceDiagnosis.test.mjs');
 await import('./coverGeneration.test.mjs');
+await import('./videoImport.test.mjs');
+await import('./socialTexts.test.mjs');
 
 await report();

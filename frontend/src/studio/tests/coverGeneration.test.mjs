@@ -1,5 +1,5 @@
 import { describe, it, expect } from './_harness.mjs';
-import { generateCovers } from '../classes/coverGeneration.js';
+import { findStoredCovers, generateCovers } from '../classes/coverGeneration.js';
 
 function fakeSources(steps, staleIds) {
 	const stored = [];
@@ -38,4 +38,24 @@ it('se detiene si se cerró la pantalla', async () => {
 	const { db, photographer, stored } = fakeSources(STEPS, []);
 	await generateCovers(db, photographer, () => null, () => true);
 	expect(stored).toEqual([]);
+});
+
+const STORED_STEPS = {
+	0: { Covers: [], AfterId: 50, Done: false },
+	50: { Covers: [{ Id: 60 }], AfterId: 100, Done: false },
+	100: { Covers: [{ Id: 120 }], AfterId: 130, Done: true }
+};
+
+function storedSource() {
+	return { GetStoredVideographyCovers: (after) => Promise.resolve(STORED_STEPS[after]) };
+}
+
+it('junta carátulas guardadas hasta llegar a las pedidas', async () => {
+	const found = await findStoredCovers(storedSource(), 0, 1);
+	expect(found).toEqual({ covers: [{ Id: 60 }], after: 100, isDone: false });
+});
+
+it('termina cuando no quedan videografías, aunque falten para completar', async () => {
+	const found = await findStoredCovers(storedSource(), 0, 24);
+	expect(found).toEqual({ covers: [{ Id: 60 }, { Id: 120 }], after: 130, isDone: true });
 });

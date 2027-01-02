@@ -4,7 +4,7 @@
 			<h1>Línea de tiempo</h1>
 			<p v-if="year === null" class="ct-message">Todavía no hay datos fechados.</p>
 			<template v-else>
-				<div class="ct-years" role="group" aria-label="Elegir un año">
+				<div ref="years" class="ct-years" role="group" aria-label="Elegir un año">
 					<button v-for="option in yearOptions" :key="option.year" type="button" :aria-pressed="String(option.year === year)"
 						:class="{ 'ct-current': option.year === year }" :aria-label="option.year + ': ' + option.label" @click="select(option.year)">
 						<i v-for="color in option.colors" :key="color" :style="{ background: color }"></i>
@@ -52,6 +52,7 @@
 import Api from '../classes/Api';
 import pageTitle from '../classes/pageTitle';
 import { paletteOf } from '../classes/palette';
+import { scrollToShow } from '../classes/strip';
 import { seriesByYear, axisOf } from '../classes/timeline';
 import WorkCard from '../components/WorkCard.vue';
 import DataLoading from '../components/DataLoading.vue';
@@ -122,6 +123,7 @@ export default {
 		Api.getTimeline().then((timeline) => {
 			this.timeline = timeline;
 			this.year = this.initialYear(timeline.Years);
+			this.$nextTick(this.showSelectedYear);
 		});
 	},
 	methods: {
@@ -134,6 +136,14 @@ export default {
 				return null;
 			}
 			return years[years.length - 1];
+		},
+		// El más reciente está al final y puede quedar fuera de la vista.
+		showSelectedYear() {
+			const rail = this.$refs.years;
+			if (rail) {
+				const button = rail.querySelector('.ct-current');
+				rail.scrollLeft = scrollToShow(rail, { left: button.offsetLeft - rail.offsetLeft, width: button.offsetWidth });
+			}
 		},
 		select(year) {
 			this.year = year;

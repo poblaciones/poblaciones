@@ -391,4 +391,11 @@ export default {
 	color: var(--mp-text-muted);
 	font-size: 11.5px;
 }
+
+@media (max-width: 768px) {
+	.bs-panel {
+		width: 100%;
+		max-height: 60vh;
+	}
+}
 </style>

@@ -1,9 +1,9 @@
 ---
 title: Editar un indicador
 summary: Nombre, variables, fórmula y normalización.
-keywords: renombrar, vincular, eliminar indicador, agregar variable, fórmula, normalización, porcentaje, tasa
+keywords: renombrar, vincular, eliminar indicador, agregar variable, fórmula, normalización, porcentaje, tasa, teléfono, celular
 code: frontend/src/backoffice/views/Metric/
-updated: 2026-12-23
+updated: 2027-01-02
 ---
 Cada indicador del listado tiene íconos para sus acciones: cambiar el nombre y vincular, eliminar, agregar una variable, modificar la fórmula, definir la simbología, elegir las opciones de presentación y eliminar la variable.
 
@@ -12,6 +12,8 @@ summary: Lista de indicadores, con los íconos de acciones de un indicador y de 
 captured: 2026-12-22
 size: 760
 :::
+
+En un teléfono, las mismas acciones se abren con el menú de tres puntos del indicador y de cada variable. Al presionar una variable se abre su fórmula.
 
 ## Cambiar nombre y vincular
 

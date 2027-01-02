@@ -25,6 +25,7 @@ import { isSeen } from '../classes/seen';
 import { openViewer, viewer } from '../classes/viewer';
 import { videoItem } from '../classes/viewerQueue';
 import { formatDuration } from '../classes/formats';
+import { isNarrowScreen } from '../classes/screen';
 
 export default {
 	name: 'VideoCard',
@@ -76,16 +77,15 @@ export default {
 	},
 	methods: {
 		play() {
-			if (this.address.query) {
-				this.$router.push(this.address);
-			} else if (this.isVertical) {
+			if (this.isVertical) {
 				openViewer(this.$router, [videoItem(this.video)], 0);
 			} else {
 				this.isPlaying = true;
 			}
 		},
+		// En una pantalla angosta, un reel se ve siempre en primer plano.
 		playFromButton() {
-			if (this.playsInPlace) {
+			if (this.playsInPlace && !isNarrowScreen()) {
 				this.isPlayingInPlace = true;
 			} else {
 				this.play();

@@ -51,13 +51,17 @@ class PublicWorkModel
 		return $rows;
 	}
 
-	public function OfTopic(int $topicId, int $limit) : array
+	public function OfTopic(int $topicId, int $limit, int $offset = 0, bool $withVideoFirst = false) : array
 	{
 		Profiling::BeginTimer();
+		$order = "met_online_since DESC, wrk_id DESC";
+		if ($withVideoFirst)
+			$order = "EXISTS (SELECT 1 FROM content_video_source JOIN content_video ON cvi_id = cvw_video_id
+				WHERE cvw_work_id = wrk_id AND cvi_status = 'P') DESC, " . $order;
 		$result = App::Db()->fetchAll($this->SelectSql() . " WHERE " . self::INDEXED_CONDITION
 			. " AND EXISTS (SELECT 1 FROM metric_version JOIN metric ON mtr_id = mvr_metric_id
 				WHERE mvr_work_id = wrk_id AND mtr_metric_group_id = ?)
-			ORDER BY met_online_since DESC, wrk_id DESC LIMIT " . intval($limit), [$topicId]);
+			ORDER BY " . $order . " LIMIT " . intval($offset) . ", " . intval($limit), [$topicId]);
 		Profiling::EndTimer();
 		return $result;
 	}
@@ -111,7 +115,8 @@ class PublicWorkModel
 			Profiling::EndTimer();
 			return [];
 		}
-		$result = App::Db()->fetchAll("SELECT wrk_id AS WorkId, ins_id AS Id, ins_caption AS Caption, ins_web AS Web
+		$result = App::Db()->fetchAll("SELECT wrk_id AS WorkId, ins_id AS Id, ins_caption AS Caption, ins_web AS Web,
+				ins_watermark_id AS ImageId
 			FROM work JOIN metadata_institution ON min_metadata_id = wrk_metadata_id
 			JOIN institution ON ins_id = min_institution_id
 			WHERE wrk_id IN (" . PlaceModel::Marks($workIds) . ") ORDER BY min_order", array_values($workIds));

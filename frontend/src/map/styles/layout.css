@@ -158,6 +158,24 @@ body {
 	position: absolute;
 }
 
+.statisticsHeader {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 10px 8px 16px;
+	border-bottom: 1px solid rgb(165 164 164 / 50%);
+	background-color: #ffffff;
+	font-size: 16px;
+	font-weight: 600;
+	color: #444444;
+}
+
+.statisticsHeader i {
+	margin-right: 8px;
+	color: #666666;
+}
+
 #panSummary {
 	display: flex;
 	flex-direction: column;
@@ -169,10 +187,22 @@ body {
 		display: none;
 	}
 
+	/* El panel de estadísticas ocupa toda la pantalla: mientras se lo lee, el mapa no se ve. */
 	.floatRightPanel {
-		margin-right: 0px;
-		border-right: 0px;
-		border-bottom-right-radius: 0px !important;
-		border-top-right-radius: 0px !important;
+		margin: 0;
+		top: 0;
+		width: 100%;
+		min-width: 0;
+		height: 100% !important;
+		max-height: none;
+		flex-direction: column;
+		border: 0;
+		border-radius: 0;
+		background-color: #ffffff;
+	}
+
+	#panSummary {
+		flex: 1;
+		min-height: 0;
 	}
 }

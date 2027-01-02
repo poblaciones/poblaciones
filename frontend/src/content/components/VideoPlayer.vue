@@ -1,9 +1,11 @@
 <template>
 	<div ref="scene" class="ct-scene" :class="{ 'ct-vertical': isVertical }">
-		<video ref="video" :poster="posterAddress" :controls="!hasTimelineChapters" playsinline preload="metadata"
-			:loop="isVertical" @playing="onPlaying" @timeupdate="onTimeUpdate" @volumechange="onVolumeChange"
-			@error="useFallbackSource"></video>
-		<ChapterControls v-if="hasTimelineChapters" :media="elements.video" :stage="elements.scene" :chapters="chapters"
+		<video ref="video" :poster="posterAddress" :controls="!isVertical && !hasTimelineChapters" playsinline :preload="preloadMode"
+			:loop="isVertical" @playing="onPlaying" @play="isPaused = false" @pause="isPaused = true" @timeupdate="onTimeUpdate"
+			@volumechange="onVolumeChange" @error="useFallbackSource"></video>
+		<ReelControls v-if="isVertical" :is-paused="isPaused && active" :is-muted="isMuted" :offers-sound="isForcedMute" :progress="progress"
+			@toggle="toggle" @toggle-sound="toggleSound" @seek="seekToFraction" />
+		<ChapterControls v-else-if="hasTimelineChapters" :media="elements.video" :stage="elements.scene" :chapters="chapters"
 			@play="play" />
 	</div>
 </template>
@@ -13,17 +15,29 @@ import site from '../classes/site';
 import Api from '../classes/Api';
 import { createUsageTracker } from '../classes/usage';
 import { markSeen, isSoundMuted, saveSoundPreference } from '../classes/seen';
+import { releasePlayback } from '../classes/playback';
 import ChapterControls from './ChapterControls.vue';
+import ReelControls from './ReelControls.vue';
 
 export default {
 	name: 'VideoPlayer',
-	components: { ChapterControls },
+	components: { ChapterControls, ReelControls },
 	props: {
 		video: { type: Object, required: true },
-		autoplay: { type: Boolean, default: false }
+		autoplay: { type: Boolean, default: false },
+		// En el visor, el vecino está inactivo: descargado y detenido en el comienzo.
+		active: { type: Boolean, default: true }
 	},
 	data() {
-		return { chapters: this.video.Chapters || [], elements: null };
+		return {
+			chapters: this.video.Chapters || [],
+			elements: null,
+			isPaused: !this.autoplay,
+			isMuted: false,
+			isForcedMute: false,
+			progress: 0,
+			preloadMode: 'metadata'
+		};
 	},
 	computed: {
 		hasTimelineChapters() {
@@ -36,7 +50,21 @@ export default {
 			return site.media.url(this.video.Cover, this.video.CoverVersion);
 		}
 	},
+	watch: {
+		active(isActive) {
+			if (isActive) {
+				this.start();
+			} else {
+				this.$refs.video.pause();
+				this.$refs.video.currentTime = 0;
+				this.progress = 0;
+			}
+		}
+	},
 	created() {
+		if (!this.active) {
+			this.preloadMode = 'auto';
+		}
 		// Los listados no traen los capítulos: se piden al reproducir desde una miniatura.
 		if (this.video.Chapters === undefined && !this.isVertical) {
 			Api.getVideo(this.video.Slug).then((video) => {
@@ -57,11 +85,9 @@ export default {
 		this.onPageHide = () => this.tracker.close(true);
 		window.addEventListener('pagehide', this.onPageHide);
 
-		this.isForcedMute = false;
-		const player = this.$refs.video;
-		player.muted = isSoundMuted();
-		player.src = site.media.url(this.video.File, this.video.FileVersion);
-		if (this.autoplay) {
+		this.applySoundPreference();
+		this.$refs.video.src = site.media.url(this.video.File, this.video.FileVersion);
+		if (this.autoplay && this.active) {
 			this.play();
 		}
 	},
@@ -69,23 +95,36 @@ export default {
 		this.$refs.video.pause();
 	},
 	beforeDestroy() {
+		this.isClosed = true;
 		window.removeEventListener('pagehide', this.onPageHide);
 		this.tracker.close(false);
 		const player = this.$refs.video;
 		player.pause();
+		releasePlayback(player);
 		// Libera la memoria de lo descargado.
 		player.removeAttribute('src');
 		player.load();
 	},
 	methods: {
+		start() {
+			this.applySoundPreference();
+			this.isPaused = false;
+			this.play();
+		},
+		applySoundPreference() {
+			this.isMuted = isSoundMuted();
+			this.$refs.video.muted = this.isMuted;
+		},
 		play() {
 			const player = this.$refs.video;
 			player.play().catch((error) => {
 				// Sin un clic previo el navegador no permite sonido: se reproduce en silencio sin cambiar la preferencia.
 				if (error.name === 'NotAllowedError' && !player.muted) {
-					this.isForcedMute = true;
-					player.muted = true;
-					this.play();
+					if (!this.isClosed && this.active) {
+						this.isForcedMute = true;
+						player.muted = true;
+						this.play();
+					}
 				} else if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
 					throw error;
 				}
@@ -94,9 +133,26 @@ export default {
 		pause() {
 			this.$refs.video.pause();
 		},
+		toggle() {
+			if (this.$refs.video.paused) {
+				this.play();
+			} else {
+				this.pause();
+			}
+		},
+		toggleSound() {
+			this.$refs.video.muted = !this.$refs.video.muted;
+		},
 		seek(second) {
 			this.$refs.video.currentTime = second;
 			this.play();
+		},
+		seekToFraction(fraction) {
+			const player = this.$refs.video;
+			if (player.duration > 0) {
+				player.currentTime = fraction * player.duration;
+				this.progress = fraction;
+			}
 		},
 		onPlaying() {
 			this.tracker.playing();
@@ -104,12 +160,14 @@ export default {
 		onTimeUpdate() {
 			const player = this.$refs.video;
 			if (player.duration > 0) {
-				this.tracker.progress(player.currentTime / player.duration);
+				this.progress = player.currentTime / player.duration;
+				this.tracker.progress(this.progress);
 				this.$emit('second', player.currentTime);
 			}
 		},
 		onVolumeChange() {
 			const isMuted = this.$refs.video.muted;
+			this.isMuted = isMuted;
 			if (this.isForcedMute && isMuted) {
 				return;
 			}

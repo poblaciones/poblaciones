@@ -14,7 +14,8 @@
 				</div>
 			</div>
 			<div v-for="name in columns" :key="name">
-				<SiteLink v-for="link in block(name)" :key="link.Caption" :url="link.Url">{{ link.Caption }}</SiteLink>
+				<SiteLink v-for="link in block(name)" :key="link.Caption" :url="link.Url"
+					:class="{ 'ct-wide-only': !isForPhones(link) }">{{ link.Caption }}</SiteLink>
 			</div>
 		</div>
 		<div class="ct-wrap ct-footer-legal">
@@ -27,6 +28,7 @@
 
 <script>
 import site from '../classes/site';
+import { isForPhones } from '../classes/siteLinks';
 import SiteLink from './SiteLink.vue';
 
 export default {
@@ -38,6 +40,9 @@ export default {
 	methods: {
 		block(name) {
 			return site.configuration.Links.filter((link) => link.Block === name);
+		},
+		isForPhones(link) {
+			return isForPhones(link);
 		},
 		logoAddress(logo) {
 			return site.media.url(logo.Icon);

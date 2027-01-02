@@ -29,5 +29,6 @@ await import('./enums.test.mjs');
 
 // common/components (lógica pura)
 await import('./mpGridHelper.test.mjs');
+await import('./scrollableTabs.test.mjs');
 
 await report();

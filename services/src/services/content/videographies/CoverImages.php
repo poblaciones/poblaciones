@@ -26,17 +26,17 @@ class CoverImages
 		$this->cache = $cache;
 	}
 
-	/** Sin caché habilitada no hay dónde guardarlas. */
 	public function CanStore() : bool
 	{
-		return Context::Settings()->Cache()->Enabled === CacheSettings::Enabled;
+		return Context::Settings()->Cache()->Enabled !== CacheSettings::Disabled;
 	}
 
 	/** El contenido de la imagen, o nulo si todavía no se generó. */
 	public function Find(string $hash) : ?string
 	{
 		$image = null;
-		if (!$this->cache->HasData(self::Partition($hash), $hash, $image))
+		// Se lee aunque la caché esté configurada para escribir siempre: el servidor no puede redibujarlas.
+		if (!$this->cache->HasData(self::Partition($hash), $hash, $image, true))
 			return null;
 		return $image;
 	}
@@ -62,7 +62,6 @@ class CoverImages
 		$this->cache->Clear();
 	}
 
-	/** Reparte las carátulas en dieciséis archivos, para que ninguno crezca demasiado. */
 	private static function Partition(string $hash) : string
 	{
 		return substr($hash, 0, 1);

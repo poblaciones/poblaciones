@@ -26,7 +26,6 @@
 				<router-link v-if="path" class="ct-button" :to="path">Ver la síntesis</router-link>
 				<a v-if="slide.MapUrl" class="ct-button ct-light" :href="slide.MapUrl">Abrir en el mapa</a>
 			</div>
-			<p v-if="slide.Source" class="ct-slide-source">Fuente: {{ slide.Source }}.</p>
 		</div>
 		<div class="ct-slide-drawing">
 			<SlideDrawing :slide="slide" :palette="palette" :selected-id="regionId" />

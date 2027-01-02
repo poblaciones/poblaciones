@@ -43,13 +43,29 @@
 				Nivelar
 			</md-button>
 		</div>
-		<div class="md-layout" v-if="isTableReady">
+		<div v-if="isTableReady && isNarrow">
+			<div v-for="item in list" :key="item.Id" class="metricCard" :class="{ 'search-target': isSearchTarget(item) }">
+				<div class="metricHeader">
+					<div class="metricName">
+						{{ item.MetricVersion.Metric.Caption }} ({{ item.MetricVersion.Caption }})
+						<div v-if="Work.properties.Type === 'P'" class="metricGroup">{{ formatGroup(item.MetricVersion.Metric.MetricGroup) }}</div>
+					</div>
+					<mp-row-menu v-if="Work.CanEdit()" :items="metricMenu(item)" label="Acciones del indicador" />
+				</div>
+				<div v-for="variable in item.Variables" :key="variable.Id" class="metricVariable">
+					<button type="button" class="variableFormula" :class="{ defaultVariable: variable.IsDefault && item.Variables.length > 1 }"
+									@click="openVariableFormulaEdition(item, variable)">{{ formulaText(variable) }}</button>
+					<mp-row-menu :items="variableMenu(item, variable)" label="Acciones de la variable" />
+				</div>
+			</div>
+		</div>
+		<div class="md-layout" v-else-if="isTableReady">
 			<div class="md-layout-item">
 				<md-table v-model="list" md-card="">
 					<md-table-row slot="md-table-row" slot-scope="{ item }" md-alignment-top md-alignment-left-top
 													:class="{ 'search-target': isSearchTarget(item) }">
 						<md-table-cell class="selectable" md-label="Nombre" style="padding-right: 45px">
-							<div style="padding-top: 11px">
+							<div style="padding-top: 11px; min-width: 130px">
 								{{ item.MetricVersion.Metric.Caption }} ({{ item.MetricVersion.Caption }})
 							</div>
 							<template v-if="Work.CanEdit()">
@@ -137,8 +153,10 @@ import f from '@/backoffice/classes/Formatter';
 import LevelPopup from "@/backoffice/views/Dataset/LevelPopup";
 import arr from '@/common/framework/arr';
 import color from '@/common/framework/color';
+import narrowScreen from '@/common/mixins/narrowScreen';
 export default {
 	name: 'MetricsTab',
+	mixins: [narrowScreen],
 	data() {
 		return {
 			unUsedWorkVersionsList: [],
@@ -230,6 +248,38 @@ export default {
 				}
 			});
 			return pairs;
+		},
+		metricMenu(item) {
+			return [
+				{ caption: 'Cambiar el nombre o la edición', onClick: () => this.openEdition(item) },
+				{ caption: 'Agregar variable', onClick: () => this.createNewVariable(item) },
+				{ caption: 'Eliminar indicador', onClick: () => this.onDelete(item) }
+			];
+		},
+		variableMenu(item, variable) {
+			const items = [
+				{ caption: 'Fórmula', onClick: () => this.openVariableFormulaEdition(item, variable) },
+				{ caption: 'Simbología y coloreo', onClick: () => this.openVariableSymbologyEdition(item, variable) },
+				{ caption: 'Opciones', onClick: () => this.openVariableOptionsEdition(item, variable) }
+			];
+			if (this.Work.CanEdit() && item.Variables.length > 1) {
+				if (!this.isFirst(item, variable)) {
+					items.push({ caption: 'Subir una ubicación', onClick: () => this.up(item, variable) });
+				}
+				if (!this.isLast(item, variable)) {
+					items.push({ caption: 'Bajar una ubicación', onClick: () => this.down(item, variable) });
+				}
+				items.push({ caption: 'Quitar variable', onClick: () => this.onDeleteVariable(item, variable) });
+			}
+			return items;
+		},
+		formulaText(variable) {
+			const formula = this.formulaToSegments(variable).map(segment => segment.label).join('');
+			if (variable.FilterValue === null) {
+				return formula;
+			}
+			return formula + ' (' + f.formatColumn(this.getFilterColumn(variable), true) + this.formatFilterOperator(variable)
+				+ this.formatFilterValue(variable) + ')';
 		},
 		isSearchTarget(item) {
 			return String(item.Id) === this.$route.query.level;
@@ -471,6 +521,47 @@ export default {
 };
 </script>
 <style rel="stylesheet/scss" lang="scss" scoped>
+.metricCard {
+	margin-bottom: 10px;
+	border: 1px solid #e0e0e0;
+	border-radius: 6px;
+	background-color: #ffffff;
+}
+.metricHeader,
+.metricVariable {
+	display: flex;
+	align-items: center;
+	min-height: 48px;
+	padding-left: 12px;
+}
+.metricName {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 8px 0;
+	font-weight: 500;
+}
+.metricGroup {
+	color: #777777;
+	font-size: 12px;
+	font-weight: 400;
+}
+.metricVariable {
+	border-top: 1px solid #eeeeee;
+}
+.variableFormula {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 10px 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 13px;
+	text-align: left;
+}
+.defaultVariable {
+	font-weight: 700;
+}
 .innerList {
 	background-color: transparent;
 	margin-left: -16px;

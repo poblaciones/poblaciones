@@ -143,6 +143,23 @@ Db.prototype.CompleteUpload = function (videoId, bucketId, cover, metadata) {
 	return post('CompleteUpload', args, 'completar la subida');
 };
 
+Db.prototype.GetLinkableSources = function (workIds, boundaryIds) {
+	return get('GetLinkableSources', { workIds: workIds, boundaryIds: boundaryIds }, 'verificar las cartografías');
+};
+
+/** bucketId nulo: el archivo de video no cambió. cover nulo: se conserva la carátula. */
+Db.prototype.ImportVideo = function (video, bucketId, cover, metadata, publish) {
+	const args = { video: video, publish: publish };
+	if (bucketId) {
+		args.bucketId = bucketId;
+		args.metadata = metadata;
+	}
+	if (cover) {
+		args.cover = cover;
+	}
+	return post('ImportVideo', args, 'importar el video');
+};
+
 Db.prototype.GetStorageUsage = function () {
 	return get('GetStorageUsage', {}, 'obtener el espacio usado');
 };
@@ -369,6 +386,10 @@ Db.prototype.CompleteVideographies = function (after) {
 
 Db.prototype.GetPendingVideographyCovers = function (after) {
 	return get('GetPendingVideographyCovers', { after: after }, 'buscar las carátulas pendientes');
+};
+
+Db.prototype.GetStoredVideographyCovers = function (after) {
+	return get('GetStoredVideographyCovers', { after: after }, 'obtener las carátulas guardadas');
 };
 
 Db.prototype.StoreVideographyCover = function (id, hash, image) {

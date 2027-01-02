@@ -1,6 +1,6 @@
 <template>
-	<div class="mp-grid" :class="{ 'mp-grid-compact': compact }">
-		<mp-search v-model="search" @search="onSearchChanged" v-if="items && items.length > 0" class="mp-grid-search" :class="(captionColumn.widthPixels <= 320 ? 'offsetSearch' : '')" />
+	<div class="mp-grid" :class="{ 'mp-grid-compact': compact, 'mp-grid-narrow': isNarrow }">
+		<mp-search v-model="search" @search="onSearchChanged" v-if="items && items.length > 0" class="mp-grid-search" :class="(!isNarrow && captionColumn.widthPixels <= 320 ? 'offsetSearch' : '')" />
 		<div class="mp-grid-multiselect-overlay" v-if="multiSelectEnabled || hasChildren">
 			<transition name="bulk-actions-fade">
 				<span v-if="isMultiSelectActive && selectedItems.length > 0" class="bulk-actions-group">
@@ -56,7 +56,7 @@
 				<md-table-cell
 					:md-label="captionColumn.caption"
 					:md-sort-by="captionColumn.sortable ? captionColumn.property : null"
-					:style="columnStyle(captionColumn)"
+					:style="captionStyle"
 					:class="'align-' + captionColumn.align"
 					@click.native="onCellClick(row.item)">
 					<span class="mp-grid-indent" :class="row.hasChildren ? 'mp-grid-indent-parent' : 'mp-grid-indent-leaf'" :style="{ paddingLeft: (row.level * 32) + 'px' }">
@@ -67,11 +67,12 @@
 						<span v-else-if="captionColumn.html" v-html="formattedValue(captionColumn, row.item)"></span>
 						<template v-else>{{ formattedValue(captionColumn, row.item) }}</template>
 					</span>
+					<span v-if="detailColumns.length > 0" class="mp-grid-details">{{ detailsOf(row.item) }}</span>
 					<md-tooltip v-if="columnTooltip(captionColumn, row.item)" md-direction="bottom">{{ columnTooltip(captionColumn, row.item) }}</md-tooltip>
 				</md-table-cell>
 
 				<md-table-cell
-					v-for="col in middleColumnsResolved"
+					v-for="col in ownColumns"
 					:key="col.property"
 					:md-label="col.caption"
 					:md-sort-by="col.sortable ? col.property : null"
@@ -128,7 +129,20 @@
 
 				</md-table-cell>
 
-				<md-table-cell v-if="resolvedActions.length > 0" md-label="Acciones" class="align-left mp-grid-actions-cell" :style="{ width: actionsColumnWidth }">
+				<!-- En pantallas angostas los estados van juntos, sin título, y las acciones en un menú con sus nombres. -->
+				<md-table-cell v-if="mergedColumns.length > 0" md-label="" class="align-center mp-grid-merged-cell" :style="{ width: mergedColumnWidth }"
+					@click.native="onCellClick(row.item)">
+					<span v-for="(badge, bi) in mergedIcons(row.item)" :key="bi" class="mp-grid-merged-icon" role="img" :aria-label="badge.tooltip">
+						<i v-if="badge.isFontAwesome" class="mp-grid-fa-icon" :class="badge.icon" :style="badge.style"></i>
+						<md-icon v-else :style="badge.style">{{ badge.icon }}</md-icon>
+						<template v-if="badge.text">{{ badge.text }}</template>
+					</span>
+				</md-table-cell>
+
+				<md-table-cell v-if="isNarrow && resolvedActions.length > 0" md-label="" class="mp-grid-menu-cell" :style="{ width: actionsColumnWidth }">
+					<mp-row-menu v-if="menuItems(row.item).length > 0" :items="menuItems(row.item)" />
+				</md-table-cell>
+				<md-table-cell v-else-if="resolvedActions.length > 0" md-label="Acciones" class="align-left mp-grid-actions-cell" :style="{ width: actionsColumnWidth }">
 					<md-button
 						v-for="(action, ai) in rowActions(row.item)"
 						:key="ai"
@@ -195,6 +209,7 @@
 <script>
 
 import MpGridHelper from './MpGridHelper';
+import narrowScreen from '@/common/mixins/narrowScreen';
 import str from '@/common/framework/str';
 
 // Color por significado de los íconos de la columna de estados. Solo cubre
@@ -232,6 +247,7 @@ const ACTION_ICON_COLORS = new Map([
 export default {
 	name: 'MpGrid',
 	components: {},
+	mixins: [narrowScreen],
 	methods: {
 		identitySort(value) {
 			return value;
@@ -348,6 +364,63 @@ export default {
 		},
 		inlineIcons(col, item) {
 			return MpGridHelper.ResolveInlineIcons(col.icons, item);
+		},
+
+		// ── Pantallas angostas ──────────────────────────────────────────────
+
+		narrowHeaderWidthVars(offset) {
+			var widths = this.ownColumns.map(function (col) { return col.width; });
+			if (this.mergedColumns.length > 0) {
+				widths.push(this.mergedColumnWidth);
+			}
+			if (this.resolvedActions.length > 0) {
+				widths.push(this.actionsColumnWidth);
+			}
+			var vars = {};
+			for (var i = 0; i < widths.length; i++) {
+				vars['--mp-col-' + (i + 2 + offset) + '-width'] = widths[i];
+			}
+			return vars;
+		},
+		columnsInMode(mode) {
+			if (!this.isNarrow) {
+				return [];
+			}
+			return this.middleColumnsResolved.filter(function (col) { return col.narrow === mode; });
+		},
+		// «Rótulo: valor» de las columnas de texto que pasan debajo del título.
+		detailsOf(item) {
+			var parts = [];
+			for (var i = 0; i < this.detailColumns.length; i++) {
+				var col = this.detailColumns[i];
+				var text = MpGridHelper.DetailText(col, item);
+				if (text) {
+					parts.push(text);
+				}
+			}
+			return parts.join(' · ');
+		},
+		mergedIcons(item) {
+			var result = [];
+			for (var i = 0; i < this.mergedColumns.length; i++) {
+				var col = this.mergedColumns[i];
+				if (col.type === 'status') {
+					var icon = this.statusIcon(col, item);
+					result.push({ icon: icon, isFontAwesome: this.isFontAwesome(icon), tooltip: this.statusTooltip(col, item), text: null,
+						style: this.statusStyle(col, item) });
+				}
+				var badges = MpGridHelper.ResolveInlineIcons(col.icons, item);
+				for (var b = 0; b < badges.length; b++) {
+					result.push(Object.assign({}, badges[b], { style: this.statusIconStyle(badges[b].icon) }));
+				}
+			}
+			return result;
+		},
+		menuItems(item) {
+			var loc = this;
+			return this.rowActions(item).map(function (action) {
+				return { caption: loc.actionCaption(action, item), onClick: function () { loc.runAction(action, item); } };
+			});
 		},
 
 		comparator(a, b) {
@@ -625,9 +698,34 @@ export default {
 					disabled: col.disabled || null,
 					onChange: col.onChange || null,
 					icons: declaredIcons,
+					narrow: MpGridHelper.NarrowMode(col),
+					detail: col.detail || null,
 				});
 			}
 			return result;
+		},
+		// Las que se muestran en una celda propia.
+		ownColumns() {
+			if (this.isNarrow) {
+				return this.columnsInMode('show');
+			}
+			return this.middleColumnsResolved;
+		},
+		detailColumns() {
+			return this.columnsInMode('detail');
+		},
+		mergedColumns() {
+			return this.columnsInMode('merge');
+		},
+		// En una pantalla angosta la columna descriptiva toma el lugar que dejan las demás.
+		captionStyle() {
+			if (this.isNarrow) {
+				return {};
+			}
+			return this.columnStyle(this.captionColumn);
+		},
+		mergedColumnWidth() {
+			return '64px';
 		},
 		allColumns() {
 			return [this.captionColumn].concat(this.middleColumnsResolved);
@@ -641,6 +739,9 @@ export default {
 		headerWidthVars() {
 			var vars = {};
 			var offset = this.isMultiSelectActive ? 1 : 0;
+			if (this.isNarrow) {
+				return this.narrowHeaderWidthVars(offset);
+			}
 			for (var i = 0; i < this.allColumns.length; i++) {
 				if (this.allColumns[i].width) {
 					vars['--mp-col-' + (i + 1 + offset) + '-width'] = this.allColumns[i].width;
@@ -656,7 +757,7 @@ export default {
 		// achica con ella y el mensaje de vacío se parte palabra por palabra y
 		// se corta hacia la izquierda. Se le fija como mínimo la suma de sus columnas.
 		emptyTableStyle() {
-			if (this.rows.length > 0) {
+			if (this.rows.length > 0 || this.isNarrow) {
 				return {};
 			}
 			var total = 0;
@@ -785,6 +886,9 @@ export default {
 		// contenido; se dimensiona por el máximo. 40px es el ancho de un
 		// md-icon-button, más el padding del container.
 		actionsColumnWidth() {
+			if (this.isNarrow) {
+				return '48px';
+			}
 			return Math.max(1, this.resolvedActions.length) * 40 + 20 + 'px';
 		},
 	},
@@ -858,6 +962,12 @@ export default {
 		// - 'status': un ícono principal (icon, color, tooltip) más una
 		//   lista opcional de íconos satélite condicionales en icons (misma
 		//   forma que en 'icons', sin text).
+		// En pantallas angostas, narrow indica qué se hace con la columna:
+		// 'show' (celda propia), 'merge' (sus íconos van en una única celda de
+		// estados), 'detail' (rótulo y valor debajo del título) u 'hide' (se ve
+		// al entrar al ítem). detail(item) reemplaza al rótulo y valor. Por defecto: 'merge' para 'status' e 'icons',
+		// 'show' para 'switch' y 'detail' para el texto. La columna
+		// descriptiva se muestra siempre.
 		// Es una lista de objetos (no de strings) para poder sumar
 		// propiedades a futuro sin romper la interfaz.
 		columns: { type: Array, default: () => [] },
@@ -989,6 +1099,72 @@ export default {
 ::v-deep table {
 	table-layout: fixed;
 	width: auto !important;
+}
+
+// En pantallas angostas la tabla ocupa el ancho disponible, sin títulos sobre los estados ni las acciones.
+.mp-grid-narrow {
+	display: block;
+
+	::v-deep .md-table {
+		width: 100%;
+	}
+
+	::v-deep table {
+		width: 100% !important;
+	}
+
+	::v-deep .md-table-cell:first-child .md-table-cell-container,
+	::v-deep .md-table-head:first-child .md-table-head-label {
+		padding-left: 14px;
+	}
+
+	::v-deep .md-table-cell:first-child .md-table-cell-container {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	::v-deep .mp-grid-merged-cell .md-table-cell-container,
+	::v-deep .mp-grid-menu-cell .md-table-cell-container {
+		justify-content: center;
+		padding-left: 0;
+		padding-right: 0 !important;
+	}
+
+	.mp-grid-search {
+		max-width: calc(100% - 170px);
+		transform: none;
+		left: 84px;
+	}
+
+	.mp-grid-pagination-bar {
+		grid-template-columns: 1fr;
+		justify-items: center;
+		padding-right: 0;
+	}
+
+	.mp-grid-pagination-spacer {
+		display: none;
+	}
+}
+
+.mp-grid-details {
+	margin-top: 2px;
+	color: #777777;
+	font-size: 12px;
+	line-height: 1.35;
+}
+
+.mp-grid-merged-icon {
+	display: inline-flex;
+	align-items: center;
+	font-size: 12px;
+}
+
+.mp-grid-merged-icon .md-icon {
+	width: 20px;
+	min-width: 20px;
+	height: 20px;
+	font-size: 19px !important;
 }
 
 ::v-deep td,

@@ -21,3 +21,15 @@ export async function generateCovers(db, photographer, onProgress, isCancelled) 
 	}
 	return progress;
 }
+
+/** Pide tramos hasta juntar al menos «minimum» carátulas guardadas, o hasta que no queden videografías. */
+export async function findStoredCovers(db, after, minimum) {
+	const found = { covers: [], after: after, isDone: false };
+	while (!found.isDone && found.covers.length < minimum) {
+		const step = await db.GetStoredVideographyCovers(found.after);
+		found.covers.push(...step.Covers);
+		found.after = step.AfterId;
+		found.isDone = step.Done;
+	}
+	return found;
+}

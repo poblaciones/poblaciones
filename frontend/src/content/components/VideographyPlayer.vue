@@ -1,99 +1,164 @@
 <template>
 	<div class="ct-videography-player">
 		<div ref="stage" class="ct-videography-stage" :style="stageStyle"></div>
-		<DataLoading v-if="isLoading" class="ct-viewer-message" />
+		<VideographyCover v-if="!hasStarted" :videography="videography" />
+		<DataLoading v-if="isLoading && active" class="ct-viewer-message" />
 		<p v-if="message" class="ct-viewer-message">{{ message }}</p>
+		<ReelControls v-if="isReady" :is-paused="isPaused && active" :is-muted="isMuted" :offers-sound="isForcedMute && isMuted"
+			:progress="progress" @toggle="pressScene" @toggle-sound="toggleSound" @seek="seek" />
 	</div>
 </template>
 
 <script>
 import { markSeen, isSoundMuted, saveSoundPreference } from '../classes/seen';
 import { loadVideography, musicAddress, videographyKey } from '../classes/videography';
+import { releasePlayback, takePlayback } from '../classes/playback';
 import { recordUsage } from '@/common/framework/usageEvents';
 import DataLoading from './DataLoading.vue';
+import ReelControls from './ReelControls.vue';
+import VideographyCover from './VideographyCover.vue';
 
 export default {
 	name: 'VideographyPlayer',
-	components: { DataLoading },
+	components: { DataLoading, ReelControls, VideographyCover },
 	props: {
 		videography: { type: Object, required: true },
+		// Inactiva queda preparada, con su carátula a la vista, para empezar en cuanto se active.
+		active: { type: Boolean, default: true },
 		// Los navegadores no dejan empezar con sonido sin un clic previo.
 		startsMuted: { type: Boolean, default: false },
 		loop: { type: Boolean, default: true }
 	},
 	data() {
-		return { isLoading: true, message: '' };
+		return { isLoading: true, isReady: false, hasStarted: false, isPaused: false, isMuted: false, isForcedMute: false, progress: 0, message: '' };
 	},
 	computed: {
 		stageStyle() {
 			return { background: this.videography.estilo.fondo };
 		}
 	},
+	watch: {
+		active(isActive) {
+			if (isActive) {
+				this.start();
+			} else {
+				this.rewind();
+			}
+		}
+	},
 	mounted() {
 		this.reported = {};
 		loadVideography(this.videography).then(({ player, script, narration }) => {
 			if (script === null) {
-				this.isLoading = false;
 				this.message = 'No hay datos suficientes para esta videografía.';
-			} else {
+			} else if (!this.isClosed) {
 				this.player = player;
-				this.script = script;
-				this.narration = narration;
-				this.play();
+				this.mount(script, narration);
 			}
 		}).catch((error) => {
-			this.isLoading = false;
 			this.message = 'No fue posible cargar la videografía.';
 			throw error;
+		}).finally(() => {
+			this.isLoading = false;
 		});
 	},
 	beforeDestroy() {
+		// La carga puede terminar después de haber pasado a otra o cerrado el visor.
 		this.isClosed = true;
-		this.stop();
+		releasePlayback(this);
+		if (this.player) {
+			this.player.desmontar(this.$refs.stage);
+		}
 	},
 	methods: {
-		stop() {
-			if (this.player) {
-				this.player.desmontar(this.$refs.stage);
-			}
-		},
-		play() {
-			// Mientras se cargaba se pudo haber pasado a otra o cerrado el visor.
-			if (this.isClosed) {
-				return;
-			}
-			this.isLoading = false;
-			markSeen(videographyKey(this.videography));
-			this.report('play');
+		mount(script, narration) {
 			let sceneCount = 0;
-			const isSoundOn = !this.startsMuted && !isSoundMuted();
-			const options = {
-				musica: musicAddress(this.script.estilo.musica),
-				locucion: this.narration,
-				comenzar: true,
-				sonido: isSoundOn,
-				alCambiarElSonido: (isOn) => saveSoundPreference(!isOn),
+			this.isMuted = true;
+			this.player.montar(this.$refs.stage, script, {
+				musica: musicAddress(script.estilo.musica),
+				locucion: narration,
+				controles: false,
+				repetir: this.loop,
 				alMontar: (controls) => {
 					sceneCount = controls.escenas.length;
+					this.total = controls.total;
+					this.controls = controls;
+					this.isReady = true;
+					if (this.active) {
+						this.start();
+					}
+				},
+				alCambiarLaMarcha: this.onRunningChange,
+				alAvanzar: (fraction) => {
+					this.progress = fraction;
 				},
 				alCambiarDeEscena: (scene) => {
-					if (sceneCount > 0 && scene >= sceneCount / 2) {
+					if (this.hasStarted && sceneCount > 0 && scene >= sceneCount / 2) {
 						this.report('half');
 					}
 				},
 				alTerminar: () => {
+					this.hasEnded = !this.loop;
 					this.report('end');
-					// En el visor se repite hasta que se pasa a otra.
-					if (this.loop) {
-						this.stop();
-						this.play();
-					}
 				}
-			};
-			if (this.$listeners['scene-click']) {
-				options.alPulsarLaEscena = () => this.$emit('scene-click');
+			});
+		},
+		start() {
+			if (this.isReady) {
+				this.isForcedMute = this.startsMuted || !hasUserActivation();
+				this.setMuted(this.isForcedMute || isSoundMuted());
+				this.hasStarted = true;
+				this.isPaused = false;
+				this.controls.reproducir();
 			}
-			this.player.montar(this.$refs.stage, this.script, options);
+		},
+		rewind() {
+			if (this.isReady) {
+				this.controls.pausar();
+				this.controls.irA(0);
+				this.hasStarted = false;
+			}
+		},
+		/** Donde se reproduce en miniatura, la página puede pedir que el clic la lleve al primer plano. */
+		pressScene() {
+			if (this.isPaused) {
+				this.resume();
+			} else if (this.$listeners['scene-click']) {
+				this.$emit('scene-click');
+			} else {
+				this.controls.pausar();
+			}
+		},
+		resume() {
+			if (this.hasEnded) {
+				this.hasEnded = false;
+				this.controls.irA(0);
+			}
+			this.controls.reproducir();
+		},
+		seek(fraction) {
+			this.hasEnded = false;
+			// No se llega al último cuadro: al arrastrar, la pieza no se da por terminada.
+			this.controls.irA(Math.min(fraction * this.total, this.total - 2));
+		},
+		setMuted(isMuted) {
+			this.isMuted = isMuted;
+			this.controls.sonar(!isMuted);
+		},
+		toggleSound() {
+			this.isForcedMute = false;
+			this.setMuted(!this.isMuted);
+			saveSoundPreference(this.isMuted);
+		},
+		onRunningChange(isRunning) {
+			this.isPaused = !isRunning;
+			if (isRunning) {
+				takePlayback(this, () => this.controls.pausar());
+				markSeen(videographyKey(this.videography));
+				this.report('play');
+			} else {
+				releasePlayback(this);
+			}
 		},
 		report(event) {
 			if (!this.reported[event]) {
@@ -103,4 +168,9 @@ export default {
 		}
 	}
 };
+
+/** Sin un toque previo en la página el sonido no suena. Los navegadores que no lo informan se tratan como si lo hubiera habido. */
+function hasUserActivation() {
+	return !navigator.userActivation || navigator.userActivation.hasBeenActive;
+}
 </script>

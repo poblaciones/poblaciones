@@ -146,7 +146,9 @@ class VideographyScriptModel
 	public function CurrentCovers(int $afterId, int $limit) : array
 	{
 		Profiling::BeginTimer();
-		$result = App::Db()->fetchAll("SELECT vsc_id, vsc_hash, vsc_cover FROM content_place_videography
+		$result = App::Db()->fetchAll("SELECT vsc_id, vsc_hash, vsc_cover, cpc_clipping_region_item_id AS ItemId
+			FROM content_place_videography
+			JOIN content_place ON cpc_id = vsc_place_id
 			JOIN content_videography_topic ON vto_id = vsc_videography_topic_id AND vto_is_enabled = 1
 			WHERE vsc_data_version >= ? AND vsc_id > ? ORDER BY vsc_id LIMIT " . $limit, [$this->CurrentDataVersion(), $afterId]);
 		Profiling::EndTimer();

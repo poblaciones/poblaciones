@@ -37,7 +37,7 @@
 				</md-button>
 			</div>
 			<JqxGrid ref="activeGrid"
-							 :width="gridwidth"
+							 :width="visibleWidth"
 							 :height="(showingErrors ? 300 : 350)"
 							 @bindingcomplete="bindingcomplete($event)"
 							 :virtualmode="true"
@@ -155,6 +155,7 @@ import str from '@/common/framework/str';
 import err from '@/common/framework/err';
 import Localization from "@/backoffice/classes/Localization";
 
+import narrowScreen from "@/common/mixins/narrowScreen";
 import JqxGrid from "jqwidgets-scripts/jqwidgets-vue/vue_jqxgrid.vue";
 // https://www.jqwidgets.com/vue/vue-grid/
 
@@ -162,6 +163,7 @@ var columnFormatEnum = require("@/common/enums/columnFormatEnum");
 
 export default {
   name: "activeGrid",
+	mixins: [narrowScreen],
 	components: {
 		JqxGrid,
 		FixCode,
@@ -211,6 +213,13 @@ export default {
 		}
 	},
   computed: {
+		// En una pantalla angosta la grilla se ajusta al ancho y se desplaza dentro de sí misma.
+		visibleWidth() {
+			if (this.isNarrow) {
+				return '100%';
+			}
+			return this.gridwidth;
+		},
     Dataset() {
       return window.Context.CurrentDataset;
     },

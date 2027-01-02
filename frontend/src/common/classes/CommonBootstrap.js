@@ -31,7 +31,9 @@ import MpImageUpload from '@/common/components/MpImageUpload';
 import MpFileUpload from '@/common/components/MpFileUpload';
 import MpSelect from '@/common/components/MpSelect';
 import MpGrid from '@/common/components/MpGrid';
+import MpRowMenu from '@/common/components/MpRowMenu';
 import MpHelp from '@/common/components/MpHelp';
+import scrollableTabs from '@/common/js/scrollableTabs';
 
 export default class CommonBootstrap {
 	/** Plugins que usan los 4 módulos (VueMaterial, VTooltip, VueHotkey). */
@@ -66,6 +68,8 @@ export default class CommonBootstrap {
 		Vue.component('stepper', Stepper);
 		Vue.component('mp-select', MpSelect);
 		Vue.component('mp-grid', MpGrid);
+		Vue.component('mp-row-menu', MpRowMenu);
+		Vue.directive('scrollable-tabs', scrollableTabs);
 		Vue.component('mp-search', MpSearch);
 		Vue.component('mp-help', MpHelp);
 		Vue.component('mp-color-picker', MpColorPicker);

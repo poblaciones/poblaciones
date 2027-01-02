@@ -10,6 +10,7 @@
         </div>
       </div>
     </div>
+    <work-strips v-if="Work && isNarrow" />
     <Topbar v-if="this.Work" style="padding-left: 0px !important;" />
     <notice-changes-v5 ></notice-changes-v5>
     <invoker ref="invoker"></invoker>
@@ -20,12 +21,16 @@
 import AppMain from './AppMain';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import WorkStrips from './WorkStrips';
+import narrowScreen from '@/common/mixins/narrowScreen';
 import Split from 'split.js';
 import NoticeChangesV5 from './NoticeChangesV5';
 
 export default {
   name: 'layout',
+  mixins: [narrowScreen],
   components: {
+    WorkStrips,
     Sidebar,
     Topbar,
     AppMain,
@@ -120,5 +125,19 @@ export default {
 	}
 	#mainPanel.collapsed {
 	padding-left: 0px;
+	}
+
+	/* En pantallas angostas WorkStrips reemplaza a la barra lateral. Split.js fija los anchos en cada elemento. */
+	@media (max-width: 768px) {
+		#panMain,
+		::v-deep .gutter {
+			display: none;
+		}
+
+		#panRight {
+			width: 100% !important;
+			top: 96px;
+			height: calc(100% - 96px);
+		}
 	}
 </style>

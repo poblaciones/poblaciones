@@ -251,6 +251,33 @@ module.exports = {
 		return result;
 	},
 
+	// Qué se hace con una columna en una pantalla angosta (ver columns en MpGrid).
+	NarrowMode(column) {
+		if (column.narrow) {
+			return column.narrow;
+		}
+		if (column.type === 'status' || column.type === 'icons') {
+			return 'merge';
+		}
+		if (column.type === 'switch') {
+			return 'show';
+		}
+		return 'detail';
+	},
+	DetailText(column, item) {
+		if (column.detail) {
+			return column.detail(item);
+		}
+		var text = this.PlainText(this.GetColumnSearchText(column, item)).trim();
+		if (text === '' || text === '-') {
+			return '';
+		}
+		return column.caption + ': ' + text;
+	},
+	PlainText(html) {
+		return ('' + html).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ');
+	},
+
 	// Texto de una columna tal como se ve en la grilla, para la búsqueda
 	// que abarca todos los campos mostrados (ver GetRowSearchText). Por
 	// tipo: 'switch' da 'Sí'/'No'; 'icons' concatena el text de cada

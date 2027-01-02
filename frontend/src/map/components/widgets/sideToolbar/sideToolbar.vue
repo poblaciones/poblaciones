@@ -3,8 +3,9 @@
     <!-- Toolbar con los botones principales -->
     <SideButtons
       :active-panel="activePanel" :backgroundColor="backgroundColor"
-      :sidebar-position="sidebarPosition"
+      :sidebar-position="sidebarPosition" :offers-statistics="offersStatistics"
       @panel-toggle="handlePanelToggle"
+      @statistics-toggle="$emit('statisticsToggle')"
       @update:sidebarPosition="onSidebarPositionChange"
     />
 
@@ -110,6 +111,11 @@ export default {
     sidebarPosition: {
       type: String,
       default: 'middle',
+    },
+    // Agrega a la barra el botón del panel de estadísticas (teléfonos).
+    offersStatistics: {
+      type: Boolean,
+      default: false,
     },
   },
   data() {

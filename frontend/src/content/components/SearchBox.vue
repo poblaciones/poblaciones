@@ -1,8 +1,15 @@
 <template>
-	<form class="ct-search" role="search" @submit.prevent="submit">
-		<input v-model="text" type="search" placeholder="Buscar un lugar, un tema o una persona" aria-label="Buscar" role="combobox"
+	<form class="ct-search" :class="{ 'ct-search-open': isOpen }" role="search" @submit.prevent="submit">
+		<!-- En pantallas angostas el campo está plegado en este botón y, desplegado, ocupa el ancho del encabezado. -->
+		<button type="button" class="ct-search-toggle" :aria-label="toggleCaption" :aria-expanded="String(isOpen)" @mousedown.prevent @click="toggle">
+			<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+				<path v-if="isOpen" d="M6 6l12 12M18 6L6 18" />
+				<path v-else d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21" />
+			</svg>
+		</button>
+		<input ref="input" v-model="text" type="search" placeholder="Buscar un lugar, un tema o una persona" aria-label="Buscar" role="combobox"
 			:aria-expanded="String(options.length > 0)" autocomplete="off" @input="schedule" @keydown.down.prevent="move(1)"
-			@keydown.up.prevent="move(-1)" @keydown.esc="close" @blur="closeLater">
+			@keydown.up.prevent="move(-1)" @keydown.esc="fold" @blur="closeLater">
 		<ul v-if="options.length > 0" class="ct-suggestions" role="listbox">
 			<li v-for="(option, index) in options" :key="option.key" role="option" :aria-selected="String(index === current)"
 				:class="{ 'ct-current': index === current }">
@@ -22,7 +29,22 @@ const MIN_LENGTH = 2;
 export default {
 	name: 'SearchBox',
 	data() {
-		return { text: '', options: [], current: -1, timer: null };
+		return { text: '', options: [], current: -1, timer: null, isOpen: false };
+	},
+	computed: {
+		toggleCaption() {
+			if (this.isOpen) {
+				return 'Cerrar el buscador';
+			}
+			return 'Buscar';
+		}
+	},
+	watch: {
+		$route(route, previous) {
+			if (route.path !== previous.path) {
+				this.fold();
+			}
+		}
 	},
 	methods: {
 		schedule() {
@@ -57,12 +79,12 @@ export default {
 				this.open(this.options[this.current]);
 			} else if (this.text.trim() !== '') {
 				clearTimeout(this.timer);
-				this.close();
+				this.fold();
 				this.navigate({ path: '/buscar', query: { q: this.text.trim() } });
 			}
 		},
 		open(option) {
-			this.close();
+			this.fold();
 			if (option.address) {
 				window.location.href = option.address;
 			} else {
@@ -73,6 +95,20 @@ export default {
 			if (this.$router.resolve(location).route.fullPath !== this.$route.fullPath) {
 				this.$router.push(location);
 			}
+		},
+		toggle() {
+			if (this.isOpen) {
+				this.fold();
+			} else {
+				this.isOpen = true;
+				this.$nextTick(() => this.$refs.input.focus());
+			}
+		},
+		/** Sin el foco, el teléfono retira el teclado. */
+		fold() {
+			this.close();
+			this.isOpen = false;
+			this.$refs.input.blur();
 		},
 		close() {
 			this.options = [];

@@ -9,6 +9,7 @@ use helena\services\content as services;
 use helena\services\content\places;
 use minga\framework\Context;
 use minga\framework\Params;
+use minga\framework\PublicException;
 
 $basePath = App::Settings()->Content()->BasePath;
 
@@ -98,6 +99,11 @@ App::Get('/services/content/GetBoundary', function () {
 	return App::Json($controller->GetBoundary($boundaryId, Params::GetInt('version')));
 });
 
+App::Get('/services/content/GetTopicWorks', function () {
+	$controller = new services\HomeService();
+	return App::JsonImmutable($controller->GetTopicWorks(Params::GetMandatory('topic'), intval(Params::Get('offset', 0))));
+});
+
 App::Get('/services/content/GetRecent', function () {
 	$controller = new services\HomeService();
 	return App::JsonImmutable($controller->GetRecent());
@@ -164,6 +170,19 @@ App::Get('/services/content/GetSuggestions', function () {
 App::Get('/services/content/GetViewerQueue', function () {
 	$controller = new services\SuggestionService();
 	return App::Json($controller->GetViewerQueue(Params::GetMandatory('kind'), Params::GetIntMandatory('id')));
+});
+
+App::Get('/services/content/GetReelInfo', function () {
+	$controller = new services\ReelService();
+	return App::Json($controller->GetInfo(Params::GetMandatory('kind'), Params::GetIntMandatory('id'), Params::Get('topic')));
+});
+
+App::Post('/services/content/SetLike', function () {
+	if (Context::Settings()->readonlyForMaintenance)
+		throw new PublicException('El sitio está en mantenimiento. Intente más tarde.');
+	$controller = new services\ReelService();
+	return App::Json($controller->SetLike(Params::GetMandatory('kind'), Params::GetIntMandatory('id'), Params::Get('topic'),
+		Params::GetMandatory('visitor'), Params::GetBoolMandatory('liked')));
 });
 
 App::Get('/services/content/GetAuthor', function () {

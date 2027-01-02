@@ -18,15 +18,21 @@
 				<mp-copy :text="tags"></mp-copy>
 			</div>
 			<div class="text">{{ tags }}</div>
+			<p v-if="subtitles">
+				<md-button class="md-raised" @click="downloadSubtitles"><md-icon>subtitles</md-icon> Descargar los subtítulos</md-button>
+			</p>
 		</md-dialog-content>
 		<md-dialog-actions>
 			<md-button @click="activateDialog = false">Cerrar</md-button>
+			<md-button class="md-primary" @click="copyAndOpen">Copiar la descripción y abrir YouTube</md-button>
 		</md-dialog-actions>
 	</md-dialog>
 </template>
 
 <script>
-import { youtubeDescription } from '../../classes/youtube';
+import { youtubeTexts } from '../../classes/youtube';
+import { publishingAddress } from '../../classes/socialTexts';
+import { downloadBlob } from '../../classes/fileReading';
 
 export default {
 	name: 'YoutubePopup',
@@ -35,7 +41,9 @@ export default {
 			activateDialog: false,
 			title: '',
 			description: '',
-			tags: ''
+			tags: '',
+			subtitles: null,
+			fileName: ''
 		};
 	},
 	methods: {
@@ -43,11 +51,21 @@ export default {
 			var loc = this;
 			window.Db.GetLinks().then(function (links) {
 				const socialLinks = links.filter(function (link) { return link.Block === 'footer_social'; });
-				loc.title = video.Caption;
-				loc.description = youtubeDescription(video, socialLinks, longVideo, window.mainHost);
-				loc.tags = ['Poblaciones'].concat(topicNames).join(', ');
+				const texts = youtubeTexts(video, topicNames, socialLinks, longVideo, window.mainHost);
+				loc.title = texts.title;
+				loc.description = texts.description;
+				loc.tags = texts.tags.join(', ');
+				loc.subtitles = video.Subtitles;
+				loc.fileName = video.Slug;
 				loc.activateDialog = true;
 			});
+		},
+		copyAndOpen() {
+			this.$clipboard(this.description);
+			window.open(publishingAddress('youtube', this.description), '_blank');
+		},
+		downloadSubtitles() {
+			downloadBlob(new Blob([this.subtitles], { type: 'application/x-subrip' }), this.fileName + '.srt');
 		}
 	}
 };

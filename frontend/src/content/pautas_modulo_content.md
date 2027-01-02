@@ -5,6 +5,7 @@ Documento de arranque para retomar el trabajo sobre el sitio público de conteni
 ## 1. Cómo arrancar una conversación nueva
 
 - **Para discutir el diseño:** alcanza con este archivo.
+- **Para tocar videografías** (composición, reproductor, voz): leer además `../../videography/pautas_modulo_videografias.md`.
 - **Para escribir código:** subir además el zip de `frontend` y de `services` (sin `config/settings.php`). El código es la fuente de verdad: verificar nombres y firmas antes de editar.
 
 Durante la conversación: separar lo verificado de lo supuesto, consultar con opciones las decisiones de diseño y no extender el alcance de lo pedido.
@@ -36,6 +37,17 @@ Los pedidos públicos llevan `w=<firma>` y se guardan en caché. La firma llega 
 
 `router/routes.js` y `services/src/services/content/ContentRoutes.php` deben coincidir. Una ruta nueva se agrega en ambos y en `tests/routes.test.mjs`. `textPage` va antes de `notFound` y después de todas las demás, porque toma cualquier segmento.
 
+### Carga, listas y navegación
+
+Criterios ya pedidos para la interfaz; valen para toda página o componente nuevo.
+
+- Lo que llega después reserva su lugar: la página usa `DataLoading` (además, de él depende que el pie no quede a mitad de pantalla) y las partes secundarias, marcadores `ct-placeholder`. El contenido principal no cambia de ancho al llegar el resto.
+- Si un pedido falla, su marcador se retira (`finally`) y el error sigue su curso, sin `catch` que lo oculte.
+- Las listas de más de 10 elementos usan `ShowMore`; si la lista es lo último de la página, muestra hasta 50.
+- Dentro de una ficha de cartografía, elegir un elemento de una lista filtra ahí mismo (se desagrega), con una etiqueta para quitar el filtro y «Ver síntesis» en pestaña nueva. No se salta a otra ficha.
+- Un video o videografía no lleva al lado un texto que repita su título.
+- Los avisos de funcionamiento interno se muestran solo a administradores.
+
 ## 4. Videos
 
 - Un video vertical es un **reel**. Puede derivar de un video largo (`cvi_long_video_id`).
@@ -44,6 +56,18 @@ Los pedidos públicos llevan `w=<firma>` y se guardan en caché. La firma llega 
 - Los archivos están en `services/storage/content`; `classes/media.js` arma sus direcciones, incluidas las copias en otros servidores.
 - `classes/usage.js` cuenta cada suceso una sola vez por reproducción.
 - Un video horizontal con capítulos usa controles propios (`ChapterControls.vue`), que los muestran en la línea de tiempo.
+
+- Los textos de un video importado pueden traer `{enlace_video}` y `{enlace_video_largo}`: se guardan así y los reemplaza `VideoLinkMarks.php` al mostrarlos.
+
+### Reproducción y visor vertical
+
+- En la pestaña suena una sola pieza a la vez: todo reproductor nuevo pide el turno con `takePlayback` (`classes/playback.js`). Los elementos `video` y `audio` ya quedan incluidos.
+- Un toque pausa y deja el botón de reproducir centrado, igual en videos, reels y videografías.
+- `VerticalViewer.vue` mantiene montadas la pieza actual y sus vecinas, para que la siguiente ya esté lista. Solo reproduce la que tiene `active`.
+- Arriba y abajo pasa de pieza; hacia la izquierda va a su página (`classes/swipe.js`).
+- `ReelControls.vue` (me gusta y compartir) y `ReelDetails.vue` (institución o autor, y título; en una videografía, el lugar hace de autor) son los mismos para reels y videografías.
+- En pantalla angosta un reel se ve siempre en el visor, también al entrar por su dirección.
+- «Me gusta» no pide cuenta: el navegador se identifica con un valor al azar, del que se guarda solo el hash (`content_like`), con un límite por hora y dirección.
 
 ## 5. Lugares
 
@@ -61,13 +85,18 @@ Las fichas y listados leen tablas `content_place*`, que se llenan desde studio (
 
 Tablas con prefijo `content_`, columnas con prefijo de tres letras, ids autonuméricos.
 
-Para un ambiente nuevo, en este orden: `content_etapa1.sql`, `content_etapa2.sql`, `content_etapa2_delimitaciones.sql`, `content_datos_iniciales.sql`; copiar `storage/content`, compilar y recalcular todos los lugares desde studio.
+### Migraciones y pase
+
+- Todo cambio de esquema o de datos va en un `content_*.sql` nuevo, que se pueda ejecutar más de una vez y termine actualizando la tabla `version` con el número siguiente al mayor.
+- Las tablas nuevas llevan claves foráneas e índices.
+- Antes de importar desde otra fuente (por ejemplo WordPress), contar los registros por categoría y confirmar cuáles corresponden.
+- La primera instalación en un servidor se hace con el paquete de pase que recibe el investigador, no con los `content_etapa*.sql` sueltos. Los datos cargados en local que refieren a cartografías inexistentes allí hay que revisarlos antes de pasar.
 
 ## 7. Estilos
 
 `styles/site.css`, con clases de prefijo `ct-` y variables en `.ct-site`. Cortes para pantallas angostas en 1100 px y 860 px. Los colores de los temas salen solo de `classes/palette.js`.
 
-Pendiente: en celular, las acciones del encabezado y varias del pie deben pasar a un menú desplegable.
+En pantallas angostas, lo que no entra se pliega en lugar de partirse en renglones: el buscador es un ícono que se expande y se cierra al elegir; las instituciones de cada autor se despliegan; años, ediciones e indicadores van en un renglón desplazable (`PillStrip.vue`) que indica de qué lado hay más y mantiene a la vista lo elegido.
 
 ## 8. Convenciones de código
 
@@ -82,6 +111,8 @@ Pendiente: en celular, las acciones del encabezado y varias del pie deben pasar 
 
     npm run test:content                      (desde frontend/)
     vendor/bin/phpunit src/tests/content      (desde services/)
+
+Para ver el sitio funcionando sin datos reales: `herramientas/entorno_local/LEEME.md` (requiere `vendor.zip`). Esa base es chica: no muestra problemas de rendimiento, que en el sitio real aparecen en el país y las provincias.
 
 ## Ayuda en línea
 

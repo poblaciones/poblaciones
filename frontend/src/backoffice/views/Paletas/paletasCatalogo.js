@@ -297,6 +297,15 @@ export default [
 </md-menu>`
 			},
 			{
+				title: 'mp-row-menu',
+				note: 'Acciones de un elemento, por su nombre. Es lo que usa mp-grid en pantallas angostas.',
+				state: { action: '' },
+				code: `<mp-row-menu label="Acciones del indicador" :items="[
+	{ caption: 'Editar', onClick: () => { action = 'Editar'; } },
+	{ caption: 'Eliminar', onClick: () => { action = 'Eliminar'; } }
+]" />`
+			},
+			{
 				title: 'Botón con texto',
 				state: { format: '' },
 				code: `<md-menu md-size="medium" md-align-trigger>
@@ -432,7 +441,8 @@ export default [
 				title: 'Pestañas',
 				note: 'Cada md-tab lleva un id propio y md-label.',
 				frame: 'column',
-				code: `<md-tabs md-alignment="left" style="width: 100%">
+				note: 'v-scrollable-tabs permite alcanzar las solapas que no entran, arrastrando o con flechas.',
+				code: `<md-tabs v-scrollable-tabs md-alignment="left" style="width: 100%">
 	<md-tab id="tab-data" md-label="Datos"><p>Contenido de la pestaña de datos.</p></md-tab>
 	<md-tab id="tab-style" md-label="Estilo"><p>Contenido de la pestaña de estilo.</p></md-tab>
 </md-tabs>`

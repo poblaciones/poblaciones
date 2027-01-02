@@ -112,6 +112,24 @@ Cada columna es un objeto. Propiedades comunes a todos los tipos:
 | `tooltip` | Texto del tooltip. Fijo o `(item) => string`. |
 | `href` | Muestra el valor como link. Fijo o `(item) => string`. |
 
+| `narrow` | Qué se hace con la columna en pantallas angostas (ver abajo). |
+| `detail` | `(item) => string`; texto que reemplaza al «Título: valor» en el modo `'detail'`. |
+
+### Pantallas angostas
+
+Hasta 768 px la grilla ocupa el ancho disponible, las acciones pasan a un menú de tres puntos con sus nombres, en una
+columna final sin título, y cada columna sigue su `narrow`:
+
+| Valor | Efecto | Por defecto en |
+|---|---|---|
+| `'merge'` | Sus íconos van en una única celda de estados, sin título | `type: 'status'` e `'icons'` |
+| `'detail'` | «Título: valor» debajo de la descriptiva | texto |
+| `'show'` | Conserva su celda | `type: 'switch'` |
+| `'hide'` | No se muestra | |
+
+Un dato que en escritorio solo está en un tooltip necesita `narrow: 'detail'` con `detail`, porque en un teléfono no se
+puede ver de otro modo (por ejemplo, la fecha de modificación en `Works.vue`).
+
 El **título** de columna va centrado siempre, salvo el de la primera; `align` no
 lo afecta.
 

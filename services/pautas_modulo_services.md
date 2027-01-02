@@ -537,6 +537,8 @@ completan el registro.
 framework: `App` (983), `ClippingRegionService` (951), `DatasetColumnService` (858), `MonthlyAnalyzer` (856),
 `WorkService` (855), `MetricService` (791), `PublishDataTables` (782), `SanitizeGeometry` (782), `GeoGeometry` (782).
 
+**Sitio de contenidos y videografías.** `services/content/` y `services/studio/` alimentan `/content` y `/studio`. Sus reglas están en el frontend: `src/content/pautas_modulo_content.md`, `src/studio/pautas_modulo_studio.md` y `videography/pautas_modulo_videografias.md`.
+
 ## 15. Recetas
 
 **Agregar un endpoint**

@@ -3,6 +3,7 @@
 		<invoker ref="invoker"></invoker>
 		<video-popup ref="videoPopup" :types="types" :topics="topics" :videos="videos" @completed="loadData"
 								 @history="openHistory"></video-popup>
+		<video-import-popup ref="importPopup" :types="types" :topics="topics" @completed="loadData"></video-import-popup>
 		<video-types-popup ref="typesPopup" @completed="loadData"></video-types-popup>
 		<history-popup ref="historyPopup" @completed="onRestored"></history-popup>
 
@@ -11,6 +12,11 @@
 				<md-icon>add_circle_outline</md-icon>
 				Nuevo video
 			</md-button>
+			<md-button data-testid="videos.importar" @click="$refs.importInput.click()">
+				<md-icon>unarchive</md-icon>
+				Importar
+			</md-button>
+			<input ref="importInput" type="file" accept=".zip,application/zip" multiple class="importInput" @change="onPackagesSelected" />
 			<md-button @click="openTypes">
 				<md-icon>category</md-icon>
 				Tipos de video
@@ -43,6 +49,7 @@
 <script>
 import arr from '@/common/framework/arr';
 import VideoPopup from './VideoPopup';
+import VideoImportPopup from './VideoImportPopup';
 import VideoTypesPopup from './VideoTypesPopup';
 import HistoryPopup from '../../components/HistoryPopup';
 import { formatBytes, formatDate, today } from '../../classes/fileReading';
@@ -52,6 +59,7 @@ export default {
 	name: 'Videos',
 	components: {
 		VideoPopup,
+		VideoImportPopup,
 		VideoTypesPopup,
 		HistoryPopup
 	},
@@ -159,8 +167,15 @@ export default {
 			this.$refs.videoPopup.show({
 				Id: null, TypeId: typeId, LongVideoId: null, Caption: '', Slug: '', Summary: '', Description: '', Credits: '',
 				Status: 'D', Date: today(), YoutubeId: '', File: null, Cover: null, IsVertical: 0, DurationSeconds: null,
-				TopicIds: [], Sources: [], Chapters: []
+				TopicIds: [], Sources: [], Chapters: [], Social: null, Subtitles: null, LongVideoKey: null
 			});
+		},
+		onPackagesSelected(event) {
+			const files = Array.from(event.target.files);
+			event.target.value = '';
+			if (files.length > 0) {
+				this.$refs.importPopup.show(files, this.videos);
+			}
 		},
 		openVideo(videoId) {
 			var loc = this;
@@ -224,6 +239,10 @@ export default {
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
+	}
+
+	.importInput {
+		display: none;
 	}
 
 	.typeFilter {

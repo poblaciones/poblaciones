@@ -8,9 +8,9 @@
 					:position="position" :total="slides.length" :class="{ 'ct-slide-hidden': position !== current }"
 					:inert="position !== current" @change-topic="replaceSlide(position, $event)" />
 			</div>
-			<button type="button" class="ct-slide-arrow ct-slide-previous" :class="{ 'ct-arrow-waiting': isArrowHidden.previous }"
+			<button type="button" class="ct-arrow ct-slide-arrow ct-slide-previous" :class="{ 'ct-arrow-waiting': isArrowHidden.previous }"
 				aria-label="Lámina anterior" @click="move(-1)">‹</button>
-			<button type="button" class="ct-slide-arrow ct-slide-next" :class="{ 'ct-arrow-waiting': isArrowHidden.next }"
+			<button type="button" class="ct-arrow ct-slide-arrow ct-slide-next" :class="{ 'ct-arrow-waiting': isArrowHidden.next }"
 				aria-label="Lámina siguiente" @click="move(1)">›</button>
 		</div>
 		<div class="ct-slides-controls">

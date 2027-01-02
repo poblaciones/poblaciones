@@ -8,11 +8,39 @@ export function videoItem(video) {
 	return { Kind: 'video', Key: 'video/' + video.Id, Data: video };
 }
 
+/** La página que queda detrás del visor. La de un reel con video largo es la del largo. */
 export function pathOfItem(item) {
+	if (item.Kind === 'video') {
+		return '/video/' + (item.Data.LongSlug || item.Data.Slug);
+	}
+	return '/lugar/' + item.Data.PlaceId + '/' + item.Data.Topic;
+}
+
+/** La dirección que se comparte abre la pieza, y no solo su página. */
+export function sharePathOfItem(item) {
 	if (item.Kind === 'video') {
 		return '/video/' + item.Data.Slug;
 	}
-	return '/lugar/' + item.Data.PlaceId + '/' + item.Data.Topic;
+	return pathOfItem(item);
+}
+
+export function pathOfAuthor(author) {
+	if (author.Type === 'author') {
+		return '/autor/' + author.Slug;
+	}
+	return '/institucion/' + author.Slug;
+}
+
+/** Las piezas que se mantienen montadas: la actual y sus vecinas, con su distancia a la actual. */
+export function mountedSlides(items, position) {
+	const slides = [];
+	items.forEach(function (item, index) {
+		const offset = index - position;
+		if (Math.abs(offset) <= 1) {
+			slides.push({ item: item, offset: offset });
+		}
+	});
+	return slides;
 }
 
 /** Alterna videografías y videos, sin repetir lo ya recorrido ni lo visto hace poco. */

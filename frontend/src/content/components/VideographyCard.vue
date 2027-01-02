@@ -20,6 +20,7 @@ import { isSeen } from '../classes/seen';
 import { loadVideography, videographyKey, videographyTitle } from '../classes/videography';
 import { openViewer } from '../classes/viewer';
 import { videographyItem } from '../classes/viewerQueue';
+import { isNarrowScreen } from '../classes/screen';
 import VideographyCover from './VideographyCover.vue';
 
 // Para no pedir las tarjetas sobre las que el puntero solo pasa.
@@ -57,7 +58,7 @@ export default {
 			clearTimeout(this.preloadTimer);
 		},
 		play() {
-			if (this.playsInPlace) {
+			if (this.playsInPlace && !isNarrowScreen()) {
 				this.$emit('play-in-place');
 			} else {
 				this.openInViewer();

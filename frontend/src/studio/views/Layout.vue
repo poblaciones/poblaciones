@@ -10,7 +10,7 @@
 			</p>
 			<div v-else class="md-layout">
 				<div class="md-layout-item md-size-90 md-small-size-100">
-					<md-tabs md-sync-route>
+					<md-tabs v-scrollable-tabs md-sync-route>
 						<md-tab class="transparentTab" id="home-tab" to="/home" :md-active="isPath('/home')" md-label="Inicio">
 							<section-help v-if="isPath('/home')">Espacio que ocupan los videos y las imágenes, y elementos que esperan revisión.</section-help>
 							<home v-if="isPath('/home')"></home>

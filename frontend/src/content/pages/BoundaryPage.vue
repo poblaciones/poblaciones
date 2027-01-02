@@ -24,10 +24,7 @@
 			</div>
 		</div>
 		<div class="ct-wrap ct-section">
-			<nav v-if="boundary.Versions.length > 1" class="ct-pills" aria-label="Versión">
-				<button v-for="version in boundary.Versions" :key="version.Id" type="button" class="ct-pill"
-					:class="{ 'ct-current': version.Id === boundary.VersionId }" @click="load(version.Id)">{{ version.Caption }}</button>
-			</nav>
+			<PillStrip v-if="boundary.Versions.length > 1" label="Versión" :options="versionOptions" :value="boundary.VersionId" @choose="load" />
 			<DataTable :key="boundary.VersionId" :columns="columns" :rows="rows" :file-name="boundary.Caption" :source-text="sourceText" :initial-rows="50" />
 			<section v-if="boundary.MetadataId" class="ct-sources">
 				<h2>Fuentes</h2>
@@ -54,11 +51,12 @@ import DataTable from '../components/DataTable.vue';
 import PageCrumbs from '../components/PageCrumbs.vue';
 import DownloadDialog from '../components/DownloadDialog.vue';
 import NotFoundPage from './NotFoundPage.vue';
+import PillStrip from '../components/PillStrip.vue';
 import DataLoading from '../components/DataLoading.vue';
 
 export default {
 	name: 'BoundaryPage',
-	components: { DataLoading, PageCrumbs, DataTable, DownloadDialog, NotFoundPage },
+	components: { DataLoading, PillStrip, PageCrumbs, DataTable, DownloadDialog, NotFoundPage },
 	mixins: [pageTitle],
 	data() {
 		return { boundaryId: this.$route.params.id, boundary: null, isDownloading: false, hasFailed: false };
@@ -69,6 +67,9 @@ export default {
 				return this.boundary.Caption;
 			}
 			return '';
+		},
+		versionOptions() {
+			return this.boundary.Versions.map((version) => ({ value: version.Id, caption: version.Caption }));
 		},
 		count() {
 			return this.boundary.Items.length;

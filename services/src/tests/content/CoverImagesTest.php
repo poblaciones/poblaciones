@@ -3,10 +3,12 @@
 namespace helena\tests\content;
 
 use helena\db\content\VideographyScriptModel;
+use minga\framework\Context;
+use minga\framework\IO;
+use minga\framework\settings\CacheSettings;
 use helena\services\content\VideographyService;
 use helena\services\content\videographies\CoverImages;
 use helena\services\studio\StudioVideographyCoverService;
-use minga\framework\caching\TwoLevelStringCache;
 use minga\framework\PublicException;
 use PHPUnit\Framework\TestCase;
 
@@ -15,20 +17,66 @@ class CoverImagesTest extends TestCase
 	private const HASH = 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3';
 	private const OTHER_HASH = 'b94a8fe5ccb19ba61c4c0873d391e987982fbbd3';
 
-	public function testGuardaUnJpegDeLaMedidaEsperada() : void
+	private string $folder;
+	private CacheSettings $cacheSettings;
+	private $storagePath;
+
+	protected function setUp() : void
+	{
+		$this->folder = sys_get_temp_dir() . '/caratulas_' . uniqid();
+		$this->storagePath = Context::Settings()->storagePath;
+		$this->cacheSettings = clone Context::Settings()->Cache();
+		Context::Settings()->storagePath = $this->folder;
+		Context::Settings()->Cache()->Enabled = CacheSettings::DisabledWrite;
+	}
+
+	protected function tearDown() : void
+	{
+		Context::Settings()->Cache()->Enabled = $this->cacheSettings->Enabled;
+		Context::Settings()->Cache()->FileSystemMode = $this->cacheSettings->FileSystemMode;
+		Context::Settings()->storagePath = $this->storagePath;
+		if (is_dir($this->folder))
+			IO::RemoveDirectory($this->folder);
+	}
+
+	public static function StorageModes() : array
+	{
+		return ['archivos' => [CacheSettings::FILE], 'SQLite' => [CacheSettings::SQLITE3]];
+	}
+
+	private function Images(int $mode = CacheSettings::SQLITE3) : CoverImages
+	{
+		Context::Settings()->Cache()->FileSystemMode = $mode;
+		return new CoverImages();
+	}
+
+	/** @dataProvider StorageModes */
+	public function testGuardaYLeeAunqueLaCacheEsteParaEscribirSiempre(int $mode) : void
 	{
 		$image = self::Jpeg(CoverImages::WIDTH, CoverImages::HEIGHT);
-		$cache = $this->createMock(TwoLevelStringCache::class);
-		$cache->expects($this->once())->method('PutData')->with('a', self::HASH, $image);
+		$images = $this->Images($mode);
 
-		(new CoverImages($cache))->Store(self::HASH, $image);
+		$images->Store(self::HASH, $image);
+
+		$this->assertTrue($images->CanStore());
+		$this->assertSame($image, $images->Find(self::HASH));
+		$this->assertNull($images->Find(self::OTHER_HASH));
+	}
+
+	/** @dataProvider StorageModes */
+	public function testRehacerTodasBorraLasGuardadas(int $mode) : void
+	{
+		$images = $this->Images($mode);
+		$images->Store(self::HASH, self::Jpeg(CoverImages::WIDTH, CoverImages::HEIGHT));
+
+		$images->Clear();
+
+		$this->assertFalse($images->Has(self::HASH));
 	}
 
 	public function testRechazaLoQueNoEsUnaCaratula() : void
 	{
-		$cache = $this->createMock(TwoLevelStringCache::class);
-		$cache->expects($this->never())->method('PutData');
-		$images = new CoverImages($cache);
+		$images = $this->Images();
 		$tooBig = self::Jpeg(CoverImages::WIDTH, CoverImages::HEIGHT) . str_repeat('x', CoverImages::MAXIMUM_BYTES);
 
 		foreach (['<script></script>', self::Jpeg(100, 100), $tooBig] as $content)
@@ -43,6 +91,7 @@ class CoverImagesTest extends TestCase
 				$this->addToAssertionCount(1);
 			}
 		}
+		$this->assertFalse($images->Has(self::HASH));
 	}
 
 	public function testElPedidoDeVariasDevuelveLasGeneradas() : void
@@ -77,6 +126,25 @@ class CoverImagesTest extends TestCase
 		$result = (new StudioVideographyCoverService($model, $images))->GetPending(0);
 
 		$this->assertSame([['Id' => 9, 'Hash' => self::OTHER_HASH, 'Cover' => ['id' => 'dos']]], $result['Covers']);
+		$this->assertSame(9, $result['AfterId']);
+		$this->assertTrue($result['Done']);
+	}
+
+	public function testStudioListaLasGuardadasConSuLugar() : void
+	{
+		$cover = '{"volanta":"Vivienda","lugar":{"nombre":"Tandil","contexto":"Partido, Buenos Aires"}}';
+		$model = $this->createStub(VideographyScriptModel::class);
+		$model->method('CurrentCovers')->willReturn([
+			['vsc_id' => 4, 'vsc_hash' => self::HASH, 'vsc_cover' => $cover, 'ItemId' => 77],
+			['vsc_id' => 9, 'vsc_hash' => self::OTHER_HASH, 'vsc_cover' => $cover, 'ItemId' => 78],
+		]);
+		$images = $this->createStub(CoverImages::class);
+		$images->method('Find')->willReturnMap([[self::HASH, 'jpeg'], [self::OTHER_HASH, null]]);
+
+		$result = (new StudioVideographyCoverService($model, $images))->GetStored(0);
+
+		$this->assertSame([['Id' => 4, 'PlaceId' => 77, 'Place' => 'Tandil', 'Context' => 'Partido, Buenos Aires',
+			'Title' => 'Vivienda', 'Image' => 'data:image/jpeg;base64,' . base64_encode('jpeg')]], $result['Covers']);
 		$this->assertSame(9, $result['AfterId']);
 		$this->assertTrue($result['Done']);
 	}

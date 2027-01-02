@@ -3,7 +3,7 @@
 		<md-dialog :md-active.sync="open" class="customizePopup mp-dialog-fixed-lg">
 			<md-dialog-title>Personalizar</md-dialog-title>
 			<md-dialog-content v-if="Work">
-				<md-tabs md-dynamic-height>
+				<md-tabs v-scrollable-tabs md-dynamic-height>
 					<md-tab md-label="Posición de inicio">
 						<startup />
 					</md-tab>

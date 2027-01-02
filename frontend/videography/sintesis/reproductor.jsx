@@ -10,13 +10,15 @@ const FPS = 30;
 const ANCHO = 1080;
 const ALTO = 1920;
 const SEGUNDOS_DE_FUNDIDO = 2;
+// Cada cuántos cuadros se informa el avance a la página que lo aloja.
+const CUADROS_ENTRE_AVISOS = 5;
 
 const totalDe = (escenas) => {
   const ultima = escenas[escenas.length - 1];
   return ultima.desde + ultima.cuadros;
 };
 
-const useReloj = (total, enMarcha, sonido, alTerminar) => {
+const useReloj = (total, enMarcha, sonido, alTerminar, repetir) => {
   const [cuadro, setCuadro] = useState(0);
   const posicion = useRef(0);
   useEffect(() => {
@@ -37,13 +39,21 @@ const useReloj = (total, enMarcha, sonido, alTerminar) => {
       setCuadro(Math.floor(posicion.current));
       if (posicion.current >= total - 1) {
         alTerminar();
+        if (repetir) {
+          posicion.current = 0;
+          setCuadro(0);
+          if (sonido.suena()) {
+            sonido.sonarDesde(0);
+          }
+          pedido = requestAnimationFrame(avanzar);
+        }
       } else {
         pedido = requestAnimationFrame(avanzar);
       }
     };
     pedido = requestAnimationFrame(avanzar);
     return () => cancelAnimationFrame(pedido);
-  }, [enMarcha, total, sonido, alTerminar]);
+  }, [enMarcha, total, sonido, alTerminar, repetir]);
   const irA = useCallback((destino) => {
     posicion.current = Math.min(Math.max(destino, 0), total - 1);
     setCuadro(Math.floor(posicion.current));
@@ -224,23 +234,39 @@ const Reproductor = ({guion, opciones}) => {
   const total = totalDe(escenas);
   const [enMarcha, setEnMarcha] = useState(opciones.comenzar === true);
   const [conSonido, setConSonido] = useState(opciones.sonido === true);
+  const repetir = opciones.repetir === true;
   const alTerminar = useCallback(() => {
-    setEnMarcha(false);
+    if (!repetir) {
+      setEnMarcha(false);
+    }
     if (opciones.alTerminar !== undefined) {
       opciones.alTerminar();
     }
   }, [opciones]);
   const sonidoDeLaPieza = useMemo(() => new Sonido(opciones.musica, opciones.locucion), [guion]);
-  const [cuadro, irA, posicion] = useReloj(total, enMarcha, sonidoDeLaPieza, alTerminar);
+  const [cuadro, irA, posicion] = useReloj(total, enMarcha, sonidoDeLaPieza, alTerminar, repetir);
   const [marco, escala] = useEscala();
   useSonido(sonidoDeLaPieza, enMarcha, conSonido, posicion, cuadro, total);
   const termino = cuadro >= total - 1;
 
   useEffect(() => {
     if (opciones.alMontar !== undefined) {
-      opciones.alMontar({irA, reproducir: () => setEnMarcha(true), pausar: () => setEnMarcha(false), total, escenas});
+      opciones.alMontar({irA, reproducir: () => setEnMarcha(true), pausar: () => setEnMarcha(false), sonar: setConSonido, total, escenas});
     }
   }, [guion]);
+
+  useEffect(() => {
+    if (opciones.alCambiarLaMarcha !== undefined) {
+      opciones.alCambiarLaMarcha(enMarcha);
+    }
+  }, [enMarcha]);
+
+  const tramoDeAvance = Math.floor(cuadro / CUADROS_ENTRE_AVISOS);
+  useEffect(() => {
+    if (opciones.alAvanzar !== undefined) {
+      opciones.alAvanzar(cuadro / (total - 1));
+    }
+  }, [tramoDeAvance]);
 
   const actual = escenas.findIndex((escena) => cuadro < escena.desde + escena.cuadros);
   useEffect(() => {
@@ -325,23 +351,45 @@ const Reproductor = ({guion, opciones}) => {
   );
 };
 
+const cargarTipografias = () => Promise.all([
+  document.fonts.load("700 40px 'Open Sans Variable'"), document.fonts.load("400 40px 'Archivo Black'"),
+]);
+
+const ultimoPedido = new WeakMap();
+
+/** Dibuja cuando están las tipografías, salvo que entretanto se haya desmontado el elemento o pedido otro dibujo:
+ *  una pieza montada tarde quedaría sonando sin que se la vea. */
+const dibujarConTipografias = async (elemento, dibujar) => {
+  const pedido = {};
+  ultimoPedido.set(elemento, pedido);
+  await cargarTipografias();
+  if (ultimoPedido.get(elemento) === pedido) {
+    dibujar();
+  }
+};
+
 /**
- * montar(elemento, guion, {musica, locucion, comenzar, sonido, controles, subtitulos, alMontar, alCambiarDeEscena, alCambiarElSonido, alTerminar,
- * alPulsarLaEscena}). Con «alPulsarLaEscena», el clic sobre la imagen la llama en lugar de pausar.
+ * montar(elemento, guion, {musica, locucion, comenzar, sonido, controles, subtitulos, repetir, alMontar, alCambiarDeEscena, alCambiarElSonido,
+ * alCambiarLaMarcha, alAvanzar, alTerminar, alPulsarLaEscena}). Con «alPulsarLaEscena», el clic sobre la imagen la llama en lugar de pausar.
+ * «alMontar» recibe {irA, reproducir, pausar, sonar, total, escenas}: con «controles: false», los maneja la página. «alAvanzar» recibe de 0 a 1.
  * Reproduce el guion dentro del elemento. Volver a llamarla con otro guion reemplaza al anterior.
  * Con «locucion» (la que devuelve cargarLocucion o componerLocucion), los tiempos de cada escena son los de la voz.
  */
 export const montar = async (elemento, guion, opciones = {}) => {
-  await Promise.all([document.fonts.load("700 40px 'Open Sans Variable'"), document.fonts.load("400 40px 'Archivo Black'")]);
   let conTiempos = guion;
   if (opciones.locucion !== undefined) {
     conTiempos = {...guion, lineas: opciones.locucion.lineas};
   }
-  render(null, elemento);
-  render(<Reproductor guion={conTiempos} opciones={opciones} />, elemento);
+  await dibujarConTipografias(elemento, () => {
+    render(null, elemento);
+    render(<Reproductor guion={conTiempos} opciones={opciones} />, elemento);
+  });
 };
 
-export const desmontar = (elemento) => render(null, elemento);
+export const desmontar = (elemento) => {
+  ultimoPedido.delete(elemento);
+  render(null, elemento);
+};
 
 // Cuadro de la portada con sus entradas ya terminadas.
 const CUADRO_DE_PORTADA = 60;
@@ -366,18 +414,16 @@ const DibujoDetenido = ({guion, cuadro}) => {
 /** Dibuja la portada detenida, sin controles, sonido ni voz.
  *  «portada» trae id, lugar, volanta, titulo, portada, estilo, mapa y, si la hay, la escena de la portada. */
 export const dibujarPortada = async (elemento, portada) => {
-  await Promise.all([document.fonts.load("700 40px 'Open Sans Variable'"), document.fonts.load("400 40px 'Archivo Black'")]);
   const escenas = {};
   if (portada.escena) {
     escenas.portada = portada.escena;
   }
   const guion = {...portada, escenas, graficos: {}, lineas: [{escena: 'portada', texto: '', minimo: SEGUNDOS_DE_PORTADA}]};
-  render(<DibujoDetenido guion={guion} cuadro={CUADRO_DE_PORTADA} />, elemento);
+  await dibujarConTipografias(elemento, () => render(<DibujoDetenido guion={guion} cuadro={CUADRO_DE_PORTADA} />, elemento));
 };
 
 /** Dibuja detenido un cuadro de un guion completo, sin controles ni sonido. Lo usan las muestras de studio. */
 export const dibujarCuadro = async (elemento, guion, cuadro) => {
-  await Promise.all([document.fonts.load("700 40px 'Open Sans Variable'"), document.fonts.load("400 40px 'Archivo Black'")]);
-  render(<DibujoDetenido guion={guion} cuadro={cuadro} />, elemento);
+  await dibujarConTipografias(elemento, () => render(<DibujoDetenido guion={guion} cuadro={cuadro} />, elemento));
 };
 export {registrarEstaticos};

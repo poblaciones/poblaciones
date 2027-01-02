@@ -32,6 +32,7 @@ class StudioVideoService extends BaseService
 		$video = $model->Find($videoId);
 		if ($video === null)
 			throw new PublicException('El video ya no existe.');
+		$video = array_merge($video, $model->ProductionData($videoId));
 		$video['TopicIds'] = $model->TopicIds($videoId);
 		$video['Sources'] = $model->Sources($videoId);
 		$video['Chapters'] = $model->Chapters($videoId);
@@ -124,14 +125,20 @@ class StudioVideoService extends BaseService
 			return $video;
 		(new ContentHistory())->Record('content_video', $videoId);
 
-		if ($videoBucketId !== null)
-			$this->AssignVideoFile($video, $videoBucketId, $metadata);
-		if ($coverDataUrl !== null)
-			$this->AssignCover($this->GetVideo($videoId), $coverDataUrl);
+		$this->StoreUploadedFiles($videoId, $videoBucketId, $coverDataUrl, $metadata);
 		(new VideoFileNames())->Apply($videoId);
 
 		ContentHistory::MarkContentChanged();
 		return $this->GetVideo($videoId);
+	}
+
+	/** Parte de CompleteUpload y de la importación: quien la llama registra la historia y renombra los archivos. */
+	public function StoreUploadedFiles(int $videoId, ?string $videoBucketId, ?string $coverDataUrl, ?array $metadata) : void
+	{
+		if ($videoBucketId !== null)
+			$this->AssignVideoFile($this->GetVideo($videoId), $videoBucketId, $metadata);
+		if ($coverDataUrl !== null)
+			$this->AssignCover($this->GetVideo($videoId), $coverDataUrl);
 	}
 
 	public function GetStorageUsage() : array
@@ -144,7 +151,7 @@ class StudioVideoService extends BaseService
 	public function GetTopics() : array
 	{
 		Profiling::BeginTimer();
-		$result = App::Db()->fetchAll("SELECT lgr_id AS Id, lgr_caption AS Caption FROM metric_group ORDER BY lgr_order, lgr_caption");
+		$result = App::Db()->fetchAll("SELECT lgr_id AS Id, lgr_caption AS Caption, lgr_slug AS Slug FROM metric_group ORDER BY lgr_order, lgr_caption");
 		Profiling::EndTimer();
 		return $result;
 	}
@@ -234,7 +241,7 @@ class StudioVideoService extends BaseService
 		if ($status !== 'D' && $status !== 'P')
 			throw new PublicException('El estado no es válido.');
 
-		return [
+		$values = [
 			'cvi_video_type_id' => intval($data['TypeId']),
 			'cvi_long_video_id' => $this->NullableId($data['LongVideoId'] ?? null, $videoId),
 			'cvi_caption' => $caption,
@@ -247,6 +254,21 @@ class StudioVideoService extends BaseService
 			'cvi_youtube_id' => $this->YoutubeId((string) ($data['YoutubeId'] ?? '')),
 			'cvi_user_id' => Account::Current()->GetUserId(),
 		];
+		return array_merge($values, $this->ProductionValuesFrom($data));
+	}
+
+	/** Solo se modifican los que vienen: la edición común no envía la clave ni los subtítulos. */
+	private function ProductionValuesFrom(array $data) : array
+	{
+		$values = [];
+		if (!empty($data['Key']))
+			$values['cvi_key'] = $data['Key'];
+		// json_encode escapa los emojis, que la conexión a la base (utf8 de tres bytes) no admite.
+		if (isset($data['Social']))
+			$values['cvi_social'] = json_encode($data['Social'], JSON_THROW_ON_ERROR);
+		if (isset($data['Subtitles']))
+			$values['cvi_subtitles'] = json_encode($data['Subtitles'], JSON_THROW_ON_ERROR);
+		return $values;
 	}
 
 	private function NullableId($value, int $ownId) : ?int
@@ -339,6 +361,8 @@ class StudioVideoService extends BaseService
 		if (!is_file($uploaded))
 			throw new PublicException('El archivo no terminó de subir.');
 		$this->CheckIsMp4($uploaded);
+		if (isset($metadata['Sha256']) && hash_file('sha256', $uploaded) !== $metadata['Sha256'])
+			throw new PublicException('El archivo de video recibido no coincide con el que declara el zip.');
 		$bytes = filesize($uploaded);
 		$usage = $this->GetStorageUsage();
 		if ($usage['UsedBytes'] + $bytes > $usage['MaximumBytes'])

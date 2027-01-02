@@ -351,3 +351,21 @@ it('CollectExpandableIds reúne los Id de todos los ítems con hijos, a cualquie
 	];
 	expect(helper.CollectExpandableIds(tree, 'Kids')).toEqual({ 1: true, 2: true });
 });
+
+describe('MpGridHelper: pantallas angostas');
+
+it('NarrowMode agrupa estados e íconos, deja los interruptores y pasa el texto debajo del título', () => {
+	expect(helper.NarrowMode({ type: 'status' })).toBe('merge');
+	expect(helper.NarrowMode({ type: 'icons' })).toBe('merge');
+	expect(helper.NarrowMode({ type: 'switch' })).toBe('show');
+	expect(helper.NarrowMode({})).toBe('detail');
+	expect(helper.NarrowMode({ type: 'status', narrow: 'hide' })).toBe('hide');
+});
+
+it('DetailText antepone el rótulo, quita el HTML y omite lo vacío', () => {
+	const column = { property: 'Email', caption: 'Correo' };
+	expect(helper.DetailText(column, { Email: '<b>ana</b>' })).toBe('Correo: ana');
+	expect(helper.DetailText(column, { Email: null })).toBe('');
+	expect(helper.DetailText(column, { Email: '-' })).toBe('');
+	expect(helper.DetailText({ detail(item) { return 'Hace ' + item.Days + ' días'; } }, { Days: 3 })).toBe('Hace 3 días');
+});

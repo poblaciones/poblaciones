@@ -474,7 +474,7 @@ class Composer
 		if ($this->definiciones->delimitaciones[$tipo]['ambito'] !== 'localidad')
 			return null;
 		[$tipoDeCiudad, $ciudad] = $this->lugares->CiudadDe($lugar);
-		return $this->lugares->Geometria($tipoDeCiudad, (string) $ciudad['id'])['anillos'];
+		return $this->lugares->Contorno($tipoDeCiudad, (string) $ciudad['id']);
 	}
 
 	private function FuenteDe(array $escena): string

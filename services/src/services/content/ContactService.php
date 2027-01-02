@@ -4,13 +4,10 @@ namespace helena\services\content;
 
 use helena\classes\annotations\ArithmeticChallenge;
 use helena\classes\App;
-use helena\services\mcp\McpRateLimiter;
 use minga\framework\Context;
-use minga\framework\IO;
 use minga\framework\Mail;
 use minga\framework\PhpSession;
 use minga\framework\PublicException;
-use minga\framework\Request;
 use minga\framework\Profiling;
 
 /** Formulario de contacto del sitio: sin cuenta, con verificación contra automatismos y límite por dirección. */
@@ -25,7 +22,7 @@ class ContactService
 	/** Sin destino configurado el formulario no se muestra. */
 	public function GetForm() : array
 	{
-		if (App::Settings()->Content()->ContactEmail === '')
+		if (self::Destination() === '')
 			return ['Available' => false, 'Question' => ''];
 		$challenge = ArithmeticChallenge::Random();
 		PhpSession::SetSessionValue(self::CHALLENGE_KEY, $challenge->ToArray());
@@ -35,7 +32,7 @@ class ContactService
 	public function Send(string $name, string $email, string $message, string $answer) : void
 	{
 		Profiling::BeginTimer();
-		$destination = App::Settings()->Content()->ContactEmail;
+		$destination = self::Destination();
 		if ($destination === '')
 			throw new PublicException('El formulario de contacto no está disponible.');
 		$name = self::ReadField($name, 'El nombre', self::MAXIMUM_NAME);
@@ -55,6 +52,15 @@ class ContactService
 			. nl2br(htmlspecialchars($message)) . '</p>';
 		$mail->Send();
 		Profiling::EndTimer();
+	}
+
+	/** Sin una dirección propia, las consultas llegan a la que recibe los avisos del sitio. */
+	public static function Destination() : string
+	{
+		$contactEmail = App::Settings()->Content()->ContactEmail;
+		if ($contactEmail !== '')
+			return $contactEmail;
+		return (string) Context::Settings()->Mail()->NotifyAddress;
 	}
 
 	private static function ReadField(string $value, string $label, int $maximum) : string
@@ -80,11 +86,6 @@ class ContactService
 
 	private function CheckSenderLimit() : void
 	{
-		$folder = Context::Paths()->GetStorageCaches() . '/contact';
-		IO::EnsureExists($folder);
-		$hour = intval(time() / 3600);
-		$count = McpRateLimiter::RegisterCall($folder . '/' . sha1(Request::IP()) . '.txt', $hour);
-		if ($count > self::MAXIMUM_PER_HOUR)
-			throw new PublicException('Se superó la cantidad de mensajes permitida por hora. Intente más tarde.');
+		HourlyLimit::Check('contact', self::MAXIMUM_PER_HOUR, 'Se superó la cantidad de mensajes permitida por hora. Intente más tarde.');
 	}
 }

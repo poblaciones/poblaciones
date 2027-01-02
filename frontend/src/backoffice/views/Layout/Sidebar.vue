@@ -27,6 +27,7 @@ import BackofficeLinks from '@/backoffice/components/BackofficeLinks.vue';
 
 import str from '@/common/framework/str';
 import arr from '@/common/framework/arr';
+import { compareDatasets } from '@/backoffice/classes/DatasetOrder';
 
 // Doc:
 // https://github.com/yaminncco/vue-sidebar-menu
@@ -82,17 +83,7 @@ export default {
 			return men;
 		},
 		sortComparer(a, b) {
-			if (a.properties.MultilevelMatrix !== b.properties.MultilevelMatrix) {
-				return ('' + a.properties.MultilevelMatrix).localeCompare('' + b.properties.MultilevelMatrix);
-			} else {
-				var ag = (a.properties.Geography === null ? 0 : a.properties.Geography.MinZoom);
-				var bg = (b.properties.Geography === null ? 0 : b.properties.Geography.MinZoom);
-				if (ag === bg) {
-					return ('' + a.properties.Caption).localeCompare('' + b.properties.Caption);
-				} else {
-					return ag - bg;
-				}
-			}
+			return compareDatasets(a, b);
 		},
 		addDatasets(ret) {
 			var sorted = arr.SortCopy(window.Context.CurrentWork.Datasets, this.sortComparer);

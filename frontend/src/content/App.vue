@@ -22,6 +22,7 @@ import site from './classes/site';
 import Api from './classes/Api';
 import { createMediaLocator } from './classes/media';
 import { startAnalytics } from './classes/analytics';
+import { watchMediaElements } from './classes/playback';
 import { viewer, followRoute, resumeViewer } from './classes/viewer';
 import SiteHeader from './components/SiteHeader.vue';
 import SiteFooter from './components/SiteFooter.vue';
@@ -47,6 +48,7 @@ export default {
 		}
 	},
 	created() {
+		watchMediaElements(document);
 		if (Api.isRestricted) {
 			// Primero la sesión, que puede renovarse al consultarla, y después los datos que la exigen.
 			this.loadAccount().finally(this.loadConfiguration);

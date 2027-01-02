@@ -54,6 +54,14 @@
               :aria-pressed="$ariaPressed(activePanel === 'upload')">
         <i class="fas fa-cloud-upload-alt"></i>
       </button>
+
+      <button v-if="offersStatistics"
+              class="mp-icon-btn mp-icon-btn--lg"
+              @click="$emit('statistics-toggle')"
+              title="Estadísticas"
+              aria-label="Estadísticas" data-testid="barra.estadisticas">
+        <i class="fas fa-chart-bar"></i>
+      </button>
     </div>
 
     <!-- Zonas de destino, superpuestas al mapa, visibles solo mientras se
@@ -85,6 +93,10 @@ export default {
       sidebarPosition: {
         type: String,
         default: 'middle'
+      },
+      offersStatistics: {
+        type: Boolean,
+        default: false
       },
     },
   data() {

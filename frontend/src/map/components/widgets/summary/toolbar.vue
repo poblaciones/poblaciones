@@ -1,11 +1,12 @@
 <template>
 	<div class="no-print summaryToolbar" v-if="hasConfiguration" style="flex-direction: row; align-self: flex-end;">
 
-		<button v-if="history.CanUndo" type="button" class="mp-btn mp-btn--float"
+		<!-- En un teléfono, deshacer y rehacer no se ofrecen: restan lugar a las acciones principales. -->
+		<button v-if="history.CanUndo && !$isMobile()" type="button" class="mp-btn mp-btn--float"
 						@click="undo" :title="undoTitle" :aria-label="history.UndoLabel" aria-keyshortcuts="Control+Z">
 			<i class="fas fa-undo-alt" />
 		</button>
-		<button v-if="history.CanRedo" type="button" class="mp-btn mp-btn--float"
+		<button v-if="history.CanRedo && !$isMobile()" type="button" class="mp-btn mp-btn--float"
 						@click="redo" :title="redoTitle" :aria-label="history.RedoLabel" aria-keyshortcuts="Control+Y">
 			<i class="fas fa-redo-alt" />
 		</button>

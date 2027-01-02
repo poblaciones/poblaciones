@@ -2,7 +2,11 @@
 	<div class="ct-player" :class="{ 'ct-visible': isVisible }" @pointermove="showForAWhile" @pointerleave="hide"
 		@keydown="pressKey">
 		<button type="button" class="ct-player-surface" :aria-label="playCaption" @click="clickSurface"
-			@dblclick="toggleFullscreen"></button>
+			@dblclick="toggleFullscreen">
+			<span v-if="isPaused" class="ct-reel-play" aria-hidden="true">
+				<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+			</span>
+		</button>
 		<div class="ct-player-bar">
 			<div ref="timeline" class="ct-player-timeline" @pointermove="pointAt" @pointerleave="pointedSecond = null">
 				<span v-show="pointedSecond !== null" ref="tooltip" class="ct-player-tooltip" :style="{ left: tooltipLeft + 'px' }">

@@ -9,7 +9,7 @@
 					<mp-select label="Mes" :list="statistics.Months" listKey="Month" listCaption="Month" :modelKey="true"
 						v-model="month"></mp-select>
 				</div>
-				<md-tabs :md-active-tab="'tab-0'">
+				<md-tabs v-scrollable-tabs :md-active-tab="'tab-0'">
 					<md-tab v-for="(tab, position) in tabs" :id="'tab-' + position" :key="tab.caption" :md-label="tab.caption">
 						<div v-for="table in tab.tables" :key="table.key">
 							<div class="md-subheading">{{ table.title }}</div>

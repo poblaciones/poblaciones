@@ -23,6 +23,9 @@ export default {
 		}
 		return this.get('/services/content/GetVideos', params);
 	},
+	getTopicWorks(topicSlug, offset) {
+		return this.get('/services/content/GetTopicWorks', { topic: topicSlug, offset: offset, w: this.signature });
+	},
 	getVideo(slug) {
 		return this.get('/services/content/GetVideo', { slug: slug, w: this.signature });
 	},
@@ -48,6 +51,23 @@ export default {
 	},
 	getViewerQueue(kind, id) {
 		return this.get('/services/content/GetViewerQueue', { kind: kind, id: id });
+	},
+	/** «piece»: kind, id y, en las videografías, topic. */
+	getReelInfo(piece) {
+		return this.get('/services/content/GetReelInfo', piece);
+	},
+	/** El servicio entrega el texto de una dirección «data:», que se usa como origen de la imagen. */
+	getInstitutionImage(workId, imageId) {
+		return this.get('/services/works/GetInstitutionWatermark', { w: workId, iwmid: imageId });
+	},
+	setLike(piece, visitor, liked) {
+		const url = window.host + '/services/content/SetLike';
+		const body = new URLSearchParams({ ...piece, visitor: visitor, liked: Number(liked) });
+		return axios.post(url, body, session.AddSession(url, {})).then(function (response) {
+			session.ReceiveSession(url, response);
+			session.ReceiveErrorHeader(response);
+			return response.data;
+		});
 	},
 	getDailyVideographies() {
 		return this.get('/services/content/GetDailyVideographies', {});

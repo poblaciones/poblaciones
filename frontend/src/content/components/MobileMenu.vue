@@ -21,6 +21,7 @@
 
 <script>
 import site from '../classes/site';
+import { isForPhones } from '../classes/siteLinks';
 import SiteLink from './SiteLink.vue';
 
 /** En pantallas angostas reemplaza a los botones del encabezado y suma los enlaces principales del pie. */
@@ -49,7 +50,7 @@ export default {
 		// «Catálogo» ya figura arriba.
 		siteLinks() {
 			return site.configuration.Links.filter((link) => ['footer_site', 'footer_data'].includes(link.Block)
-				&& link.Url !== 'catalogo');
+				&& link.Url !== 'catalogo' && isForPhones(link));
 		}
 	},
 	watch: {

@@ -42,11 +42,19 @@
 }
 .sintesis-accion {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 .sintesis-accion .sintesis-boton {
-  background: rgba(11, 45, 55, 0.88);
+  width: 68px;
+  height: 68px;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.sintesis-accion .sintesis-boton svg {
+  width: 36px;
+  height: 36px;
 }
 .sintesis-barra {
   display: flex;

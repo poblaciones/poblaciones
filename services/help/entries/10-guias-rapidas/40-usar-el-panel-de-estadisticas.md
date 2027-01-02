@@ -1,15 +1,15 @@
 ---
 title: Usar el panel de estadísticas
 summary: Leer categorías, comparar zonas, cambiar de nivel y filtrar un indicador.
-keywords: panel, estadísticas, categorías, ranking, series, niveles, radios, urbano, rural, agua de red
+keywords: panel, estadísticas, categorías, ranking, series, niveles, radios, urbano, rural, agua de red, teléfono, celular
 icon: chart-bar
 home: 4
 cover: portada.webp
 goto: map
 code: frontend/src/map/
-updated: 2026-12-23
+updated: 2027-01-02
 ---
-El ejemplo mira cuántos hogares no tienen agua de red en los departamentos de Santa Fe. El panel de la derecha resume lo que se ve en el mapa.
+El ejemplo mira cuántos hogares no tienen agua de red en los departamentos de Santa Fe. El panel de la derecha resume lo que se ve en el mapa. En un teléfono, se abre con el botón **Estadísticas** de la barra de exploración.
 
 ## Leer las categorías
 

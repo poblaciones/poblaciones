@@ -5,10 +5,10 @@
 		</invoker>
 
 
-		<div class="app-singlebar app-container">
+		<div class="app-singlebar app-container homeContainer">
 			<div class="md-layout">
 				<div v-show="showTabs" class="md-layout-item md-size-90 md-small-size-100">
-					<md-tabs md-sync-route ref="tabs">
+					<md-tabs v-scrollable-tabs md-sync-route ref="tabs">
 						<template slot="md-tab" slot-scope="{ tab }">
 							{{ tab.label }}
 							<mp-help :text="tab.data.help" />
@@ -97,4 +97,12 @@ export default {
 	padding: 4px;
 	//margin-top: -10px;
 }
+
+	/* La barra superior ocupa dos renglones (ver HomeTopbar). */
+	@media (max-width: 768px) {
+		.homeContainer {
+			top: 98px;
+			height: calc(100% - 98px);
+		}
+	}
 </style>

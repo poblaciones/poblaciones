@@ -55,4 +55,5 @@
 <style src="@/common/styles/admin/fields.css"></style>
 <style src="@/common/styles/admin/dialogs.css"></style>
 <style src="@/common/styles/admin/layout.css"></style>
+<style src="@/common/styles/admin/narrow.css"></style>
 <style src="@/common/styles/admin/third-party.css"></style>

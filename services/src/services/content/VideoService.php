@@ -21,6 +21,7 @@ class VideoService extends BaseService
 		$video = $model->FindPublished($slug);
 		if ($video === null)
 			throw new PublicException('El video no está disponible.');
+		$video = VideoLinkMarks::ApplyTo($video);
 		$videoId = intval($video['Id']);
 
 		$video['TopicIds'] = $model->TopicIds($videoId);

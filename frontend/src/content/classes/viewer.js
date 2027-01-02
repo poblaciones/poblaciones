@@ -9,11 +9,14 @@ import { alternate, pathOfItem } from './viewerQueue';
 const QUERY_KEY = 'recorrido';
 // Cuando quedan menos que estos por delante, se piden más.
 const REFILL_BELOW = 3;
+// La página de detrás se carga cuando terminó el desplazamiento, para no entrecortarlo.
+const SETTLE_MILLISECONDS = 380;
 
 export const viewer = Vue.observable({ isOpen: false, items: [], position: 0, isAway: false });
 
 let originPath = null;
 let requestedKey = null;
+let followTimer = null;
 
 export function openViewer(router, items, position) {
 	originPath = router.currentRoute.path;
@@ -34,13 +37,23 @@ export function moveViewer(router, step) {
 	const next = viewer.position + step;
 	if (next >= 0 && next < viewer.items.length) {
 		viewer.position = next;
-		keepingScroll(() => router.replace(addressOf(currentItem())));
+		window.clearTimeout(followTimer);
+		followTimer = window.setTimeout(() => showPageBehind(router), SETTLE_MILLISECONDS);
 		refill();
+	}
+}
+
+function showPageBehind(router) {
+	const address = addressOf(currentItem());
+	// Dos reels de un mismo video largo comparten la página.
+	if (router.currentRoute.path !== address.path) {
+		keepingScroll(() => router.replace(address));
 	}
 }
 
 /** Cierra y deja en la ficha de lo que se estaba viendo. */
 export function closeViewer(router) {
+	window.clearTimeout(followTimer);
 	viewer.isOpen = false;
 	viewer.isAway = false;
 	const path = pathOfItem(currentItem());
@@ -57,6 +70,14 @@ export function leaveToPage(router) {
 	viewer.isAway = true;
 }
 
+/** Abre otra página, como la de quien firma la pieza, y deja la posibilidad de volver al video. */
+export function leaveToPath(router, path) {
+	window.clearTimeout(followTimer);
+	viewer.isOpen = false;
+	viewer.isAway = true;
+	router.push(path);
+}
+
 export function resumeViewer(router) {
 	const items = viewer.items;
 	openViewer(router, items, viewer.position);
@@ -65,6 +86,7 @@ export function resumeViewer(router) {
 /** «Volver» del navegador cierra el visor. */
 export function followRoute(route) {
 	if (viewer.isOpen && !route.query[QUERY_KEY]) {
+		window.clearTimeout(followTimer);
 		viewer.isOpen = false;
 	}
 }
@@ -91,7 +113,11 @@ function refill() {
 	requestedKey = last.Key;
 	requestQueueAfter(last).then((queue) => {
 		const walked = viewer.items.map((item) => item.Key);
-		const more = alternate(queue.Videographies, queue.Videos, walked.concat(recentlySeenKeys()));
+		let more = alternate(queue.Videographies, queue.Videos, walked.concat(recentlySeenKeys()));
+		// Cuando ya se vio todo, el recorrido sigue con lo visto en lugar de cortarse.
+		if (more.length === 0) {
+			more = alternate(queue.Videographies, queue.Videos, walked);
+		}
 		viewer.items = viewer.items.concat(more);
 	});
 }

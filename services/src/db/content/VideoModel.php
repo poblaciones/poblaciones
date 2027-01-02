@@ -10,10 +10,13 @@ class VideoModel
 	private const COLUMNS = ['cvi_video_type_id', 'cvi_long_video_id', 'cvi_caption', 'cvi_slug', 'cvi_summary', 'cvi_description',
 		'cvi_credits', 'cvi_status',
 		'cvi_date', 'cvi_is_vertical', 'cvi_duration_seconds', 'cvi_width', 'cvi_height', 'cvi_file', 'cvi_file_version',
-		'cvi_file_bytes', 'cvi_cover', 'cvi_cover_version', 'cvi_youtube_id', 'cvi_source', 'cvi_user_id'];
+		'cvi_file_bytes', 'cvi_cover', 'cvi_cover_version', 'cvi_youtube_id', 'cvi_source', 'cvi_user_id',
+		'cvi_key', 'cvi_long_video_key', 'cvi_social', 'cvi_subtitles'];
 
 	// Los textos largos solo se leen al pedir un video, no en los listados.
 	private const LONG_TEXTS = 'cvi_description AS Description, cvi_credits AS Credits,';
+
+	private const PRODUCTION_KEYS = 'cvi_key AS `Key`, cvi_long_video_key AS LongVideoKey,';
 
 	private function SelectSql(string $extraColumns = '') : string
 	{
@@ -34,7 +37,7 @@ class VideoModel
 	public function All() : array
 	{
 		Profiling::BeginTimer();
-		$rows = App::Db()->fetchAll($this->SelectSql() . " ORDER BY cvi_date DESC, cvi_id DESC");
+		$rows = App::Db()->fetchAll($this->SelectSql(self::PRODUCTION_KEYS) . " ORDER BY cvi_date DESC, cvi_id DESC");
 		Profiling::EndTimer();
 		return $rows;
 	}
@@ -45,6 +48,21 @@ class VideoModel
 		$result = App::Db()->fetchAssoc($this->SelectSql(self::LONG_TEXTS) . " WHERE cvi_id = ?", [$videoId]);
 		Profiling::EndTimer();
 		return $result;
+	}
+
+	/** Lo que solo usa studio: claves de producción, textos para redes y subtítulos, ya decodificados. */
+	public function ProductionData(int $videoId) : array
+	{
+		Profiling::BeginTimer();
+		$row = App::Db()->fetchAssoc("SELECT " . self::PRODUCTION_KEYS . " cvi_social AS Social, cvi_subtitles AS Subtitles
+			FROM content_video WHERE cvi_id = ?", [$videoId]);
+		foreach (['Social', 'Subtitles'] as $property)
+		{
+			if ($row[$property] !== null)
+				$row[$property] = json_decode($row[$property], true, 512, JSON_THROW_ON_ERROR);
+		}
+		Profiling::EndTimer();
+		return $row;
 	}
 
 	public function FindPublished(string $slug) : ?array
@@ -70,6 +88,13 @@ class VideoModel
 		{
 			$conditions[] = "EXISTS (SELECT 1 FROM content_video_topic JOIN metric_group ON lgr_id = cvp_metric_group_id
 				WHERE cvp_video_id = cvi_id AND lgr_slug = ?)";
+			$params[] = $topicSlug;
+			// El reel de una cartografía del tema no se ofrece aparte: se ve embebido en ella.
+			$conditions[] = "NOT (cvi_is_vertical = 1 AND EXISTS (SELECT 1 FROM content_video_source
+				JOIN work ON wrk_id = cvw_work_id AND wrk_is_private = 0 AND wrk_is_indexed = 1
+				JOIN metric_version ON mvr_work_id = wrk_id JOIN metric ON mtr_id = mvr_metric_id
+				JOIN metric_group ON lgr_id = mtr_metric_group_id
+				WHERE cvw_video_id = cvi_id AND lgr_slug = ?))";
 			$params[] = $topicSlug;
 		}
 		if ($isVertical !== null)

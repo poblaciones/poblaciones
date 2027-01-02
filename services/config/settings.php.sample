@@ -52,6 +52,7 @@ Context::Settings()->Servers()->RegisterServers("http://mapa.institucional.org",
 // App::Settings()->Content()->ComparableAreaRange = [0.72, 1.38];
 // App::Settings()->Content()->ComparableGrowthRange = [-0.035, 0.12];
 // App::Settings()->Content()->SlidesPerDay = 12;
+// Destino del formulario de contacto. Vacío, las consultas llegan a Mail()->NotifyAddress.
 // App::Settings()->Content()->ContactEmail = '';
 // App::Settings()->Content()->MailingListAddress = '';
 

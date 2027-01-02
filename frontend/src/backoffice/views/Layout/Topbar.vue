@@ -1,10 +1,14 @@
 <template>
 	<div id="topBarContainer">
 		<div id="topBar" class="topbar topbarFlex">
-			<topbar-logo class="home-logo" style="margin-top: -4px" />
+			<a v-if="isNarrow" class="backToList" :href="'/users#' + getBackRoute" aria-label="Volver a las cartografías">
+				<md-icon>arrow_back</md-icon>
+			</a>
+			<topbar-logo v-else class="home-logo" style="margin-top: -4px" />
 			<readonly-warning />
 
-			<div class="titleBox">
+			<div v-if="isNarrow" class="narrowTitle">{{ Work.properties.Metadata.Title }}</div>
+			<div v-else class="titleBox">
 				<div>
 					<div v-if="Work.properties.IsExample" style=" float: left; font-size: 24px; padding-top: 5px; padding-right: 10px; padding-left: 10px;">
 						Ejemplos >
@@ -40,9 +44,11 @@ import ProfileMenu from '@/common/widgets/Account/ProfileMenu.vue';
 import HomeMenu from '@/common/widgets/HomeMenu.vue';
 import TopbarLogo from '@/common/widgets/TopbarLogo';
 import ReadonlyWarning from '@/common/widgets/ReadonlyWarning';
+import narrowScreen from '@/common/mixins/narrowScreen';
 
 export default {
 	name: 'topBar',
+	mixins: [narrowScreen],
 	components: {
 		TopbarLogo,
 		TopbarWorkActions,
@@ -145,6 +151,33 @@ export default {
 		align-items: center;
 		height: 55px;
 	}
+
+.backToList {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+}
+
+.narrowTitle {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 17px;
+	line-height: 40px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+	.topRight {
+		height: 40px;
+		margin-top: 0;
+		padding-left: 0;
+	}
+}
 
 #topBarContainer {
 	position: fixed;

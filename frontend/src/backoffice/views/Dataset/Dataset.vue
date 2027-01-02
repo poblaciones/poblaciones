@@ -14,13 +14,14 @@
 						<md-card-content>
 
 							<div v-if="Dataset" class="md-layout md-gutter" style="max-width: 1100px">
-								<div class="md-layout-item md-size-80">
+								<div class="md-layout-item md-size-80 datasetTitle">
 									<mp-text :canEdit="Work.CanEdit()" label="Título" :maxlength="100"
 													 helper="Nombre del dataset. Ej. Escuelas primarias."
 													 :required="true" @update="Update"
 													 v-model="Dataset.properties.Caption" />
 									</div>
-									<div class="md-layout-item" v-if="Work.CanEdit()" style="padding-top: 8px; padding-left: 0px;">
+									<mp-row-menu v-if="Work.CanEdit() && isNarrow" :items="datasetMenu" label="Acciones del dataset" />
+									<div class="md-layout-item" v-else-if="Work.CanEdit()" style="padding-top: 8px; padding-left: 0px;">
 										<div class="dataset-toolbar">
 											<md-button class="md-icon-button" @click="beginCloneDataset">
 												<md-icon>file_copy</md-icon>
@@ -56,7 +57,7 @@
 											</md-card-content>
 										</md-card>
 								</div>
-								<md-tabs v-else md-sync-route ref="tabs">
+								<md-tabs v-scrollable-tabs v-else md-sync-route ref="tabs">
 									<template slot="md-tab" slot-scope="{ tab }">
 										{{ tab.label }}
 										<i class="badge" v-if="tab.data.badge">{{ tab.data.badge }}</i>
@@ -156,12 +157,14 @@ import IdentityTab from './IdentityTab.vue';
 import MetricsTab from './../Metric/MetricsTab.vue';
 import MultilevelTab from './MultilevelTab.vue';
 import GeoreferenceTab from './Georeference/GeoreferenceTab.vue';
+import narrowScreen from '@/common/mixins/narrowScreen';
 import ImportPopup from "./ImportPopup";
 import SummarizePopup from "./SummarizePopup.vue";
 import SummarizeRules from '@/backoffice/classes/SummarizeRules';
 
 export default {
 	name: 'datasets',
+	mixins: [narrowScreen],
 	components: {
 		DataTab,
 		IdentityTab,
@@ -192,6 +195,14 @@ export default {
 		},
 		Work() {
 			return window.Context.CurrentWork;
+		},
+		datasetMenu() {
+			const items = [{ caption: 'Duplicar dataset', onClick: this.beginCloneDataset }];
+			if (this.canSummarize) {
+				items.push({ caption: 'Sumarizar dataset', onClick: this.summarize });
+			}
+			items.push({ caption: 'Eliminar dataset', onClick: this.deleteDataset });
+			return items;
 		},
 		canSummarize() {
 			if (!this.Dataset || !this.geographiesLoaded) {
@@ -299,6 +310,12 @@ export default {
 	}
 	.limitedSizeTab {
 		max-width: 900px;
+	}
+	@media (max-width: 768px) {
+		.datasetTitle {
+			flex: 1 1 0 !important;
+			min-width: 0;
+		}
 	}
 	.topToolbar {
 		position: fixed;

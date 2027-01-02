@@ -11,8 +11,8 @@
 			</div>
 		</div>
 		<div ref="rail" class="ct-rail">
-			<WorkCard v-for="work in works" :key="work.Type + work.Id" :work="work" />
 			<VideoCard v-for="video in videos" :key="video.Id" :video="video" />
+			<WorkCard v-for="work in works" :key="work.Type + work.Id" :work="work" />
 		</div>
 	</section>
 </template>
@@ -32,17 +32,7 @@ export default {
 		return { videos: [], works: [], overflows: false };
 	},
 	created() {
-		if (this.collection.isRecent) {
-			Api.getRecent().then((works) => {
-				this.works = works;
-				this.$nextTick(this.watchRailSize);
-			}).finally(() => this.$emit('loaded'));
-		} else {
-			Api.getVideos(this.collection.filters, 0).then((result) => {
-				this.videos = result.Videos;
-				this.$nextTick(this.watchRailSize);
-			}).finally(() => this.$emit('loaded'));
-		}
+		this.load().then(() => this.$nextTick(this.watchRailSize)).finally(() => this.$emit('loaded'));
 	},
 	beforeDestroy() {
 		if (this.sizeObserver) {
@@ -50,6 +40,22 @@ export default {
 		}
 	},
 	methods: {
+		load() {
+			if (this.collection.isRecent) {
+				return Api.getRecent().then((works) => {
+					this.works = works;
+				});
+			}
+			const requests = [Api.getVideos(this.collection.filters, 0).then((result) => {
+				this.videos = result.Videos;
+			})];
+			if (this.collection.filters.topic) {
+				requests.push(Api.getTopicWorks(this.collection.filters.topic, 0).then((result) => {
+					this.works = result.Works;
+				}));
+			}
+			return Promise.all(requests);
+		},
 		// La fila puede llenarse mientras está oculta: se mide de nuevo cada vez que cambia su tamaño.
 		watchRailSize() {
 			const rail = this.$refs.rail;

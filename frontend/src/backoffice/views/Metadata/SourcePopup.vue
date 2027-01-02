@@ -5,7 +5,7 @@
 		</md-dialog-title>
 		<md-dialog-content v-if="item">
 			<invoker ref="invoker"></invoker>
-			<md-tabs>
+			<md-tabs v-scrollable-tabs>
 				<md-tab md-label="General">
 					<div class="md-layout md-gutter">
 						<div class="md-layout-item md-size-70 md-small-size-100">

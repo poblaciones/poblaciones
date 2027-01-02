@@ -15,7 +15,7 @@
 					<md-card>
 						<md-card-content >
 							<div v-if="Metadata">
-								<md-tabs :md-sync-route="hasCurrentWork" ref="tabs">
+								<md-tabs v-scrollable-tabs :md-sync-route="hasCurrentWork" ref="tabs">
 									<template slot="md-tab" slot-scope="{ tab }">
 										{{ tab.label }}
 										<i class="badge" v-if="tab.data.badge">{{ tab.data.badge }}</i>

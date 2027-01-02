@@ -5,7 +5,7 @@
 		<md-dialog v-if="layer" class="mp-dialog-md" :md-active.sync="activateEdit" :md-click-outside-to-close="true">
 			<md-dialog-title>Capa base</md-dialog-title>
 			<md-dialog-content>
-				<md-tabs md-dynamic-height>
+				<md-tabs v-scrollable-tabs md-dynamic-height>
 					<md-tab id="basemap-tab-general" md-label="General">
 						<div class="md-layout md-gutter">
 							<div class="md-layout-item md-size-50">

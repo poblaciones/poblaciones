@@ -36,6 +36,7 @@ await import('./works.test.mjs');
 await import('./invoker.test.mjs');
 await import('./stepper.test.mjs');
 await import('./sidebar.test.mjs');
+await import('./narrowWork.test.mjs');
 await import('./activeGrid.test.mjs');
 await import('./activeGridData.test.mjs');
 await import('./valuesPopup.test.mjs');

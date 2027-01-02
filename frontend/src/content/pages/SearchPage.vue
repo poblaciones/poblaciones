@@ -1,6 +1,6 @@
 <template>
 	<div class="ct-wrap ct-section">
-		<h1>Resultados para «{{ text }}»</h1>
+		<h1 class="ct-search-title">Resultados para <strong>{{ text }}</strong></h1>
 		<DataLoading v-if="!result" fills-page />
 		<p v-else-if="isEmpty" class="ct-message">No se encontraron resultados.</p>
 		<template v-else>
